@@ -25,6 +25,7 @@ export interface SonnetCfw1World {
 
 const CHESSFIGHTER_ORIGIN = 'https://chessfighter.inspiredmile.com';
 const WORLDS_ENDPOINT = `${CHESSFIGHTER_ORIGIN}/ws/worlds`;
+const REELS_ENDPOINT = `${CHESSFIGHTER_ORIGIN}/ws/reels`;
 const AGENT_MORF_ENDPOINT = `${CHESSFIGHTER_ORIGIN}/ws/agent/morf`;
 const DEFAULT_WISH = 'rainy night obsidian forge low gravity four towers painted';
 
@@ -57,13 +58,13 @@ export const CURATED_SONNET_WORLDS: ReadonlyArray<SonnetCfw1World> = [
     upvotes: 19,
   },
   {
-    world_id: 'WLD-04',
-    code: 'CFW1-AAMDBAFy',
-    title: 'VOLCANIC SPEAR BRIDGE',
-    spoken_prompt: 'citadelle rampart sky bridge viper launchers heavy iron painted',
-    author: 'YOTEI_CARTWRIGHT',
+    world_id: 'REL-01',
+    code: 'CFDR1-RFIBKgkREAQsIHM',
+    title: 'KUROSAWA MIKIRI CRANE',
+    spoken_prompt: 'kurosawa rain crane cut 0.32x mikiri blade-pin director reel',
+    author: 'KUROSAWA_DIRECTOR',
     paint_stage: 'painted',
-    upvotes: 16,
+    upvotes: 28,
   },
 ];
 
@@ -77,9 +78,13 @@ function ageCleared(): boolean {
 }
 
 export function buildArenaDeepLink(code: string, wish: string, modelId: string): string {
+  const cleanCode = code.trim();
   const cleanWish = (wish.trim() || DEFAULT_WISH).slice(0, 180);
   const cleanModel = modelId.trim() || 'inkling-2-mini';
-  return `${CHESSFIGHTER_ORIGIN}/#mode=spoken&cfw1=${encodeURIComponent(code.trim())}&model=${encodeURIComponent(cleanModel)}&wish=${encodeURIComponent(cleanWish)}`;
+  if (cleanCode.startsWith('CFDR1-')) {
+    return `${CHESSFIGHTER_ORIGIN}/#mode=spoken&reel=${encodeURIComponent(cleanCode)}&model=${encodeURIComponent(cleanModel)}`;
+  }
+  return `${CHESSFIGHTER_ORIGIN}/#mode=spoken&cfw1=${encodeURIComponent(cleanCode)}&model=${encodeURIComponent(cleanModel)}&wish=${encodeURIComponent(cleanWish)}`;
 }
 
 export function buildWishDeepLink(wish: string, modelId: string): string {
@@ -148,11 +153,16 @@ export function initSonnetSpokenPortal(): SpokenPortalHandle {
 
       const badge = card.querySelector<HTMLElement>('[data-spoken-badge]');
       if (badge) {
+        const isReel = w.code.startsWith('CFDR1-');
         const isSimple = w.paint_stage === 'simple';
         badge.className = isSimple
           ? 'text-[11px] font-mono px-2.5 py-0.5 rounded-full border border-obsidian-600 text-obsidian-300'
           : 'text-[11px] font-mono px-2.5 py-0.5 rounded-full border border-gold-500/40 bg-gold-500/10 text-gold-300';
-        badge.textContent = isSimple ? `${num(1)} · ${t('home.spoken.stageSimple')}` : `${num(2)} · ${t('home.spoken.stagePainted')}`;
+        badge.textContent = isReel
+          ? '🎬 CFDR1 REEL'
+          : isSimple
+            ? `${num(1)} · ${t('home.spoken.stageSimple')}`
+            : `${num(2)} · ${t('home.spoken.stagePainted')}`;
       }
 
       const votes = card.querySelector<HTMLElement>('[data-spoken-votes]');
@@ -198,32 +208,61 @@ export function initSonnetSpokenPortal(): SpokenPortalHandle {
 
     const ctrl = new AbortController();
     const timer = window.setTimeout(() => ctrl.abort(), 4500);
-    void fetch(WORLDS_ENDPOINT, { signal: ctrl.signal, headers: { Accept: 'application/json' } })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((json: unknown) => {
+    void Promise.all([
+      fetch(WORLDS_ENDPOINT, { signal: ctrl.signal, headers: { Accept: 'application/json' } })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+      fetch(REELS_ENDPOINT, { signal: ctrl.signal, headers: { Accept: 'application/json' } })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+    ])
+      .then(([json, reelsJson]: [unknown, unknown]) => {
         const list = (json as { worlds?: unknown })?.worlds;
-        if (!Array.isArray(list) || list.length === 0) return;
         const parsed: SonnetCfw1World[] = [];
-        for (const item of list) {
-          if (!item || typeof item !== 'object') continue;
-          const rec = item as Record<string, unknown>;
-          const code = typeof rec.code === 'string' ? rec.code.trim() : '';
-          const title = typeof rec.title === 'string' ? rec.title.trim() : '';
-          const prompt = typeof rec.spoken_prompt === 'string' ? rec.spoken_prompt.trim() : '';
-          if (!code.startsWith('CFW1-') || !title || !prompt) continue;
-          parsed.push({
-            world_id: typeof rec.world_id === 'string' ? rec.world_id : `WLD-${parsed.length + 1}`,
-            code,
-            title,
-            spoken_prompt: prompt,
-            author: typeof rec.author === 'string' ? rec.author : 'MORF_ARCHITECT',
-            paint_stage: rec.paint_stage === 'simple' ? 'simple' : 'painted',
-            upvotes: typeof rec.upvotes === 'number' ? Math.max(0, Math.round(rec.upvotes)) : 0,
-          });
-          if (parsed.length >= 4) break;
+        if (Array.isArray(list)) {
+          for (const item of list) {
+            if (!item || typeof item !== 'object') continue;
+            const rec = item as Record<string, unknown>;
+            const code = typeof rec.code === 'string' ? rec.code.trim() : '';
+            const title = typeof rec.title === 'string' ? rec.title.trim() : '';
+            const prompt = typeof rec.spoken_prompt === 'string' ? rec.spoken_prompt.trim() : '';
+            if (!code.startsWith('CFW1-') || !title || !prompt) continue;
+            parsed.push({
+              world_id: typeof rec.world_id === 'string' ? rec.world_id : `WLD-${parsed.length + 1}`,
+              code,
+              title,
+              spoken_prompt: prompt,
+              author: typeof rec.author === 'string' ? rec.author : 'MORF_ARCHITECT',
+              paint_stage: rec.paint_stage === 'simple' ? 'simple' : 'painted',
+              upvotes: typeof rec.upvotes === 'number' ? Math.max(0, Math.round(rec.upvotes)) : 0,
+            });
+            if (parsed.length >= 3) break;
+          }
         }
-        if (parsed.length > 0) {
-          worlds = parsed;
+        let topReel: SonnetCfw1World | null = null;
+        const rawReels = (reelsJson as { reels?: unknown })?.reels;
+        if (Array.isArray(rawReels)) {
+          for (const r of rawReels) {
+            if (!r || typeof r !== 'object') continue;
+            const rec = r as Record<string, unknown>;
+            const code = typeof rec.code === 'string' ? rec.code.trim() : '';
+            const title = typeof rec.title === 'string' ? rec.title.trim() : '';
+            if (!code.startsWith('CFDR1-') || !title) continue;
+            topReel = {
+              world_id: typeof rec.reel_id === 'string' ? rec.reel_id : 'REL-LIVE',
+              code,
+              title,
+              spoken_prompt: `${typeof rec.shots === 'string' ? rec.shots : '3-cam'} · ${typeof rec.climax === 'string' ? rec.climax : 'mikiri_blade_pin'} director reel`,
+              author: typeof rec.author === 'string' ? rec.author : 'DIRECTOR',
+              paint_stage: 'painted',
+              upvotes: typeof rec.upvotes === 'number' ? Math.max(0, Math.round(rec.upvotes)) : 12,
+            };
+            break;
+          }
+        }
+        if (parsed.length > 0 || topReel) {
+          const baseThree = parsed.length > 0 ? parsed.slice(0, 3) : CURATED_SONNET_WORLDS.slice(0, 3);
+          worlds = [...baseThree, topReel ?? CURATED_SONNET_WORLDS[3]];
           isLive = true;
           renderCardsAndLocale();
         }

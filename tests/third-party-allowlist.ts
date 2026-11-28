@@ -49,12 +49,12 @@ export const THIRD_PARTY_ALLOWLIST: AllowedRequest[] = [
     reason: 'What the script sends: page address, referrer, and the request\'s IP address and user agent. Not sent from localhost, so the tests never see it.',
   },
   {
-    name: 'Chess Fighter CFW1 Spoken World Vault (sibling Inspired Mile server)',
-    pattern: /^https:\/\/chessfighter\.inspiredmile\.com\/ws\/worlds$/,
+    name: 'Chess Fighter CFW1 Spoken World & CFDR1 Reel Vault (sibling Inspired Mile server)',
+    pattern: /^https:\/\/chessfighter\.inspiredmile\.com\/ws\/(worlds|reels)$/,
     when: 'page-load',
     ageGate: 'cleared',
     source: 'src/lib/spoken-portal.ts (initSonnetSpokenPortal)',
-    reason: 'Loads public community CFW1 world recipes from our own second-mile game server (Voyage Tracable, LLC) once the age gate is cleared; never called before the age check or for under-13 visitors.',
+    reason: 'Loads public community CFW1 world recipes and CFDR1 fight reels from our own second-mile game server (Voyage Tracable, LLC) once the age gate is cleared; never called before the age check or for under-13 visitors.',
   },
   {
     name: 'Hugging Face hub: model files',
