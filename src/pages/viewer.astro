@@ -43,10 +43,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <!-- Viewer container -->
       <div class="card-glass overflow-hidden rounded-xl relative">
         <!-- Babylon.js canvas for splat mode -->
-        <canvas id="splat-canvas" class="w-full" style="height: 600px; display: block;"></canvas>
+        <canvas id="splat-canvas" class="w-full" style="height: clamp(220px, 58dvh, 600px); display: block;"></canvas>
 
         <!-- model-viewer container for GLB mode (hidden by default) -->
-        <div id="glb-container" class="hidden w-full" style="height: 600px;"></div>
+        <div id="glb-container" class="hidden w-full" style="height: clamp(220px, 58dvh, 600px);"></div>
 
         <!-- Loading overlay -->
         <div id="loading-overlay" class="hidden absolute inset-0 bg-obsidian-950/80 flex items-center justify-center">

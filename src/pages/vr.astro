@@ -42,7 +42,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
       <!-- Canvas -->
       <div class="card-glass overflow-hidden rounded-xl">
-        <canvas id="vr-canvas" class="w-full" style="height: 600px; display: block;"></canvas>
+        <canvas id="vr-canvas" class="w-full" style="height: clamp(220px, 58dvh, 600px); display: block;"></canvas>
       </div>
 
       <!-- Instructions. "Quest 3" and "Vision Pro" are product names, the same in every language. -->
@@ -111,6 +111,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         if (!vrAvailable) {
           fallbackEl.classList.remove('hidden');
           enterVRBtn.classList.add('hidden');
+          statusEl.parentElement?.classList.add('hidden');
         }
       } catch (e) {
         console.error('[vr] the gallery could not start', e);
