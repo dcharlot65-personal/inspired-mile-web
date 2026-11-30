@@ -52,6 +52,20 @@ const messages: Record<string, string> = {
   'vr.card.desktop.body': 'Bấm và kéo để nhìn quanh. Cuộn để phóng to hoặc thu nhỏ. Bấm vào một lá bài để chọn.',
   'vr.card.quest.body': 'Bấm “Vào VR” để bước vào trong. Dùng tay cầm để di chuyển và chọn lá bài.',
   'vr.card.vision.body': 'Mở bằng WebXR. Nhìn vào một lá bài rồi chụm ngón tay để chọn.',
+  'vr.motif.label': 'Cộng hưởng sân khấu',
+  'vr.motif.lantern': 'Đèn lồng',
+  'vr.motif.lute': 'Đàn luýt',
+  'vr.motif.tempest': 'Bão tố',
+  'vr.motif.crown': 'Vương miện',
+  'vr.status.motif': 'Đã chỉnh ánh sáng sân khấu theo sắc thái {motif}.',
+  'vr.crossmile.ws1Kicker': 'Đĩa than Waysong · Sân khấu Khúc Đường Xa',
+  'vr.crossmile.imKicker': 'Thẻ Chủ Quyền · Sân khấu Thép',
+  'vr.crossmile.taleKicker': 'Nghìn Lẻ Một Đêm · Sắc thái sân khấu không gian',
+  'vr.crossmile.body': 'Đã xác thực ngay trong trình duyệt của bạn. Mang cộng hưởng sân khấu này qua khắp Inspired Mile:',
+  'vr.crossmile.linkTheatre': 'Nhà hát XR',
+  'vr.crossmile.linkStory': 'Chế độ Cốt truyện',
+  'vr.crossmile.linkWaysong': 'Quay đĩa trên Waysong ↗',
+  'vr.crossmile.linkLedger': 'Sổ cái thẻ bài ↗',
 };
 
 export default messages;

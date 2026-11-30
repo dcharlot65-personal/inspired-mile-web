@@ -118,6 +118,7 @@ flowchart LR
 | Accounts, sessions, limits | API, `backend/src/auth/` | tech §3 |
 | Collection, stats, credits, seasons, marketplace, tournaments, classroom, referral | API + Postgres | tech §2.2 |
 | Online duel: pairing, rooms, scoring | API, `backend/src/multiplayer/`, `backend/src/verse/` | tech §2.3, §5 |
+| Cross-Mile Digi-Physical Cards (`IM1-`/`IM2-`), `WS1-` Vinyl LPs, Spoken Sanctuary & Spatial `/vr` Resonance | browser (`src/lib/story-mode.ts`, `src/lib/spoken-portal.ts`, `src/lib/vr-crossmile.ts`) + API (`backend/src/digicard.rs`, `/api/v1/digicards`); bridges `inspiredmile.com` (`/card`, `/developers`, `@inspiredmile/sdk`), `sonnetman.inspiredmile.com`, `chessfighter.inspiredmile.com` (including `/ws/mcp`), and `waysong.inspiredmile.com`, with static discovery at `public/llms.txt` and `public/.well-known/mcp.json` | **As built**, `backend/src/digicard.rs:1-20`, `src/lib/vr-crossmile.ts:1-60` |
 
 ---
 
@@ -196,9 +197,14 @@ Source: `src/lib/brain.ts:116-164,219-268`; `src/pages/battle.astro:516-547` (te
 - **It replaced v2,** which stored signed-in API answers (including the email address) past sign-out and would have deleted downloaded models on update (tech §10.5; ADR 0017).
 - **Offline solo play is not tested** (tech §1.5). **Proposed:** a Playwright test that loads a duel, goes offline and plays three rounds against the written opponent.
 
-### 4.7 Requests to other sites (as built)
+### 4.7 Requests to other sites and Cross-Mile interoperability (as built)
 
-The page may contact exactly: Plausible (after the age gate) and the Hugging Face hub and its storage hosts (on a model, microphone or voice request). Every runtime that defaults to a public CDN is served from the site itself instead (about 90 MB under `dist/ort/` and `dist/vendor/`), and a library upgrade that moves those files stops the build (tech §1.4; ADR 0016). `tests/third-party.spec.ts` loads every page in every age-gate state and fails on any request the allowlist lacks (`CLAUDE.md:610-615`).
+The page may contact exactly: Plausible (after the age gate), the sibling Second Mile vault endpoints on `chessfighter.inspiredmile.com/ws/*` (after the age gate, for public `CFW1` worlds, `CFDR1` reels, `WS1` vinyl records, and *1001 Nights* chronicle verses), and the Hugging Face hub and its storage hosts (on a model, microphone or voice request). Every runtime that defaults to a public CDN is served from the site itself instead (about 90 MB under `dist/ort/` and `dist/vendor/`), and a library upgrade that moves those files stops the build (tech §1.4; ADR 0016). `tests/third-party.spec.ts` loads every page in every age-gate state and fails on any request the allowlist lacks (`CLAUDE.md:610-615`).
+
+**4-Way Inspired Mile Cross-Mile Architecture (as built, 2026-11):**
+- **Properties:** `inspiredmile.com` (ecosystem hub, `/card` ledger, `/developers` `@inspiredmile/sdk` docs), `sonnetman.inspiredmile.com` (First Mile), `chessfighter.inspiredmile.com` (Second Mile + live MCP WebSocket server at `https://chessfighter.inspiredmile.com/ws/mcp`), and `waysong.inspiredmile.com` (Third Mile).
+- **Zero-Network Token Carry:** `src/lib/story-mode.ts` and `src/lib/vr-crossmile.ts` verify `IM1-`, Ed25519-signed `IM2-` (`/api/v1/digicards` in `backend/src/digicard.rs`), CRC-8 `WS1-` Pressed Vinyl LP tokens, and `#tale=<motif>&seed=<N>` links 100% locally in browser memory across `/`, `/story`, and `/vr` (`VRCardEngine.applyCrossMileStageMotif`), preserving zero pre-age-gate foreign requests.
+- **Discovery Manifests:** Static machine-readable manifests ship at `/llms.txt` and `/.well-known/mcp.json`.
 
 ---
 

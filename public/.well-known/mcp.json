@@ -1,0 +1,52 @@
+{
+  "schema_version": "2026-11",
+  "name": "inspired-mile-sonnetman",
+  "title": "Sonnet Man — First Mile of Inspired Mile",
+  "description": "16-locale Shakespearean poetic card duel platform, Spatial WebXR card gallery (/vr) & duel stage (/theatre), and RFC 8032 Ed25519 / CRC-8 Cross-Mile Digi-Physical Card & WS1 Vinyl LP authority.",
+  "homepage": "https://sonnetman.inspiredmile.com/",
+  "documentation": "https://inspiredmile.com/developers",
+  "llms_txt": "https://sonnetman.inspiredmile.com/llms.txt",
+  "sdk": {
+    "npm": "@inspiredmile/sdk",
+    "docs": "https://inspiredmile.com/developers"
+  },
+  "mcp": {
+    "transport": "websocket",
+    "url": "https://chessfighter.inspiredmile.com/ws/mcp",
+    "protocol": "jsonrpc-2.0"
+  },
+  "ecosystem": {
+    "hub": "https://inspiredmile.com/",
+    "card_ledger": "https://inspiredmile.com/card",
+    "developers": "https://inspiredmile.com/developers",
+    "first_mile_sonnetman": "https://sonnetman.inspiredmile.com/",
+    "second_mile_chessfighter": "https://chessfighter.inspiredmile.com/",
+    "third_mile_waysong": "https://waysong.inspiredmile.com/"
+  },
+  "apis": {
+    "digicard_state": "https://sonnetman.inspiredmile.com/api/v1/digicards/{card_uid}",
+    "digicard_verify": "https://sonnetman.inspiredmile.com/api/v1/digicards/verify",
+    "spoken_morf": "https://chessfighter.inspiredmile.com/ws/agent/morf",
+    "chronicler": "https://chessfighter.inspiredmile.com/ws/chronicler",
+    "waysong_records": "https://chessfighter.inspiredmile.com/ws/waysong/records"
+  },
+  "deep_links": {
+    "vr_ws1_card": "https://sonnetman.inspiredmile.com/vr?card={WS1_TOKEN}",
+    "vr_sovereign_card": "https://sonnetman.inspiredmile.com/vr?card={IM2_TOKEN}",
+    "vr_stage_motif": "https://sonnetman.inspiredmile.com/vr#tale={motif}&seed={seed}",
+    "story_card": "https://sonnetman.inspiredmile.com/story?card={TOKEN}",
+    "story_tale": "https://sonnetman.inspiredmile.com/story#tale={motif}&seed={seed}",
+    "theatre_xr": "https://sonnetman.inspiredmile.com/theatre"
+  },
+  "stage_motifs": [
+    "lantern",
+    "crown",
+    "rose",
+    "dagger",
+    "tempest",
+    "lute",
+    "mask",
+    "banner",
+    "ws1"
+  ]
+}

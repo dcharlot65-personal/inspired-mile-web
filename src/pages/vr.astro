@@ -21,10 +21,113 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <!-- One sentence in three pieces around the link; each piece carries its own spaces. -->
       <p class="text-center text-sm text-obsidian-300 mb-6"><span data-i18n="vr.play.before">Want to play? </span><a href="/theatre" class="text-gold-400 underline hover:text-gold-300" data-i18n="vr.play.link">The Theatre</a><span data-i18n="vr.play.after"> stages the whole duel in your headset.</span></p>
 
-      <!-- Controls -->
-      <div class="flex flex-wrap items-center justify-center gap-3 mb-4">
-        <button id="enter-vr-btn" class="btn-primary px-6 py-2 text-sm" data-i18n="vr.enter">Enter VR</button>
-        <button id="reset-camera-btn" class="text-xs text-obsidian-400 hover:text-gold-400 border border-obsidian-700 rounded-lg px-4 py-2 transition-colors" data-i18n="viewer.reset">Reset the camera</button>
+      <!-- Cross-Mile Spatial Resonance Banner (hidden by default until a valid WS1/IM1/IM2 card or #tale motif is in URL/hash) -->
+      <div
+        id="vr-crossmile-banner"
+        class="hidden mb-5 rounded-2xl border border-amber-500/45 bg-linear-to-r from-amber-950/45 via-obsidian-950/85 to-emerald-950/40 p-4 sm:p-5"
+        aria-live="polite"
+      >
+        <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+          <div class="min-w-0 space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-mono rtl:font-sans uppercase tracking-wider rtl:tracking-normal px-2.5 py-1 rounded-full border border-amber-500/40 bg-amber-500/15 text-amber-300">
+                <span id="vr-crossmile-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+                <span id="vr-crossmile-kicker" data-i18n="vr.crossmile.ws1Kicker">Waysong Vinyl LP · Road-Song Stage</span>
+              </span>
+              <code
+                id="vr-crossmile-chip"
+                data-proper-name
+                translate="no"
+                lang="en"
+                dir="ltr"
+                class="max-w-full text-[11px] font-mono px-2.5 py-1 rounded-lg bg-obsidian-950/90 border border-gold-500/35 text-gold-300 break-all"
+              >WS1</code>
+            </div>
+            <p class="text-xs sm:text-sm text-obsidian-300 leading-relaxed" data-i18n="vr.crossmile.body">
+              Verified locally in your browser. Carry this stage resonance across Inspired Mile:
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <a
+              id="vr-link-theatre"
+              href="/theatre"
+              class="min-h-[44px] inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-xs font-semibold bg-gold-500 text-obsidian-950 hover:bg-gold-400 transition-colors whitespace-nowrap"
+            >
+              <span data-i18n="vr.crossmile.linkTheatre">Theatre XR</span>
+            </a>
+            <a
+              id="vr-link-story"
+              href="/story"
+              class="min-h-[44px] inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-xs font-semibold border border-emerald-500/50 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 transition-colors whitespace-nowrap"
+            >
+              <span data-i18n="vr.crossmile.linkStory">Story Mode</span>
+            </a>
+            <a
+              id="vr-link-waysong"
+              href="https://waysong.inspiredmile.com/"
+              target="_blank"
+              rel="noopener"
+              class="min-h-[44px] inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-xs font-semibold border border-amber-500/50 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition-colors whitespace-nowrap"
+            >
+              <span data-i18n="vr.crossmile.linkWaysong">Spin in Waysong ↗</span>
+            </a>
+            <a
+              id="vr-link-ledger"
+              href="https://inspiredmile.com/card"
+              target="_blank"
+              rel="noopener"
+              class="min-h-[44px] inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-xs font-semibold border border-gold-500/40 bg-obsidian-900/90 text-gold-300 hover:border-gold-400 transition-colors whitespace-nowrap"
+            >
+              <span data-i18n="vr.crossmile.linkLedger">Card Ledger ↗</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls & Headset-Friendly Stage Motif Selector Pills -->
+      <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 mb-4">
+        <button id="enter-vr-btn" type="button" class="btn-primary min-h-[44px] px-6 py-2.5 text-sm whitespace-nowrap" data-i18n="vr.enter">Enter VR</button>
+        <button id="reset-camera-btn" type="button" class="min-h-[44px] inline-flex items-center justify-center text-xs text-obsidian-300 hover:text-gold-400 border border-obsidian-700 rounded-lg px-4 py-2.5 transition-colors whitespace-nowrap" data-i18n="viewer.reset">Reset the camera</button>
+
+        <div id="vr-motif-bar" class="flex flex-wrap items-center justify-center gap-2" role="group">
+          <span class="text-xs font-mono rtl:font-sans text-obsidian-400 px-1 whitespace-nowrap" data-i18n="vr.motif.label">Stage resonance</span>
+          <button
+            type="button"
+            data-vr-motif="lantern"
+            aria-pressed="false"
+            class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border border-obsidian-700 bg-obsidian-900/80 text-obsidian-200 hover:border-amber-400/60 hover:text-amber-300 aria-pressed:border-amber-400 aria-pressed:bg-amber-500/15 aria-pressed:text-amber-200 transition-colors whitespace-nowrap"
+          >
+            <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0" aria-hidden="true"></span>
+            <span data-i18n="vr.motif.lantern">Lantern</span>
+          </button>
+          <button
+            type="button"
+            data-vr-motif="lute"
+            aria-pressed="false"
+            class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border border-obsidian-700 bg-obsidian-900/80 text-obsidian-200 hover:border-emerald-400/60 hover:text-emerald-300 aria-pressed:border-emerald-400 aria-pressed:bg-emerald-500/15 aria-pressed:text-emerald-200 transition-colors whitespace-nowrap"
+          >
+            <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0" aria-hidden="true"></span>
+            <span data-i18n="vr.motif.lute">Lute</span>
+          </button>
+          <button
+            type="button"
+            data-vr-motif="tempest"
+            aria-pressed="false"
+            class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border border-obsidian-700 bg-obsidian-900/80 text-obsidian-200 hover:border-cyan-400/60 hover:text-cyan-300 aria-pressed:border-cyan-400 aria-pressed:bg-cyan-500/15 aria-pressed:text-cyan-200 transition-colors whitespace-nowrap"
+          >
+            <span class="w-2 h-2 rounded-full bg-cyan-400 shrink-0" aria-hidden="true"></span>
+            <span data-i18n="vr.motif.tempest">Tempest</span>
+          </button>
+          <button
+            type="button"
+            data-vr-motif="crown"
+            aria-pressed="false"
+            class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border border-obsidian-700 bg-obsidian-900/80 text-obsidian-200 hover:border-gold-400/60 hover:text-gold-300 aria-pressed:border-gold-400 aria-pressed:bg-gold-500/15 aria-pressed:text-gold-200 transition-colors whitespace-nowrap"
+          >
+            <span class="w-2 h-2 rounded-full bg-gold-400 shrink-0" aria-hidden="true"></span>
+            <span data-i18n="vr.motif.crown">Crown</span>
+          </button>
+        </div>
       </div>
 
       <!-- Status bar -->
@@ -41,7 +144,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       </div>
 
       <!-- Canvas -->
-      <div class="card-glass overflow-hidden rounded-xl">
+      <div id="vr-canvas-shell" class="card-glass overflow-hidden rounded-xl transition-colors duration-300">
         <canvas id="vr-canvas" class="w-full" style="height: clamp(220px, 58dvh, 600px); display: block;"></canvas>
       </div>
 
@@ -54,12 +157,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         </div>
         <div class="card-glass p-4 text-center">
           <div class="text-2xl mb-2" aria-hidden="true">&#127759;</div>
-          <h3 class="text-sm font-display font-bold text-obsidian-200 mb-1" lang="en" translate="no">Quest 3</h3>
+          <h3 class="text-sm font-display font-bold text-obsidian-200 mb-1" lang="en" dir="ltr" translate="no" data-proper-name>Quest 3</h3>
           <p class="text-xs text-obsidian-400" data-i18n="vr.card.quest.body">Press “Enter VR” to step inside. Use the controllers to move and to pick cards.</p>
         </div>
         <div class="card-glass p-4 text-center">
           <div class="text-2xl mb-2" aria-hidden="true">&#128065;</div>
-          <h3 class="text-sm font-display font-bold text-obsidian-200 mb-1" lang="en" translate="no">Vision Pro</h3>
+          <h3 class="text-sm font-display font-bold text-obsidian-200 mb-1" lang="en" dir="ltr" translate="no" data-proper-name>Vision Pro</h3>
           <p class="text-xs text-obsidian-400" data-i18n="vr.card.vision.body">Opens in WebXR. Look at a card and pinch to select it.</p>
         </div>
       </div>
@@ -68,17 +171,35 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
   <script>
     import { VRCardEngine } from '../lib/vr-engine';
+    import {
+      type QuickStageMotif,
+      getCrossMileStagePalette,
+      parseVrCrossMileContext,
+      resolveCrossMileStageMotif,
+    } from '../lib/vr-crossmile';
     import type { Msg } from '../lib/verse/msg';
-    import { tm } from '../i18n';
+    import { t, tm } from '../i18n';
     import { initPage, onPageLocaleChange } from '../i18n/page';
 
     const canvas = document.getElementById('vr-canvas') as HTMLCanvasElement;
+    const canvasShell = document.getElementById('vr-canvas-shell');
     const statusEl = document.getElementById('vr-status')!;
     const enterVRBtn = document.getElementById('enter-vr-btn')!;
     const resetBtn = document.getElementById('reset-camera-btn')!;
     const fallbackEl = document.getElementById('vr-fallback')!;
 
+    const crossmileBanner = document.getElementById('vr-crossmile-banner');
+    const crossmileDot = document.getElementById('vr-crossmile-dot');
+    const crossmileKicker = document.getElementById('vr-crossmile-kicker');
+    const crossmileChip = document.getElementById('vr-crossmile-chip');
+    const linkTheatre = document.getElementById('vr-link-theatre') as HTMLAnchorElement | null;
+    const linkStory = document.getElementById('vr-link-story') as HTMLAnchorElement | null;
+    const linkWaysong = document.getElementById('vr-link-waysong') as HTMLAnchorElement | null;
+    const linkLedger = document.getElementById('vr-link-ledger') as HTMLAnchorElement | null;
+    const motifButtons = document.querySelectorAll<HTMLButtonElement>('[data-vr-motif]');
+
     let vrEngine: VRCardEngine | null = null;
+    let selectedMotifKey: string | null = null;
 
     // The status line is kept as a message key, so it can be said again in another language.
     // Until the engine reports something, the markup's own data-i18n key is what is shown.
@@ -91,18 +212,79 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     }
 
     function drawStatus() {
-      if (!ready || !status) return; // the language is not in yet: keep what the markup says
+      if (!ready) return; // the language is not in yet: keep what the markup says
+      if (selectedMotifKey) {
+        statusEl.removeAttribute('data-i18n');
+        statusEl.textContent = tm({ key: 'vr.status.motif', vars: { motif: t(selectedMotifKey) } });
+        return;
+      }
+      if (!status) return;
       statusEl.removeAttribute('data-i18n');
       statusEl.textContent = tm(status);
     }
 
+    function syncMotifButtons(activeMotif: string) {
+      const resolved = resolveCrossMileStageMotif(activeMotif);
+      motifButtons.forEach((btn) => {
+        const isCurrent = btn.dataset.vrMotif === resolved;
+        btn.setAttribute('aria-pressed', isCurrent ? 'true' : 'false');
+      });
+      if (canvasShell) {
+        const pal = getCrossMileStagePalette(resolved);
+        canvasShell.style.borderColor = resolved === 'default' ? '' : `${pal.accentHex}88`;
+      }
+    }
+
+    function syncCrossMileBanner(): string | null {
+      const ctx = parseVrCrossMileContext(window.location, window.localStorage);
+      if (!ctx) {
+        crossmileBanner?.classList.add('hidden');
+        syncMotifButtons('default');
+        return null;
+      }
+
+      crossmileBanner?.classList.remove('hidden');
+      const kickerKey =
+        ctx.kind === 'ws1'
+          ? 'vr.crossmile.ws1Kicker'
+          : ctx.kind === 'im'
+            ? 'vr.crossmile.imKicker'
+            : 'vr.crossmile.taleKicker';
+      if (crossmileKicker) {
+        crossmileKicker.setAttribute('data-i18n', kickerKey);
+        if (ready) crossmileKicker.textContent = t(kickerKey);
+      }
+      if (crossmileDot) {
+        crossmileDot.style.backgroundColor = ctx.palette.accentHex;
+      }
+      if (crossmileChip) {
+        crossmileChip.textContent = ctx.chipText;
+      }
+      if (linkTheatre) linkTheatre.href = ctx.theatreHref;
+      if (linkStory) linkStory.href = ctx.storyHref;
+      if (linkWaysong) linkWaysong.href = ctx.waysongHref;
+      if (linkLedger) linkLedger.href = ctx.ledgerHref;
+
+      syncMotifButtons(ctx.stageMotif);
+      return ctx.stageMotif;
+    }
+
     async function init() {
+      const initialMotif = syncCrossMileBanner();
       try {
         vrEngine = new VRCardEngine({
           canvas,
-          onStatusChange: setStatus,
-          onError: setStatus,
+          initialMotif,
+          onStatusChange: (m) => {
+            selectedMotifKey = null;
+            setStatus(m);
+          },
+          onError: (m) => {
+            selectedMotifKey = null;
+            setStatus(m);
+          },
         });
+        (window as any).__vrEngine = vrEngine;
 
         vrEngine.start();
 
@@ -115,12 +297,35 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         }
       } catch (e) {
         console.error('[vr] the gallery could not start', e);
+        selectedMotifKey = null;
         setStatus({ key: 'vr.error.init' });
       }
     }
 
+    motifButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const motif = btn.dataset.vrMotif as QuickStageMotif | undefined;
+        if (!motif) return;
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+        hashParams.set('tale', motif);
+        const nextHash = `#${hashParams.toString()}`;
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${nextHash}`);
+        const resolved = syncCrossMileBanner() ?? motif;
+        vrEngine?.applyCrossMileStageMotif(resolved);
+        selectedMotifKey = `vr.motif.${motif}`;
+        statusEl.parentElement?.classList.remove('hidden');
+        drawStatus();
+      });
+    });
+
+    window.addEventListener('hashchange', () => {
+      const nextMotif = syncCrossMileBanner();
+      vrEngine?.applyCrossMileStageMotif(nextMotif ?? 'default');
+    });
+
     enterVRBtn.addEventListener('click', () => {
       // WebXR enter is handled by Babylon's built-in UI button
+      selectedMotifKey = null;
       setStatus({ key: 'vr.status.useButton' });
     });
 
@@ -137,8 +342,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       .catch((e) => console.error('[vr] the language could not be loaded', e))
       .then(() => {
         ready = true;
+        syncCrossMileBanner();
         drawStatus();
-        onPageLocaleChange(drawStatus);
+        onPageLocaleChange(() => {
+          syncCrossMileBanner();
+          drawStatus();
+        });
       });
   </script>
 </BaseLayout>

@@ -52,6 +52,20 @@ const messages: Record<string, string> = {
   'vr.card.desktop.body': 'Click and drag to look around. Scroll to zoom. Click a card to select it.',
   'vr.card.quest.body': 'Press “Enter VR” to step inside. Use the controllers to move and to pick cards.',
   'vr.card.vision.body': 'Opens in WebXR. Look at a card and pinch to select it.',
+  'vr.motif.label': 'Stage resonance',
+  'vr.motif.lantern': 'Lantern',
+  'vr.motif.lute': 'Lute',
+  'vr.motif.tempest': 'Tempest',
+  'vr.motif.crown': 'Crown',
+  'vr.status.motif': 'Stage lighting tuned to {motif}.',
+  'vr.crossmile.ws1Kicker': 'Waysong Vinyl LP · Road-Song Stage',
+  'vr.crossmile.imKicker': 'Sovereign Card · Iron Stage',
+  'vr.crossmile.taleKicker': '1001 Nights · Spatial Stage Motif',
+  'vr.crossmile.body': 'Verified locally in your browser. Carry this stage resonance across Inspired Mile:',
+  'vr.crossmile.linkTheatre': 'Theatre XR',
+  'vr.crossmile.linkStory': 'Story Mode',
+  'vr.crossmile.linkWaysong': 'Spin in Waysong ↗',
+  'vr.crossmile.linkLedger': 'Card Ledger ↗',
 };
 
 export default messages;

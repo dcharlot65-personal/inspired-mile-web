@@ -15,7 +15,18 @@ The company aims to create a replicable platform that can be themed and licensed
 | **Legal Name** | Voyage Tracable, LLC (DBA Inspired Mile) |
 | **Headquarters** | Sarasota, FL |
 | **Entity Type** | LLC |
-| **Stage** | Pre-prototype / Concept |
+| **Stage** | Live 4-Property Cross-Mile Ecosystem (`inspiredmile.com`, `sonnetman.inspiredmile.com`, `chessfighter.inspiredmile.com`, `waysong.inspiredmile.com`) |
+
+---
+
+## Live 4-Property Inspired Mile Ecosystem (2026-11 Update)
+
+| Property | Live URL | Capabilities |
+|----------|----------|--------------|
+| **Inspired Mile Hub & Developers** | `https://inspiredmile.com/` (`/card`, `/developers`) | Sovereign Card & `WS1` Vinyl LP Ledger, `@inspiredmile/sdk` TypeScript SDK, and ecosystem architecture docs |
+| **First Mile — Sonnet Man** | `https://sonnetman.inspiredmile.com/` | 16-locale Shakespearean verse-duel card game, client-side WebGPU AI (`Gemma 4 E2B`, `LFM3 1.7B`, `LFM2.5 350M`), `Whisper` WASM STT, `Kokoro-82M` TTS, `/theatre` & `/vr` Spatial WebXR, and `/api/v1/digicards` Ed25519 Joule backend |
+| **Second Mile — Chess Fighter** | `https://chessfighter.inspiredmile.com/` | 3D tactical martial chess arena, `CFW1` Spoken Sanctuary, `CFDR1` fight reels, *1001 Nights* Cross-Mile Chronicler, and live MCP server (`https://chessfighter.inspiredmile.com/ws/mcp`) |
+| **Third Mile — Waysong** | `https://waysong.inspiredmile.com/` | Meiji/Ezo road-song odyssey and offline-verifiable `WS1-` CRC-8 Pressed Vinyl LP studio |
 
 ---
 
@@ -94,16 +105,15 @@ A curated LLM agent trained as a master battle rapper / thespian. Users challeng
 
 | Component | Technology |
 |-----------|-----------|
-| **Frontend WebApp** | Astro + Tailwind CSS (responsive, mobile-first) |
-| **AR Layer** | AR.js / WebXR (prototype) → Niantic SDK (production) |
-| **AI LLM** | WebLLM (in-browser via WebGPU) — Llama 3.2 3B Q4 (~1.8GB, client-side, private) |
-| **AI TTS** | Kokoro TTS 82M (in-browser via WASM/WebGPU) — ~86MB, multiple voices, Apache 2.0 |
-| **AI STT** | Web Speech API (zero-setup) + Moonshine Web (27MB, fully private fallback) |
-| **3D Scenes** | Generative AI video (15-second clips) |
-| **VR Targets** | Apple Vision Pro, Meta Quest 3 (via Meta Horizon Start program) |
-| **Blockchain** | Solana — compressed NFTs via Metaplex (hybrid: off-chain first, on-chain optional) |
-| **Wallet** | Solana wallet-adapter (Phantom, Solflare, etc.) |
-| **Local Storage** | localStorage/IndexedDB for off-chain card inventory |
+| **Frontend WebApp** | Astro 7 + Tailwind CSS 4 (16 locales including RTL Arabic, mobile & headset-first) |
+| **Spatial XR & 3D** | Babylon.js 9 WebXR (`/theatre` duel stage & `/vr` Cross-Mile stage gallery) + self-hosted `model-viewer` GLB/Gaussian splat AR (`/viewer`) |
+| **AI LLM** | `@huggingface/transformers` on WebGPU — `Gemma 4 E2B` (~3.1 GB), `LFM3 1.7B` (~1.1 GB), `LFM2.5 350M` (~295 MB), plus deterministic rule engine |
+| **AI TTS** | `Kokoro-82M` (in-browser WASM, Apache-2.0) with custom CMU Pronouncing Dictionary + NRL Report 7948 G2P |
+| **AI STT** | `Whisper base` multilingual q8 (in-browser WASM, ~80 MB, zero cloud audio uploads) |
+| **VR / Spatial Targets** | Meta Quest 3, Apple Vision Pro (gaze + pinch), Desktop, Laptop, Tablet, and Phone |
+| **Digi-Physical & Cross-Mile** | Rust 1.100 Axum + Postgres (`/api/v1/digicards`), NTAG424 DNA NFC + Ed25519 `IM2-` Sovereign Cards, offline CRC-8 `WS1-` Waysong Vinyl LPs |
+| **Agent MCP & SDK** | Live JSON-RPC 2.0 MCP server (`https://chessfighter.inspiredmile.com/ws/mcp`), `/.well-known/mcp.json`, `/llms.txt`, and `@inspiredmile/sdk` (`https://inspiredmile.com/developers`) |
+| **Local Storage & Auth** | `localStorage` + Cache Storage (SW v3) for offline-first play; WebAuthn passkeys + Resend email codes |
 
 ### Client-Side AI Philosophy
 All AI processing runs entirely in the user's browser — no data ever leaves the device. Models are downloaded once and cached locally. Zero server costs for AI inference. Requires WebGPU-capable browser (Chrome 113+, Edge 113+).

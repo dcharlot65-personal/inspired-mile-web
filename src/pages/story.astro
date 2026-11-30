@@ -43,7 +43,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
             <h2 class="text-base sm:text-lg font-display font-bold text-obsidian-100" data-i18n="story.iron.title">The Citadelle Chronicler Recognizes Your Martial Feats</h2>
             <p class="text-xs sm:text-sm text-obsidian-300 leading-relaxed" data-i18n="story.iron.desc">Your Sovereign Card returned from Chess Fighter tempered in battle. Every opened scene now awakens a martial couplet from the Citadelle Chorus.</p>
           </div>
-          <code id="iron-card-uid" lang="en" dir="ltr" class="self-start shrink-0 px-2.5 py-1 rounded-lg bg-obsidian-950/80 border border-gold-500/30 text-[11px] font-mono text-gold-300">IM2</code>
+          <code id="iron-card-uid" lang="en" dir="ltr" data-proper-name translate="no" class="self-start shrink-0 max-w-full break-all px-2.5 py-1 rounded-lg bg-obsidian-950/80 border border-gold-500/30 text-[11px] font-mono text-gold-300">IM2</code>
         </div>
 
         <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gold-500/15 border border-gold-500/35 mb-4">
@@ -54,19 +54,19 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3">
             <span class="block text-[11px] text-obsidian-400" data-i18n="story.iron.stat.elo">ELO Rating</span>
-            <span id="iron-stat-elo" lang="en" dir="ltr" data-proper-name class="text-base sm:text-lg font-display font-bold text-emerald-300">1200</span>
+            <span id="iron-stat-elo" lang="en" dir="ltr" data-proper-name translate="no" class="text-base sm:text-lg font-display font-bold text-emerald-300">1200</span>
           </div>
           <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3">
             <span class="block text-[11px] text-obsidian-400" data-i18n="story.iron.stat.captures">Captures</span>
-            <span id="iron-stat-captures" lang="en" dir="ltr" data-proper-name class="text-base sm:text-lg font-display font-bold text-gold-300">0</span>
+            <span id="iron-stat-captures" lang="en" dir="ltr" data-proper-name translate="no" class="text-base sm:text-lg font-display font-bold text-gold-300">0</span>
           </div>
           <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3">
             <span class="block text-[11px] text-obsidian-400" data-i18n="story.iron.stat.promotions">Promotions</span>
-            <span id="iron-stat-promotions" lang="en" dir="ltr" data-proper-name class="text-base sm:text-lg font-display font-bold text-amber-300">0</span>
+            <span id="iron-stat-promotions" lang="en" dir="ltr" data-proper-name translate="no" class="text-base sm:text-lg font-display font-bold text-amber-300">0</span>
           </div>
           <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3">
             <span class="block text-[11px] text-obsidian-400" data-i18n="story.iron.stat.rarity">Rarity</span>
-            <span id="iron-stat-rarity" lang="en" dir="ltr" data-proper-name class="text-base sm:text-lg font-display font-bold text-cyan-300">Tempered</span>
+            <span id="iron-stat-rarity" lang="en" dir="ltr" data-proper-name translate="no" class="text-base sm:text-lg font-display font-bold text-cyan-300">Tempered</span>
           </div>
         </div>
 
@@ -76,7 +76,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
             href="https://waysong.inspiredmile.com/"
             target="_blank"
             rel="noopener"
-            class="btn-secondary text-xs px-3.5 py-2 gap-1.5 border-amber-500/45 text-amber-300 hover:bg-amber-500/10"
+            class="btn-secondary min-h-[44px] text-xs px-3.5 py-2 gap-1.5 border-amber-500/45 text-amber-300 hover:bg-amber-500/10"
           >
             <span aria-hidden="true">&#x1F4BF;</span>
             <span data-i18n="story.crossmile.waysongCta">Carry to Waysong</span>
@@ -87,7 +87,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
             href="https://inspiredmile.com/card"
             target="_blank"
             rel="noopener"
-            class="btn-secondary text-xs px-3.5 py-2 gap-1.5 border-gold-500/40 text-gold-300 hover:bg-gold-500/10"
+            class="btn-secondary min-h-[44px] text-xs px-3.5 py-2 gap-1.5 border-gold-500/40 text-gold-300 hover:bg-gold-500/10"
           >
             <span aria-hidden="true">&#x1F0CF;</span>
             <span data-i18n="story.crossmile.ledgerCta">Card Ledger</span>
@@ -111,7 +111,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
             <h2 class="text-base sm:text-lg font-display font-bold text-obsidian-100" data-i18n="story.road.title">The Waysong Chronicler Recognizes Your Road-Song LP</h2>
             <p class="text-xs sm:text-sm text-obsidian-300 leading-relaxed" data-i18n="story.road.desc">Your Pressed Vinyl LP crossed the mile from Ezo's post-stations. Every opened scene now carries Road-Song Resonance (+1 Bonus Laureate Star Credit).</p>
           </div>
-          <code id="road-card-uid" lang="en" dir="ltr" data-proper-name class="self-start shrink-0 px-2.5 py-1 rounded-lg bg-obsidian-950/80 border border-amber-500/35 text-[11px] font-mono text-amber-300">WS1</code>
+          <code id="road-card-uid" lang="en" dir="ltr" data-proper-name translate="no" class="self-start shrink-0 max-w-full break-all px-2.5 py-1 rounded-lg bg-obsidian-950/80 border border-amber-500/35 text-[11px] font-mono text-amber-300">WS1</code>
         </div>
 
         <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/35 mb-4">
@@ -122,19 +122,19 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3 min-w-0">
             <span class="block text-[11px] text-obsidian-400" data-i18n="story.road.stat.transit">Transit</span>
-            <span id="road-stat-transit" lang="en" dir="ltr" data-proper-name class="block text-sm sm:text-base font-display font-bold text-amber-300 truncate">Meiji Survey Steam-Coupe</span>
+            <span id="road-stat-transit" lang="en" dir="ltr" data-proper-name translate="no" class="block text-sm sm:text-base font-display font-bold text-amber-300 truncate">Meiji Survey Steam-Coupe</span>
           </div>
           <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3">
             <span class="block text-[11px] text-obsidian-400" data-i18n="story.road.stat.miles">Miles</span>
-            <span id="road-stat-miles" lang="en" dir="ltr" data-proper-name class="text-base sm:text-lg font-display font-bold text-emerald-300">1.00 mi</span>
+            <span id="road-stat-miles" lang="en" dir="ltr" data-proper-name translate="no" class="text-base sm:text-lg font-display font-bold text-emerald-300">1.00 mi</span>
           </div>
           <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3">
             <span class="block text-[11px] text-obsidian-400" data-i18n="story.road.stat.score">Road Score</span>
-            <span id="road-stat-score" lang="en" dir="ltr" data-proper-name class="text-base sm:text-lg font-display font-bold text-gold-300">3420</span>
+            <span id="road-stat-score" lang="en" dir="ltr" data-proper-name translate="no" class="text-base sm:text-lg font-display font-bold text-gold-300">3420</span>
           </div>
           <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3">
             <span class="block text-[11px] text-obsidian-400" data-i18n="story.road.stat.verses">Verses</span>
-            <span id="road-stat-verses" lang="en" dir="ltr" data-proper-name class="text-base sm:text-lg font-display font-bold text-cyan-300">4</span>
+            <span id="road-stat-verses" lang="en" dir="ltr" data-proper-name translate="no" class="text-base sm:text-lg font-display font-bold text-cyan-300">4</span>
           </div>
         </div>
 
@@ -144,7 +144,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
             href="https://waysong.inspiredmile.com/"
             target="_blank"
             rel="noopener"
-            class="btn-secondary text-xs px-3.5 py-2 gap-1.5 border-amber-500/55 text-amber-300 hover:bg-amber-500/10"
+            class="btn-secondary min-h-[44px] text-xs px-3.5 py-2 gap-1.5 border-amber-500/55 text-amber-300 hover:bg-amber-500/10"
           >
             <span aria-hidden="true">&#x1F4BF;</span>
             <span data-i18n="story.crossmile.waysongCta">Carry to Waysong</span>
@@ -155,7 +155,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
             href="https://inspiredmile.com/card"
             target="_blank"
             rel="noopener"
-            class="btn-secondary text-xs px-3.5 py-2 gap-1.5 border-gold-500/40 text-gold-300 hover:bg-gold-500/10"
+            class="btn-secondary min-h-[44px] text-xs px-3.5 py-2 gap-1.5 border-gold-500/40 text-gold-300 hover:bg-gold-500/10"
           >
             <span aria-hidden="true">&#x1F0CF;</span>
             <span data-i18n="story.crossmile.ledgerCta">Card Ledger</span>
@@ -195,7 +195,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
             <p class="text-sm text-obsidian-400 mb-4" data-i18n={`story.act.${act.id}.desc`}>{act.description}</p>
             <div class={`grid grid-cols-2 ${act.encounters.length === 3 ? 'md:grid-cols-3' : 'md:grid-cols-4'} gap-2`}>
               {act.encounters.map((e) => (
-                <div class="bg-obsidian-800/50 rounded-lg p-3 text-center cursor-pointer hover:bg-obsidian-700/50 transition-colors encounter-card" data-encounter={e.id} data-i18n-title={`story.enc.${e.id}.desc`} title={e.description}>
+                <div class="min-h-[44px] flex flex-col items-center justify-center bg-obsidian-800/50 rounded-lg p-3 text-center cursor-pointer hover:bg-obsidian-700/50 transition-colors encounter-card" data-encounter={e.id} data-i18n-title={`story.enc.${e.id}.desc`} title={e.description}>
                   <span class="text-xs font-bold text-obsidian-300" data-i18n={`story.enc.${e.id}.name`}>{e.name}</span>
                   <div class="mt-1"><span class={`text-[10px] ${DIFFICULTY[e.difficulty]}`} data-i18n={`story.difficulty.${e.difficulty}`}>{e.difficulty[0].toUpperCase() + e.difficulty.slice(1)}</span></div>
                 </div>
@@ -222,8 +222,8 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
         </div>
 
         <!-- Cross-Mile Arena Bridge: Verse & Iron -->
-        <div class="mt-5 pt-4 border-t border-obsidian-700/60 bg-obsidian-950/40 backdrop-blur-sm rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div class="space-y-1">
+        <div class="mt-5 pt-4 border-t border-obsidian-700/60 bg-obsidian-950/40 backdrop-blur-sm rounded-xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div class="space-y-1 min-w-0">
             <div class="inline-flex items-center gap-1.5 text-[11px] font-mono rtl:font-sans uppercase tracking-wider rtl:tracking-normal text-emerald-400">
               <span aria-hidden="true">&#x2694;</span>
               <span data-i18n="story.bridge.kicker">Verse &amp; Iron — Cross-Mile Arena Bridge</span>
@@ -235,7 +235,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
             href="https://chessfighter.inspiredmile.com/#mode=story&chapter=7"
             target="_blank"
             rel="noopener"
-            class="inline-flex items-center justify-center gap-2 shrink-0 px-4 py-2.5 rounded-lg font-semibold text-xs sm:text-sm bg-linear-to-r from-gold-500 via-gold-400 to-emerald-400 text-obsidian-950 hover:from-gold-400 hover:to-emerald-300 transition-all duration-300 shadow-md shadow-gold-500/20 hover:shadow-lg hover:shadow-emerald-500/25"
+            class="min-h-[44px] max-w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-semibold text-xs sm:text-sm text-center bg-linear-to-r from-gold-500 via-gold-400 to-emerald-400 text-obsidian-950 hover:from-gold-400 hover:to-emerald-300 transition-all duration-300 shadow-md shadow-gold-500/20 hover:shadow-lg hover:shadow-emerald-500/25"
           >
             <span aria-hidden="true">&#x2694;</span>
             <span data-i18n="story.bridge.cta">Fight This Act in Chess Fighter 3D (Act II Cross-Mile Odyssey)</span>
@@ -246,8 +246,8 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
 
       <!-- Compact Cross-Mile Campaign Banner: Sonnet Man × Chess Fighter (“Verse & Iron”) -->
       <div id="crossmile-banner" class="card-glass p-5 sm:p-6 rounded-2xl mt-8 border border-gold-500/30 bg-linear-to-r from-obsidian-900/80 via-obsidian-900/60 to-emerald-950/30">
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div class="space-y-1.5">
+        <div class="flex flex-col gap-4">
+          <div class="space-y-1.5 min-w-0">
             <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-gold-500/10 border border-gold-500/25">
               <span class="w-1.5 h-1.5 rounded-full bg-gold-400"></span>
               <span class="text-[11px] font-mono rtl:font-sans uppercase tracking-wider rtl:tracking-normal text-gold-300" data-i18n="story.crossmile.badge">2-Act Cross-Mile Campaign</span>
@@ -255,13 +255,13 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
             <h2 class="text-base sm:text-lg font-display font-bold text-obsidian-100" data-i18n="story.crossmile.title">Sonnet Man × Chess Fighter — “Verse &amp; Iron”</h2>
             <p class="text-xs sm:text-sm text-obsidian-400 leading-relaxed" data-i18n="story.crossmile.desc">Step from Act I's Shakespearean stages into Act II's 3D tactical arena. Bring a Sovereign Card across the mile to awaken Verse Resonance (+&#x26A1; Opening Super Meter).</p>
           </div>
-          <div class="flex flex-wrap gap-2.5 shrink-0">
+          <div class="flex flex-wrap gap-2.5">
             <a
               id="crossmile-chessfighter-link"
               href="https://chessfighter.inspiredmile.com/#mode=story&chapter=7"
               target="_blank"
               rel="noopener"
-              class="btn-secondary text-xs sm:text-sm px-4 py-2.5 shrink-0 gap-2 border-emerald-500/60 text-emerald-300 hover:bg-emerald-500/10"
+              class="btn-secondary min-h-[44px] max-w-full text-xs sm:text-sm px-4 py-2.5 gap-2 border-emerald-500/60 text-emerald-300 hover:bg-emerald-500/10"
             >
               <span aria-hidden="true">&#x2694;</span>
               <span data-i18n="story.crossmile.cta">Enter Act II in Chess Fighter 3D</span>
@@ -272,7 +272,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
               href="https://waysong.inspiredmile.com/"
               target="_blank"
               rel="noopener"
-              class="btn-secondary text-xs sm:text-sm px-4 py-2.5 shrink-0 gap-2 border-amber-500/50 text-amber-300 hover:bg-amber-500/10"
+              class="btn-secondary min-h-[44px] max-w-full text-xs sm:text-sm px-4 py-2.5 gap-2 border-amber-500/50 text-amber-300 hover:bg-amber-500/10"
             >
               <span aria-hidden="true">&#x1F4BF;</span>
               <span data-i18n="story.crossmile.waysongCta">Carry to Waysong</span>
@@ -283,7 +283,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
               href="https://inspiredmile.com/card"
               target="_blank"
               rel="noopener"
-              class="btn-secondary text-xs sm:text-sm px-4 py-2.5 shrink-0 gap-2 border-gold-500/40 text-gold-300 hover:bg-gold-500/10"
+              class="btn-secondary min-h-[44px] max-w-full text-xs sm:text-sm px-4 py-2.5 gap-2 border-gold-500/40 text-gold-300 hover:bg-gold-500/10"
             >
               <span aria-hidden="true">&#x1F0CF;</span>
               <span data-i18n="story.crossmile.ledgerCta">Card Ledger</span>
@@ -294,7 +294,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
               href="https://chessfighter.inspiredmile.com/#mode=world"
               target="_blank"
               rel="noopener"
-              class="btn-secondary text-xs sm:text-sm px-4 py-2.5 shrink-0 gap-2 border-gold-500/40 text-gold-300 hover:bg-gold-500/10"
+              class="btn-secondary min-h-[44px] max-w-full text-xs sm:text-sm px-4 py-2.5 gap-2 border-gold-500/40 text-gold-300 hover:bg-gold-500/10"
             >
               <span aria-hidden="true">&#x1F30D;</span>
               <span data-i18n="story.crossmile.worldtourCta">Explore World Tour Parlor &amp; Arena</span>
@@ -305,7 +305,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
         <div id="crossmile-card-status" class="mt-4 pt-3 border-t border-obsidian-700/50 flex flex-wrap items-center gap-2 text-xs text-obsidian-400">
           <span id="crossmile-card-dot" class="w-2 h-2 rounded-full bg-obsidian-500 shrink-0"></span>
           <span id="crossmile-card-status-label" data-i18n="story.crossmile.cardNone">Return portal ready — bring back a Sovereign Card from Chess Fighter to awaken Iron Resonance.</span>
-          <code id="crossmile-card-chip" lang="en" dir="ltr" data-proper-name class="hidden px-2 py-0.5 rounded bg-obsidian-950/80 border border-emerald-500/30 text-[11px] font-mono text-emerald-300"></code>
+          <code id="crossmile-card-chip" lang="en" dir="ltr" data-proper-name translate="no" class="hidden max-w-full break-all px-2 py-0.5 rounded bg-obsidian-950/80 border border-emerald-500/30 text-[11px] font-mono text-emerald-300"></code>
         </div>
       </div>
 

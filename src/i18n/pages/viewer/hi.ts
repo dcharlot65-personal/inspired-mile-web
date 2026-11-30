@@ -52,6 +52,20 @@ const messages: Record<string, string> = {
   'vr.card.desktop.body': 'चारों ओर देखने के लिए क्लिक करके खींचें। ज़ूम के लिए स्क्रॉल करें। किसी कार्ड को चुनने के लिए उस पर क्लिक करें।',
   'vr.card.quest.body': 'भीतर जाने के लिए “वीआर में जाएँ” दबाएँ। चलने और कार्ड चुनने के लिए कंट्रोलर इस्तेमाल करें।',
   'vr.card.vision.body': 'WebXR में खुलता है। किसी कार्ड को देखें और उसे चुनने के लिए पिंच करें।',
+  'vr.motif.label': 'मंच अनुनाद',
+  'vr.motif.lantern': 'लालटेन',
+  'vr.motif.lute': 'वीणा',
+  'vr.motif.tempest': 'तूफ़ान',
+  'vr.motif.crown': 'मुकुट',
+  'vr.status.motif': 'मंच प्रकाश {motif} पर सेट किया गया।',
+  'vr.crossmile.ws1Kicker': 'Waysong विनाइल एलपी · पथ-गीत मंच',
+  'vr.crossmile.imKicker': 'संप्रभु कार्ड · लौह मंच',
+  'vr.crossmile.taleKicker': 'अलिफ़ लैला · स्थानिक मंच भाव',
+  'vr.crossmile.body': 'आपके ब्राउज़र में स्थानीय रूप से सत्यापित। इस मंच अनुनाद को Inspired Mile में आगे ले जाएँ:',
+  'vr.crossmile.linkTheatre': 'रंगशाला XR',
+  'vr.crossmile.linkStory': 'कहानी मोड',
+  'vr.crossmile.linkWaysong': 'Waysong में चलाएँ ↗',
+  'vr.crossmile.linkLedger': 'कार्ड खाता ↗',
 };
 
 export default messages;

@@ -52,6 +52,20 @@ const messages: Record<string, string> = {
   'vr.card.desktop.body': 'Fai clic e trascina per guardarti intorno. Usa la rotellina per lo zoom. Fai clic su una carta per selezionarla.',
   'vr.card.quest.body': 'Premi «Entra in VR» per entrare. Usa i controller per muoverti e scegliere le carte.',
   'vr.card.vision.body': 'Si apre in WebXR. Guarda una carta, quindi tocca con l’indice e il pollice per selezionarla.',
+  'vr.motif.label': 'Risonanza scenica',
+  'vr.motif.lantern': 'Lanterna',
+  'vr.motif.lute': 'Liuto',
+  'vr.motif.tempest': 'Tempesta',
+  'vr.motif.crown': 'Corona',
+  'vr.status.motif': 'Luci di scena accordate su {motif}.',
+  'vr.crossmile.ws1Kicker': 'Vinile Waysong · Palco del canto di viaggio',
+  'vr.crossmile.imKicker': 'Carta Sovrana · Palco di ferro',
+  'vr.crossmile.taleKicker': 'Mille e una notte · Motivo scenico spaziale',
+  'vr.crossmile.body': 'Verificato localmente nel tuo browser. Porta questa risonanza scenica in Inspired Mile:',
+  'vr.crossmile.linkTheatre': 'Teatro XR',
+  'vr.crossmile.linkStory': 'Modalità Storia',
+  'vr.crossmile.linkWaysong': 'Ascolta su Waysong ↗',
+  'vr.crossmile.linkLedger': 'Registro carte ↗',
 };
 
 export default messages;

@@ -52,6 +52,20 @@ const messages: Record<string, string> = {
   'vr.card.desktop.body': 'Klick und zieh, um dich umzusehen. Scrolle zum Zoomen. Klick auf eine Karte, um sie auszuwählen.',
   'vr.card.quest.body': 'Drück auf „VR starten“, um einzutreten. Mit den Controllern bewegst du dich und wählst Karten aus.',
   'vr.card.vision.body': 'Öffnet sich in WebXR. Sieh eine Karte an und tippe dann deinen Zeigefinger und Daumen zusammen, um sie auszuwählen.',
+  'vr.motif.label': 'Bühnenresonanz',
+  'vr.motif.lantern': 'Laterne',
+  'vr.motif.lute': 'Laute',
+  'vr.motif.tempest': 'Sturm',
+  'vr.motif.crown': 'Krone',
+  'vr.status.motif': 'Bühnenlicht auf {motif} gestimmt.',
+  'vr.crossmile.ws1Kicker': 'Waysong-Schallplatte · Weglied-Bühne',
+  'vr.crossmile.imKicker': 'Souveräne Karte · Eisenbühne',
+  'vr.crossmile.taleKicker': '1001 Nacht · Räumliches Bühnenmotiv',
+  'vr.crossmile.body': 'Lokal in deinem Browser geprüft. Trage diese Bühnenresonanz durch Inspired Mile:',
+  'vr.crossmile.linkTheatre': 'Theater XR',
+  'vr.crossmile.linkStory': 'Story-Modus',
+  'vr.crossmile.linkWaysong': 'In Waysong abspielen ↗',
+  'vr.crossmile.linkLedger': 'Kartenregister ↗',
 };
 
 export default messages;

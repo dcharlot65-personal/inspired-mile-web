@@ -1,8 +1,11 @@
 //! Unified Inspired Mile Digi-Physical Card & Joule State-Machine API (`/api/v1/digicards`).
 //!
-//! Bridges physical NTAG424 DNA / NFC collector cards and cross-mile digital progression across
-//! First Mile (`sonnetman.inspiredmile.com`), Second Mile (`chessfighter.inspiredmile.com`),
-//! and the Inspired Mile verifier (`inspiredmile.com/card`).
+//! Bridges physical NTAG424 DNA / NFC collector cards, `WS1-` CRC-8 Pressed Vinyl LP road-song
+//! artifacts, and cross-mile digital progression across all four live Inspired Mile properties:
+//! - Platform Hub, Card Ledger & Developer Portal: `inspiredmile.com` (`/card`, `/developers`, `@inspiredmile/sdk`)
+//! - First Mile — Sonnet Man: `sonnetman.inspiredmile.com` (`/`, `/story`, `/vr`, `/theatre`)
+//! - Second Mile — Chess Fighter & Live MCP Server: `chessfighter.inspiredmile.com` (`/ws/mcp`)
+//! - Third Mile — Waysong Road-Song Studio: `waysong.inspiredmile.com` (`#ws=WS1-...`, `#tale=...`)
 //!
 //! Security & Physics Invariants:
 //! - Monotonic `sun_tap_counter`: every state transition requires `sun_tap_counter` strictly

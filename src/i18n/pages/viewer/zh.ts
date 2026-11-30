@@ -52,6 +52,20 @@ const messages: Record<string, string> = {
   'vr.card.desktop.body': '按住并拖动可环顾四周。滚动可缩放。点击卡牌即可选中。',
   'vr.card.quest.body': '按“进入 VR”即可置身其中。用手柄移动并挑选卡牌。',
   'vr.card.vision.body': '通过 WebXR 打开。注视一张卡牌，然后互点食指和拇指将其选中。',
+  'vr.motif.label': '舞台共鸣',
+  'vr.motif.lantern': '灯笼',
+  'vr.motif.lute': '琉特琴',
+  'vr.motif.tempest': '暴风',
+  'vr.motif.crown': '王冠',
+  'vr.status.motif': '舞台灯光已切换为「{motif}」。',
+  'vr.crossmile.ws1Kicker': 'Waysong黑胶唱片·旅歌舞台',
+  'vr.crossmile.imKicker': '主权卡牌·钢铁舞台',
+  'vr.crossmile.taleKicker': '一千零一夜·空间舞台意象',
+  'vr.crossmile.body': '已在浏览器本地完成校验。将此舞台共鸣携往 Inspired Mile 各处舞台：',
+  'vr.crossmile.linkTheatre': '立体剧场 XR',
+  'vr.crossmile.linkStory': '故事模式',
+  'vr.crossmile.linkWaysong': '在 Waysong 播放 ↗',
+  'vr.crossmile.linkLedger': '卡牌账本 ↗',
 };
 
 export default messages;

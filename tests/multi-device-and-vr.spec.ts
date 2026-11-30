@@ -1,0 +1,243 @@
+import { test, expect, type Page } from '@playwright/test';
+import { E2E } from './e2e-env';
+
+/**
+ * 5-Device & Headset Ergonomics + Spatial XR `/vr` Cross-Mile Resonance Suite.
+ *
+ * Audits `/`, `/story?card=WS1-...`, and `/vr` (`#tale=lute&seed=42`, `?card=WS1-...`,
+ * and interactive stage-motif pills) across Desktop, Laptop, Tablet, Phone, and
+ * WebXR Headset (Quest 3 & Vision Pro) viewports, plus COPPA pre-age-gate zero
+ * foreign-request safety, 16-locale RTL proper-name isolation, and `/llms.txt` +
+ * `/.well-known/mcp.json` discovery manifests.
+ */
+
+test.use({ serviceWorkers: 'block' });
+
+const SAMPLE_WS1 = 'WS1-ARkgAGQNXAAwDCooHk5BOmQ4KEE';
+
+interface DeviceProfile {
+  name: string;
+  width: number;
+  height: number;
+  hasTouch: boolean;
+}
+
+const DEVICES: readonly DeviceProfile[] = [
+  { name: 'Desktop (1920x1080)', width: 1920, height: 1080, hasTouch: false },
+  { name: 'Laptop (1366x768)', width: 1366, height: 768, hasTouch: false },
+  { name: 'Tablet (820x1180)', width: 820, height: 1180, hasTouch: true },
+  { name: 'Phone (390x844)', width: 390, height: 844, hasTouch: true },
+  { name: 'Phone Compact (375x667)', width: 375, height: 667, hasTouch: true },
+  { name: 'Headset Quest 3 (1280x720)', width: 1280, height: 720, hasTouch: true },
+  { name: 'Headset Vision Pro (1600x1200)', width: 1600, height: 1200, hasTouch: true },
+];
+
+async function expectNoHorizontalOverflow(page: Page, label: string): Promise<void> {
+  const metrics = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(
+    metrics.scrollWidth,
+    `${label}: document scrollWidth (${metrics.scrollWidth}) must fit innerWidth (${metrics.innerWidth})`,
+  ).toBeLessThanOrEqual(metrics.innerWidth + 1);
+}
+
+async function expectMinTargetHeight(page: Page, selector: string, minPx: number, label: string): Promise<void> {
+  const heights = await page.locator(selector).evaluateAll((els) =>
+    els
+      .filter((el) => {
+        const s = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return s.display !== 'none' && s.visibility !== 'hidden' && r.width > 0 && r.height > 0;
+      })
+      .map((el) => ({
+        text: (el.textContent ?? '').trim().slice(0, 32),
+        height: el.getBoundingClientRect().height,
+      })),
+  );
+  expect(heights.length, `${label}: expected visible elements for ${selector}`).toBeGreaterThan(0);
+  for (const h of heights) {
+    expect(h.height, `${label}: "${h.text}" (${selector}) height >= ${minPx}px`).toBeGreaterThanOrEqual(minPx - 0.5);
+  }
+}
+
+test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance', () => {
+  for (const device of DEVICES) {
+    test(`${device.name}: /, /story?card=WS1, and /vr Cross-Mile resonance fit cleanly with ergonomic targets`, async ({ browser }) => {
+      test.setTimeout(90_000);
+      const context = await browser.newContext({
+        viewport: { width: device.width, height: device.height },
+        hasTouch: device.hasTouch,
+        storageState: {
+          cookies: [],
+          origins: [
+            {
+              origin: E2E.webOrigin,
+              localStorage: [
+                { name: 'inspired-mile-age-verified', value: 'adult' },
+                { name: 'im-install-dismissed', value: '1' },
+              ],
+            },
+          ],
+        },
+        serviceWorkers: 'block',
+      });
+      // Block external calls so tests stay 100% deterministic & fast
+      await context.route(/^https:\/\/(plausible\.io|chessfighter\.inspiredmile\.com)\//, (route) => route.abort());
+      const page = await context.newPage();
+
+      // 1. Home page with bound WS1 Vinyl LP + opened Spoken Sanctuary agent drawer
+      await page.goto(`/?card=${SAMPLE_WS1}`);
+      await expect(page.locator('#sonnet-crossmile-banner')).toBeVisible();
+      await expect(page.locator('[data-crossmile-banner-summary]')).toContainText('WS1 · Meiji Survey Steam-Coupe');
+      await expect(page.locator('[data-crossmile-row]')).toBeVisible();
+
+      // Open Spoken Sanctuary agent drawer and verify code overflow containment + /developers link
+      await page.locator('#spoken-sanctuary details summary').click();
+      const agentCode = page.locator('.spoken-agent-bar code');
+      await expect(agentCode).toBeVisible();
+      const codeBox = await agentCode.boundingBox();
+      expect(codeBox!.width, `${device.name}: .spoken-agent-bar code fits viewport`).toBeLessThanOrEqual(device.width);
+      await expect(page.locator('.spoken-agent-bar a[href="https://inspiredmile.com/developers"]')).toBeVisible();
+      await expectNoHorizontalOverflow(page, `${device.name} /?card=WS1`);
+
+      if (device.hasTouch) {
+        await expectMinTargetHeight(page, '#sonnet-crossmile-banner a', 44, `${device.name} home banner pills`);
+        await expectMinTargetHeight(page, '[data-crossmile-row] a', 40, `${device.name} crossmile shelf links`);
+        await expectMinTargetHeight(page, '.spoken-agent-bar button, .spoken-agent-bar a', 44, `${device.name} agent bar actions`);
+      }
+
+      // 2. Story Mode with bound WS1 Vinyl LP (#road-resonance-card)
+      await page.goto(`/story?card=${SAMPLE_WS1}`);
+      await expect(page.locator('#road-resonance-card')).toBeVisible();
+      await expect(page.locator('#road-stat-transit')).toHaveText('Meiji Survey Steam-Coupe');
+      await expect(page.locator('#road-stat-score')).toHaveText('3420');
+      await expectNoHorizontalOverflow(page, `${device.name} /story?card=WS1`);
+
+      if (device.hasTouch) {
+        await expectMinTargetHeight(page, '#road-waysong-link, #road-ledger-link', 44, `${device.name} story road links`);
+        await expectMinTargetHeight(page, '.encounter-card', 44, `${device.name} story encounter cards`);
+      }
+
+      // 3. Spatial /vr Gallery: #tale=lute&seed=42 and ?card=WS1-...
+      await page.goto('/vr#tale=lute&seed=42');
+      await expect(page.locator('#vr-crossmile-banner')).toBeVisible();
+      await expect(page.locator('#vr-crossmile-chip')).toHaveText('[lute] · seed 42');
+      await expect(page.locator('#vr-link-theatre')).toHaveAttribute('href', '/theatre#tale=lute&seed=42');
+      await expect(page.locator('#vr-link-story')).toHaveAttribute('href', '/story#tale=lute&seed=42');
+      await expect(page.locator('#vr-link-waysong')).toHaveAttribute('href', 'https://waysong.inspiredmile.com/#tale=lute&seed=42');
+      await expect(page.locator('#vr-link-ledger')).toHaveAttribute('href', 'https://inspiredmile.com/card#tale=lute&seed=42');
+      await expect(page.locator('[data-vr-motif="lute"]')).toHaveAttribute('aria-pressed', 'true');
+
+      const luteSnapshot = await page.evaluate(() => (window as any).__vrEngine?.getStageLightingSnapshot?.() ?? null);
+      if (luteSnapshot) {
+        expect(luteSnapshot.motif).toBe('lute');
+        expect(luteSnapshot.ringEmissive[1]).toBeGreaterThan(0.75);
+      }
+      await expectNoHorizontalOverflow(page, `${device.name} /vr#tale=lute&seed=42`);
+
+      await page.goto(`/vr?card=${SAMPLE_WS1}`);
+      await expect(page.locator('#vr-crossmile-banner')).toBeVisible();
+      await expect(page.locator('#vr-crossmile-chip')).toContainText('WS1 · Meiji Survey Steam-Coupe · 1.00 mi · 3420 pts');
+      await expect(page.locator('#vr-link-story')).toHaveAttribute('href', `/story?card=${encodeURIComponent(SAMPLE_WS1)}`);
+      await expect(page.locator('#vr-link-waysong')).toHaveAttribute('href', `https://waysong.inspiredmile.com/#ws=${encodeURIComponent(SAMPLE_WS1)}`);
+      await expect(page.locator('#vr-link-ledger')).toHaveAttribute('href', `https://inspiredmile.com/card#ws=${encodeURIComponent(SAMPLE_WS1)}`);
+
+      const ws1Snapshot = await page.evaluate(() => (window as any).__vrEngine?.getStageLightingSnapshot?.() ?? null);
+      if (ws1Snapshot) {
+        expect(ws1Snapshot.motif).toBe('ws1');
+        expect(ws1Snapshot.ringEmissive[0]).toBeGreaterThan(0.8);
+      }
+
+      // Tap quick stage-motif pill ('tempest') and confirm immediate stage resonance shift
+      await page.locator('[data-vr-motif="tempest"]').click();
+      await expect(page.locator('[data-vr-motif="tempest"]')).toHaveAttribute('aria-pressed', 'true');
+      const tempestSnapshot = await page.evaluate(() => (window as any).__vrEngine?.getStageLightingSnapshot?.() ?? null);
+      if (tempestSnapshot) {
+        expect(tempestSnapshot.motif).toBe('tempest');
+        expect(tempestSnapshot.ringEmissive[2]).toBeGreaterThan(0.85);
+      }
+      await expectNoHorizontalOverflow(page, `${device.name} /vr?card=WS1`);
+
+      if (device.hasTouch) {
+        await expectMinTargetHeight(page, '#vr-crossmile-banner a', 44, `${device.name} vr banner pills`);
+        await expectMinTargetHeight(page, '[data-vr-motif], #reset-camera-btn', 44, `${device.name} vr controls & motif pills`);
+      }
+
+      await context.close();
+    });
+  }
+
+  test('/vr hides #vr-crossmile-banner by default, decodes tokens with zero pre-age-gate foreign requests, and isolates RTL chips', async ({ browser }) => {
+    const foreign: string[] = [];
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 720 },
+      hasTouch: true,
+      storageState: { cookies: [], origins: [] },
+      serviceWorkers: 'block',
+    });
+    const ownOrigins = [E2E.webOrigin, E2E.webNoEmailOrigin];
+    await context.route(
+      (url) => !ownOrigins.some((o) => url.href === o || url.href.startsWith(`${o}/`)),
+      async (route) => {
+        if (!/^(data|blob|about):/.test(route.request().url())) {
+          foreign.push(route.request().url());
+        }
+        await route.abort();
+      },
+    );
+    const page = await context.newPage();
+
+    // Plain /vr before age gate: banner hidden, zero foreign requests
+    await page.goto('/vr');
+    await expect(page.locator('#vr-crossmile-banner')).toBeHidden();
+    expect(foreign).toEqual([]);
+
+    // /vr?card=WS1-... before age gate: offline CRC-8 decode works with zero foreign requests
+    await page.goto(`/vr?card=${SAMPLE_WS1}`);
+    await expect(page.locator('#vr-crossmile-banner')).toHaveClass(/^(?!.*\bhidden\b)/);
+    await expect(page.locator('#vr-crossmile-chip')).toContainText('WS1 · Meiji Survey Steam-Coupe');
+    expect(foreign, 'zero foreign requests before age gate on /vr?card=WS1-...').toEqual([]);
+
+    // Switch to Arabic (RTL) and verify localized banner + LTR proper-name isolation
+    await page.evaluate(() => {
+      localStorage.setItem('inspired-mile-age-verified', 'adult');
+      localStorage.setItem('inspired-mile-locale', 'ar');
+    });
+    await page.goto('/vr#tale=crown&seed=108');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await expect(page.locator('#vr-crossmile-banner')).toBeVisible();
+    await expect(page.locator('#vr-crossmile-kicker')).toContainText('ألف ليلة وليلة');
+    await expect(page.locator('#vr-crossmile-chip')).toHaveAttribute('dir', 'ltr');
+    await expect(page.locator('#vr-crossmile-chip')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('#vr-crossmile-chip')).toHaveText('[crown] · seed 108');
+    await expectNoHorizontalOverflow(page, 'Arabic RTL /vr#tale=crown&seed=108');
+
+    await context.close();
+  });
+
+  test('discovery manifests /llms.txt and /.well-known/mcp.json serve all 4 Inspired Mile properties, MCP, and SDK', async ({ request }) => {
+    const llmsRes = await request.get('/llms.txt');
+    expect(llmsRes.status()).toBe(200);
+    const llmsText = await llmsRes.text();
+    expect(llmsText).toContain('https://inspiredmile.com/');
+    expect(llmsText).toContain('https://sonnetman.inspiredmile.com/');
+    expect(llmsText).toContain('https://chessfighter.inspiredmile.com/');
+    expect(llmsText).toContain('https://waysong.inspiredmile.com/');
+    expect(llmsText).toContain('https://chessfighter.inspiredmile.com/ws/mcp');
+    expect(llmsText).toContain('https://inspiredmile.com/developers');
+    expect(llmsText).toContain('@inspiredmile/sdk');
+
+    const mcpRes = await request.get('/.well-known/mcp.json');
+    expect(mcpRes.status()).toBe(200);
+    const mcpJson = await mcpRes.json();
+    expect(mcpJson.mcp?.url).toBe('https://chessfighter.inspiredmile.com/ws/mcp');
+    expect(mcpJson.sdk?.npm).toBe('@inspiredmile/sdk');
+    expect(mcpJson.ecosystem?.third_mile_waysong).toBe('https://waysong.inspiredmile.com/');
+    expect(mcpJson.stage_motifs).toEqual(
+      expect.arrayContaining(['lantern', 'crown', 'rose', 'dagger', 'tempest', 'lute', 'mask', 'banner', 'ws1']),
+    );
+  });
+});

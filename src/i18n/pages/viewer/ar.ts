@@ -52,6 +52,20 @@ const messages: Record<string, string> = {
   'vr.card.desktop.body': 'انقر واسحب لتنظر حولك. مرّر للتكبير. انقر بطاقة لتحديدها.',
   'vr.card.quest.body': 'اضغط «دخول الواقع الافتراضي» لتدخل. استخدم ذراعَي التحكم للتنقّل واختيار البطاقات.',
   'vr.card.vision.body': 'يُفتح عبر WebXR. انظر إلى بطاقة، ثم اضغط بإصبعي السبابة والإبهام معًا لتحديدها.',
+  'vr.motif.label': 'رنين المسرح',
+  'vr.motif.lantern': 'فانوس',
+  'vr.motif.lute': 'عود',
+  'vr.motif.tempest': 'عاصفة',
+  'vr.motif.crown': 'تاج',
+  'vr.status.motif': 'ضُبطت إضاءة المسرح على نمط {motif}.',
+  'vr.crossmile.ws1Kicker': 'أسطوانة فينيل Waysong · مسرح أغنية الطريق',
+  'vr.crossmile.imKicker': 'البطاقة السيادية · مسرح الحديد',
+  'vr.crossmile.taleKicker': 'ألف ليلة وليلة · نمط المسرح المكاني',
+  'vr.crossmile.body': 'جرى التحقق محليًا في متصفحك. احمل رنين هذا المسرح عبر Inspired Mile:',
+  'vr.crossmile.linkTheatre': 'المسرح XR',
+  'vr.crossmile.linkStory': 'وضع القصة',
+  'vr.crossmile.linkWaysong': 'أدِرها في Waysong ↖',
+  'vr.crossmile.linkLedger': 'سجل البطاقات ↖',
 };
 
 export default messages;

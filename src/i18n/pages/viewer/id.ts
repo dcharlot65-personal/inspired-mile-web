@@ -52,6 +52,20 @@ const messages: Record<string, string> = {
   'vr.card.desktop.body': 'Klik dan seret untuk melihat sekeliling. Gulir untuk memperbesar. Klik sebuah kartu untuk memilihnya.',
   'vr.card.quest.body': 'Tekan “Masuk VR” untuk masuk ke dalamnya. Gunakan pengendali untuk bergerak dan memilih kartu.',
   'vr.card.vision.body': 'Terbuka dalam WebXR. Tatap sebuah kartu, lalu cubit untuk memilihnya.',
+  'vr.motif.label': 'Resonansi panggung',
+  'vr.motif.lantern': 'Lentera',
+  'vr.motif.lute': 'Kecapi',
+  'vr.motif.tempest': 'Badai',
+  'vr.motif.crown': 'Mahkota',
+  'vr.status.motif': 'Cahaya panggung diselaraskan ke {motif}.',
+  'vr.crossmile.ws1Kicker': 'Piringan Hitam Waysong · Panggung Lagu Perjalanan',
+  'vr.crossmile.imKicker': 'Kartu Berdaulat · Panggung Besi',
+  'vr.crossmile.taleKicker': 'Seribu Satu Malam · Motif Panggung Spasial',
+  'vr.crossmile.body': 'Diverifikasi secara lokal di perambanmu. Bawa resonansi panggung ini melintasi Inspired Mile:',
+  'vr.crossmile.linkTheatre': 'Teater XR',
+  'vr.crossmile.linkStory': 'Mode Cerita',
+  'vr.crossmile.linkWaysong': 'Putar di Waysong ↗',
+  'vr.crossmile.linkLedger': 'Buku Besar Kartu ↗',
 };
 
 export default messages;

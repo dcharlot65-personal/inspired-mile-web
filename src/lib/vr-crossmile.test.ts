@@ -1,0 +1,126 @@
+import { describe, expect, it, vi } from 'vitest';
+import { CURATED_WAYSONG_LP } from './spoken-portal';
+import {
+  QUICK_STAGE_MOTIFS,
+  STAGE_MOTIF_PALETTES,
+  getCrossMileStagePalette,
+  parseVrCrossMileContext,
+  resolveCrossMileStageMotif,
+} from './vr-crossmile';
+
+const SAMPLE_WS1 = CURATED_WAYSONG_LP.ws_code;
+const SAMPLE_IM1 = 'IM1-CITADELLE-0042';
+const SAMPLE_IM2_STAGE5 =
+  'IM2-eyJ1aWQiOiJBTlBFUkUtNSIsImVsbyI6MTYyMCwidyI6MTIsImNhcHR1cmVzIjo5LCJwcm9tb3Rpb25zIjoyLCJzdGFnZSI6NSwicmFyaXR5IjoiU292ZXJlaWduIn0.sig_ed25519';
+
+describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
+  it('maps all 9 canonical Cross-Mile stage motifs to distinct palettes', () => {
+    const motifs = ['lantern', 'crown', 'rose', 'dagger', 'tempest', 'lute', 'mask', 'banner', 'ws1'] as const;
+    const hexes = new Set<string>();
+    for (const m of motifs) {
+      expect(resolveCrossMileStageMotif(m)).toBe(m);
+      const pal = getCrossMileStagePalette(m);
+      expect(pal.motif).toBe(m);
+      expect(pal.ringEmissive).not.toEqual(STAGE_MOTIF_PALETTES.default.ringEmissive);
+      hexes.add(pal.accentHex);
+    }
+    expect(hexes.size).toBe(motifs.length);
+    expect(QUICK_STAGE_MOTIFS).toEqual(['lantern', 'lute', 'tempest', 'crown']);
+  });
+
+  it('maps Waysong transits and Chess Fighter keywords cleanly to stage lighting', () => {
+    expect(resolveCrossMileStageMotif('omnibus')).toBe('lute');
+    expect(resolveCrossMileStageMotif('Meiji-Steam-Coupe')).toBe('ws1');
+    expect(resolveCrossMileStageMotif('waysong')).toBe('ws1');
+    expect(resolveCrossMileStageMotif('parasol')).toBe('tempest');
+    expect(resolveCrossMileStageMotif('ox-cart')).toBe('lantern');
+    expect(resolveCrossMileStageMotif('citadelle')).toBe('banner');
+    expect(resolveCrossMileStageMotif('chevalye')).toBe('dagger');
+    expect(resolveCrossMileStageMotif('anpere')).toBe('crown');
+    expect(resolveCrossMileStageMotif('kurosawa')).toBe('mask');
+    expect(resolveCrossMileStageMotif('verona')).toBe('rose');
+    expect(resolveCrossMileStageMotif('')).toBe('default');
+    expect(resolveCrossMileStageMotif(null)).toBe('default');
+  });
+
+  it('falls back deterministically for arbitrary #tale keywords without throwing', () => {
+    const m1 = resolveCrossMileStageMotif('starlight');
+    const m2 = resolveCrossMileStageMotif('starlight');
+    expect(m1).toBe(m2);
+    expect(m1).not.toBe('default');
+  });
+
+  it('returns null on plain /vr with empty search and hash', () => {
+    expect(parseVrCrossMileContext({ search: '', hash: '' })).toBeNull();
+    expect(parseVrCrossMileContext(null)).toBeNull();
+  });
+
+  it('parses ?card=WS1-..., #card=WS1-..., ?ws=WS1-..., and #ws=WS1-... offline with zero fetch calls', () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    try {
+      const store: Record<string, string> = {};
+      const mockStorage = { setItem: (k: string, v: string) => { store[k] = v; } };
+
+      for (const loc of [
+        { search: `?card=${SAMPLE_WS1}`, hash: '' },
+        { search: '', hash: `#card=${SAMPLE_WS1}` },
+        { search: `?ws=${SAMPLE_WS1}`, hash: '' },
+        { search: '', hash: `#ws=${SAMPLE_WS1}` },
+      ]) {
+        const ctx = parseVrCrossMileContext(loc, mockStorage);
+        expect(ctx).not.toBeNull();
+        expect(ctx?.kind).toBe('ws1');
+        expect(ctx?.stageMotif).toBe('ws1');
+        expect(ctx?.summary?.waysongTransit).toBe('Meiji Survey Steam-Coupe');
+        expect(ctx?.summary?.waysongScore).toBe(3420);
+        expect(ctx?.chipText).toContain('WS1 · Meiji Survey Steam-Coupe');
+        expect(ctx?.storyHref).toBe(`/story?card=${encodeURIComponent(SAMPLE_WS1)}`);
+        expect(ctx?.theatreHref).toBe(`/theatre?card=${encodeURIComponent(SAMPLE_WS1)}`);
+        expect(ctx?.waysongHref).toBe(`https://waysong.inspiredmile.com/#ws=${encodeURIComponent(SAMPLE_WS1)}`);
+        expect(ctx?.ledgerHref).toBe(`https://inspiredmile.com/card#ws=${encodeURIComponent(SAMPLE_WS1)}`);
+      }
+      expect(store['cf-digicard']).toBe(SAMPLE_WS1);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('parses IM1 and IM2 Sovereign DigiCards and maps high-stage cards to sovereign gold crown', () => {
+    const im1 = parseVrCrossMileContext({ search: `?card=${SAMPLE_IM1}`, hash: '' });
+    expect(im1?.kind).toBe('im');
+    expect(im1?.stageMotif).toBe('dagger');
+    expect(im1?.chipText).toContain('IM1 · #CITADELLE-00');
+    expect(im1?.waysongHref).toBe(`https://waysong.inspiredmile.com/#card=${encodeURIComponent(SAMPLE_IM1)}`);
+    expect(im1?.ledgerHref).toBe(`https://inspiredmile.com/card#card=${encodeURIComponent(SAMPLE_IM1)}`);
+
+    const im2 = parseVrCrossMileContext({ search: '', hash: `#card=${SAMPLE_IM2_STAGE5}` });
+    expect(im2?.kind).toBe('im');
+    expect(im2?.stageMotif).toBe('crown');
+    expect(im2?.chipText).toContain('IM2 · #ANPERE-5 · 1620 ELO · Sovereign');
+  });
+
+  it('parses #tale=<motif>&seed=<N> and ?tale=<motif>&seed=<N> into spatial links', () => {
+    const fromHash = parseVrCrossMileContext({ search: '', hash: '#tale=lute&seed=42' });
+    expect(fromHash?.kind).toBe('tale');
+    expect(fromHash?.stageMotif).toBe('lute');
+    expect(fromHash?.keyword).toBe('lute');
+    expect(fromHash?.seed).toBe(42);
+    expect(fromHash?.chipText).toBe('[lute] · seed 42');
+    expect(fromHash?.theatreHref).toBe('/theatre#tale=lute&seed=42');
+    expect(fromHash?.storyHref).toBe('/story#tale=lute&seed=42');
+    expect(fromHash?.waysongHref).toBe('https://waysong.inspiredmile.com/#tale=lute&seed=42');
+    expect(fromHash?.ledgerHref).toBe('https://inspiredmile.com/card#tale=lute&seed=42');
+
+    const fromSearch = parseVrCrossMileContext({ search: '?tale=omnibus&seed=778899', hash: '' });
+    expect(fromSearch?.kind).toBe('tale');
+    expect(fromSearch?.stageMotif).toBe('lute');
+    expect(fromSearch?.chipText).toBe('[omnibus] · seed 778899');
+  });
+
+  it('rejects tampered WS1 tokens whose CRC-8 checksum fails', () => {
+    const tampered = `${SAMPLE_WS1.slice(0, -1)}A`;
+    expect(parseVrCrossMileContext({ search: `?card=${tampered}`, hash: '' })).toBeNull();
+  });
+});

@@ -52,6 +52,20 @@ const messages: Record<string, string> = {
   'vr.card.desktop.body': 'クリックしたままドラッグして見回します。スクロールで拡大・縮小します。カードをクリックすると選択できます。',
   'vr.card.quest.body': '「VRに入る」を押すと中に入れます。コントローラーで移動し、カードを選びます。',
   'vr.card.vision.body': 'WebXRで開きます。カードを注視してから、人差し指と親指をタップして選択します。',
+  'vr.motif.label': '舞台の共鳴',
+  'vr.motif.lantern': '灯籠',
+  'vr.motif.lute': 'リュート',
+  'vr.motif.tempest': '嵐',
+  'vr.motif.crown': '王冠',
+  'vr.status.motif': '舞台の照明を「{motif}」に合わせました。',
+  'vr.crossmile.ws1Kicker': 'Waysongレコード・旅歌の舞台',
+  'vr.crossmile.imKicker': 'ソブリンカード・鋼の舞台',
+  'vr.crossmile.taleKicker': '千夜一夜・空間舞台モチーフ',
+  'vr.crossmile.body': 'ブラウザー内で検証済みです。この舞台の共鳴をInspired Mileの各舞台へ携えましょう：',
+  'vr.crossmile.linkTheatre': '立体シアター XR',
+  'vr.crossmile.linkStory': 'ストーリーモード',
+  'vr.crossmile.linkWaysong': 'Waysongで再生 ↗',
+  'vr.crossmile.linkLedger': 'カード台帳 ↗',
 };
 
 export default messages;

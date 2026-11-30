@@ -4,7 +4,7 @@
  * Platform support:
  * - Quest 3: Full WebXR VR+AR
  * - Vision Pro: WebXR VR (gaze+pinch)
- * - Desktop: 3D viewer fallback (mouse orbit)
+ * - Desktop / Laptop / Tablet / Phone: 3D viewer fallback (orbit & touch)
  */
 
 import { Engine, Scene, ArcRotateCamera, HemisphericLight, Vector3, Color3, Color4, MeshBuilder, StandardMaterial, Texture, WebXRDefaultExperience, PointerEventTypes } from '@babylonjs/core';
@@ -12,9 +12,16 @@ import '@babylonjs/loaders';
 
 import { CARD_CATALOG } from './cards';
 import { msg, type Msg } from './verse/msg';
+import {
+  type CrossMileStageMotif,
+  type CrossMileStagePalette,
+  getCrossMileStagePalette,
+} from './vr-crossmile';
 
 export interface VREngineOptions {
   canvas: HTMLCanvasElement;
+  /** Optional Cross-Mile stage motif ('lantern', 'crown', 'rose', 'dagger', 'tempest', 'lute', 'mask', 'banner', 'ws1', or keyword). */
+  initialMotif?: string | null;
   /**
    * What the gallery is doing, as a message key and its variables (src/i18n/pages/viewer),
    * never a sentence: the page says it in the interface language.
@@ -28,9 +35,17 @@ export class VRCardEngine {
   private engine: Engine;
   private scene: Scene;
   private camera: ArcRotateCamera;
+  private hemiLight: HemisphericLight;
+  private rimLight: HemisphericLight;
   private xrExperience: WebXRDefaultExperience | null = null;
   private options: VREngineOptions;
   private cardMeshes: Map<string, any> = new Map();
+  private pedestalMaterials: StandardMaterial[] = [];
+  private stageRingMaterial: StandardMaterial | null = null;
+  private stageMedallionMaterial: StandardMaterial | null = null;
+  private floorMaterial: StandardMaterial | null = null;
+  private activeMotif: CrossMileStageMotif = 'default';
+  private resizeHandler: (() => void) | null = null;
 
   constructor(options: VREngineOptions) {
     this.options = options;
@@ -59,18 +74,22 @@ export class VRCardEngine {
     this.camera.wheelDeltaPercentage = 0.01;
 
     // Lighting
-    const light = new HemisphericLight('light', new Vector3(0, 1, 0), this.scene);
-    light.intensity = 0.9;
-    light.groundColor = new Color3(0.15, 0.1, 0.05);
+    this.hemiLight = new HemisphericLight('light', new Vector3(0, 1, 0), this.scene);
+    this.hemiLight.intensity = 0.9;
+    this.hemiLight.groundColor = new Color3(0.15, 0.1, 0.05);
 
-    // Second fill light for card readability
-    const fill = new HemisphericLight('fill', new Vector3(0, -0.5, 1), this.scene);
-    fill.intensity = 0.4;
+    // Second fill/rim light for card readability & Cross-Mile stage tint
+    this.rimLight = new HemisphericLight('fill', new Vector3(0, -0.5, 1), this.scene);
+    this.rimLight.intensity = 0.4;
 
     // Build scene
     this.buildGallery();
     this.buildFloor();
     this.setupInteraction();
+
+    if (options.initialMotif) {
+      this.applyCrossMileStageMotif(options.initialMotif);
+    }
   }
 
   /** Arrange cards in a circular gallery */
@@ -117,6 +136,7 @@ export class VRCardEngine {
       pedestalMat.diffuseColor = new Color3(0.12, 0.1, 0.08);
       pedestalMat.emissiveColor = new Color3(0.05, 0.04, 0.02);
       pedestal.material = pedestalMat;
+      this.pedestalMaterials.push(pedestalMat);
 
       // Name label below card
       const namePlate = MeshBuilder.CreatePlane(
@@ -165,7 +185,7 @@ export class VRCardEngine {
     });
   }
 
-  /** Build a reflective floor */
+  /** Build a reflective floor with central Cross-Mile resonance stage ring & medallion */
   private buildFloor(): void {
     const floor = MeshBuilder.CreateGround(
       'floor',
@@ -177,6 +197,116 @@ export class VRCardEngine {
     floorMat.specularColor = new Color3(0.1, 0.08, 0.12);
     floorMat.emissiveColor = new Color3(0.02, 0.015, 0.03);
     floor.material = floorMat;
+    this.floorMaterial = floorMat;
+
+    // Central Cross-Mile resonance ring around the inner sanctuary
+    const stageRing = MeshBuilder.CreateTorus(
+      'stage-ring',
+      { diameter: 4.8, thickness: 0.09, tessellation: 48 },
+      this.scene
+    );
+    stageRing.position = new Vector3(0, 0.04, 0);
+    stageRing.isPickable = false;
+    const ringMat = new StandardMaterial('stageRingMat', this.scene);
+    ringMat.diffuseColor = new Color3(0.35, 0.28, 0.14);
+    ringMat.emissiveColor = new Color3(0.22, 0.17, 0.09);
+    stageRing.material = ringMat;
+    this.stageRingMaterial = ringMat;
+
+    // Central plinth medallion at gallery origin
+    const medallion = MeshBuilder.CreateCylinder(
+      'stage-medallion',
+      { height: 0.04, diameter: 1.7, tessellation: 32 },
+      this.scene
+    );
+    medallion.position = new Vector3(0, 0.02, 0);
+    medallion.isPickable = false;
+    const medallionMat = new StandardMaterial('stageMedallionMat', this.scene);
+    medallionMat.diffuseColor = new Color3(0.14, 0.11, 0.08);
+    medallionMat.emissiveColor = new Color3(0.08, 0.06, 0.03);
+    medallion.material = medallionMat;
+    this.stageMedallionMaterial = medallionMat;
+  }
+
+  /**
+   * Shift the WebXR / 3D gallery hemisphere & rim lighting, central stage ring,
+   * and card pedestal emissive accents to match a Cross-Mile motif or keyword.
+   */
+  applyCrossMileStageMotif(motif: string): CrossMileStagePalette {
+    const pal = getCrossMileStagePalette(motif);
+    this.activeMotif = pal.motif;
+
+    this.scene.clearColor = new Color4(
+      pal.clearColor[0],
+      pal.clearColor[1],
+      pal.clearColor[2],
+      pal.clearColor[3]
+    );
+    this.hemiLight.diffuse = new Color3(pal.hemiDiffuse[0], pal.hemiDiffuse[1], pal.hemiDiffuse[2]);
+    this.hemiLight.groundColor = new Color3(pal.hemiGround[0], pal.hemiGround[1], pal.hemiGround[2]);
+    this.hemiLight.intensity = pal.hemiIntensity;
+
+    this.rimLight.diffuse = new Color3(pal.rimDiffuse[0], pal.rimDiffuse[1], pal.rimDiffuse[2]);
+    this.rimLight.intensity = pal.rimIntensity;
+
+    if (this.stageRingMaterial) {
+      this.stageRingMaterial.diffuseColor = new Color3(pal.ringDiffuse[0], pal.ringDiffuse[1], pal.ringDiffuse[2]);
+      this.stageRingMaterial.emissiveColor = new Color3(pal.ringEmissive[0], pal.ringEmissive[1], pal.ringEmissive[2]);
+    }
+    if (this.stageMedallionMaterial) {
+      this.stageMedallionMaterial.emissiveColor = new Color3(
+        pal.ringEmissive[0] * 0.42,
+        pal.ringEmissive[1] * 0.42,
+        pal.ringEmissive[2] * 0.42
+      );
+    }
+    for (const pedMat of this.pedestalMaterials) {
+      pedMat.emissiveColor = new Color3(
+        pal.pedestalEmissive[0],
+        pal.pedestalEmissive[1],
+        pal.pedestalEmissive[2]
+      );
+    }
+    if (this.floorMaterial) {
+      this.floorMaterial.emissiveColor = new Color3(
+        pal.floorEmissive[0],
+        pal.floorEmissive[1],
+        pal.floorEmissive[2]
+      );
+      this.floorMaterial.specularColor = new Color3(
+        pal.floorSpecular[0],
+        pal.floorSpecular[1],
+        pal.floorSpecular[2]
+      );
+    }
+    return pal;
+  }
+
+  getActiveStageMotif(): CrossMileStageMotif {
+    return this.activeMotif;
+  }
+
+  getStageLightingSnapshot(): {
+    motif: CrossMileStageMotif;
+    clearColor: [number, number, number, number];
+    ringEmissive: [number, number, number] | null;
+    pedestalEmissive: [number, number, number] | null;
+    hemiGround: [number, number, number];
+    rimDiffuse: [number, number, number];
+  } {
+    const c = this.scene.clearColor;
+    const re = this.stageRingMaterial?.emissiveColor;
+    const pe = this.pedestalMaterials[0]?.emissiveColor;
+    const hg = this.hemiLight.groundColor;
+    const rd = this.rimLight.diffuse;
+    return {
+      motif: this.activeMotif,
+      clearColor: [c.r, c.g, c.b, c.a],
+      ringEmissive: re ? [re.r, re.g, re.b] : null,
+      pedestalEmissive: pe ? [pe.r, pe.g, pe.b] : null,
+      hemiGround: [hg.r, hg.g, hg.b],
+      rimDiffuse: [rd.r, rd.g, rd.b],
+    };
   }
 
   /** Click/gaze interaction on cards */
@@ -234,15 +364,20 @@ export class VRCardEngine {
     });
 
     // Handle window resize
-    window.addEventListener('resize', () => {
+    this.resizeHandler = () => {
       this.engine.resize();
-    });
+    };
+    window.addEventListener('resize', this.resizeHandler);
 
     this.options.onStatusChange?.(msg('vr.status.gallery'));
   }
 
   /** Stop and dispose */
   dispose(): void {
+    if (this.resizeHandler) {
+      window.removeEventListener('resize', this.resizeHandler);
+      this.resizeHandler = null;
+    }
     this.engine.stopRenderLoop();
     this.scene.dispose();
     this.engine.dispose();

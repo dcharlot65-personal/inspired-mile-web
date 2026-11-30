@@ -45,6 +45,7 @@ const ALLOWED_DOMAINS = new Set([
   'inspiredmile.com', 'www.inspiredmile.com',
   'sonnetman.inspiredmile.com',
   'chessfighter.inspiredmile.com',
+  'waysong.inspiredmile.com',
   'create.inspiredmile.com',
   // Social & professional
   'linkedin.com', 'www.linkedin.com',

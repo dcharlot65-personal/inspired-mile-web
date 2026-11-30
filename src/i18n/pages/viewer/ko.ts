@@ -52,6 +52,20 @@ const messages: Record<string, string> = {
   'vr.card.desktop.body': '클릭한 채로 드래그해서 둘러보세요. 스크롤해서 확대·축소하세요. 카드를 클릭하면 선택돼요.',
   'vr.card.quest.body': '“VR 들어가기”를 누르면 안으로 들어가요. 컨트롤러로 이동하고 카드를 고르세요.',
   'vr.card.vision.body': 'WebXR로 열려요. 카드를 바라본 다음, 검지와 엄지를 함께 탭하면 선택돼요.',
+  'vr.motif.label': '무대 공명',
+  'vr.motif.lantern': '등불',
+  'vr.motif.lute': '류트',
+  'vr.motif.tempest': '폭풍',
+  'vr.motif.crown': '왕관',
+  'vr.status.motif': '무대 조명을 ‘{motif}’ 분위기로 맞췄어요.',
+  'vr.crossmile.ws1Kicker': 'Waysong 바이닐 LP · 여정의 노래 무대',
+  'vr.crossmile.imKicker': '소버린 카드 · 강철의 무대',
+  'vr.crossmile.taleKicker': '천일야화 · 공간 무대 모티프',
+  'vr.crossmile.body': '브라우저에서 로컬 검증을 마쳤어요. 이 무대 공명을 Inspired Mile 곳곳으로 이어 가세요:',
+  'vr.crossmile.linkTheatre': '입체 극장 XR',
+  'vr.crossmile.linkStory': '스토리 모드',
+  'vr.crossmile.linkWaysong': 'Waysong에서 재생 ↗',
+  'vr.crossmile.linkLedger': '카드 원장 ↗',
 };
 
 export default messages;

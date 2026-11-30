@@ -52,6 +52,20 @@ const messages: Record<string, string> = {
   'vr.card.desktop.body': 'Зажми кнопку мыши и тяни, чтобы осмотреться. Прокручивай, чтобы приблизить. Нажми на карту, чтобы выбрать её.',
   'vr.card.quest.body': 'Нажми «Войти в VR», чтобы оказаться внутри. Контроллерами можно перемещаться и выбирать карты.',
   'vr.card.vision.body': 'Открывается в WebXR. Посмотри на карту и сожми пальцы, чтобы выбрать её.',
+  'vr.motif.label': 'Резонанс сцены',
+  'vr.motif.lantern': 'Фонарь',
+  'vr.motif.lute': 'Лютня',
+  'vr.motif.tempest': 'Буря',
+  'vr.motif.crown': 'Корона',
+  'vr.status.motif': 'Освещение сцены настроено на мотив «{motif}».',
+  'vr.crossmile.ws1Kicker': 'Винил Waysong · Сцена дорожной песни',
+  'vr.crossmile.imKicker': 'Суверенная карта · Железная сцена',
+  'vr.crossmile.taleKicker': 'Тысяча и одна ночь · Пространственный мотив сцены',
+  'vr.crossmile.body': 'Проверено локально в твоём браузере. Перенеси этот резонанс сцены по мирам Inspired Mile:',
+  'vr.crossmile.linkTheatre': 'Театр XR',
+  'vr.crossmile.linkStory': 'Режим истории',
+  'vr.crossmile.linkWaysong': 'Крутить в Waysong ↗',
+  'vr.crossmile.linkLedger': 'Реестр карт ↗',
 };
 
 export default messages;

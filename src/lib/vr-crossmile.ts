@@ -1,0 +1,470 @@
+/**
+ * Pure, zero-network Cross-Mile deep-link parser & spatial stage lighting palette
+ * for `/vr` (`src/pages/vr.astro` & `src/lib/vr-engine.ts`).
+ *
+ * - Decodes `?card=WS1-...`, `#card=WS1-...`, `?ws=WS1-...`, `#ws=WS1-...`,
+ *   `?card=IM1-...` / `#card=IM1-...`, and `?card=IM2-...` / `#card=IM2-...`
+ *   locally in the browser using `src/lib/story-mode.ts` (CRC-8 & Base64URL).
+ * - Parses `#tale=<motif>&seed=<N>` and `?tale=<motif>&seed=<N>`, mapping the
+ *   8 *1001 Nights* / Globe stage motifs (`lantern`, `crown`, `rose`, `dagger`,
+ *   `tempest`, `lute`, `mask`, `banner`), `ws1` Meiji brass-gold, and Waysong /
+ *   Chess Fighter keywords to deterministic Babylon.js WebXR gallery lighting.
+ * - Zero network requests at any point (100% COPPA pre-age-gate safe).
+ */
+
+import {
+  type SovereignCardSummary,
+  decodeSovereignDigiCard,
+  extractDigiCardToken,
+  getInspiredMileCardLedgerUrl,
+  getWaysongUrl,
+} from './story-mode';
+
+export type CrossMileStageMotif =
+  | 'default'
+  | 'lantern'
+  | 'crown'
+  | 'rose'
+  | 'dagger'
+  | 'tempest'
+  | 'lute'
+  | 'mask'
+  | 'banner'
+  | 'ws1';
+
+export const QUICK_STAGE_MOTIFS = ['lantern', 'lute', 'tempest', 'crown'] as const;
+export type QuickStageMotif = (typeof QUICK_STAGE_MOTIFS)[number];
+
+export interface CrossMileStagePalette {
+  motif: CrossMileStageMotif;
+  accentHex: string;
+  clearColor: readonly [number, number, number, number];
+  hemiDiffuse: readonly [number, number, number];
+  hemiGround: readonly [number, number, number];
+  hemiIntensity: number;
+  rimDiffuse: readonly [number, number, number];
+  rimIntensity: number;
+  ringEmissive: readonly [number, number, number];
+  ringDiffuse: readonly [number, number, number];
+  pedestalEmissive: readonly [number, number, number];
+  floorEmissive: readonly [number, number, number];
+  floorSpecular: readonly [number, number, number];
+}
+
+export const STAGE_MOTIF_PALETTES: Readonly<Record<CrossMileStageMotif, CrossMileStagePalette>> = {
+  default: {
+    motif: 'default',
+    accentHex: '#a855f7',
+    clearColor: [0.03, 0.03, 0.06, 1],
+    hemiDiffuse: [1, 1, 1],
+    hemiGround: [0.15, 0.1, 0.05],
+    hemiIntensity: 0.9,
+    rimDiffuse: [1, 1, 1],
+    rimIntensity: 0.4,
+    ringEmissive: [0.22, 0.17, 0.09],
+    ringDiffuse: [0.35, 0.28, 0.14],
+    pedestalEmissive: [0.05, 0.04, 0.02],
+    floorEmissive: [0.02, 0.015, 0.03],
+    floorSpecular: [0.1, 0.08, 0.12],
+  },
+  lantern: {
+    motif: 'lantern',
+    accentHex: '#f59e0b',
+    clearColor: [0.062, 0.036, 0.014, 1],
+    hemiDiffuse: [1.0, 0.86, 0.62],
+    hemiGround: [0.28, 0.16, 0.04],
+    hemiIntensity: 0.96,
+    rimDiffuse: [1.0, 0.65, 0.22],
+    rimIntensity: 0.56,
+    ringEmissive: [0.92, 0.56, 0.14],
+    ringDiffuse: [0.96, 0.68, 0.24],
+    pedestalEmissive: [0.24, 0.14, 0.04],
+    floorEmissive: [0.06, 0.035, 0.012],
+    floorSpecular: [0.22, 0.14, 0.06],
+  },
+  crown: {
+    motif: 'crown',
+    accentHex: '#eab308',
+    clearColor: [0.056, 0.042, 0.012, 1],
+    hemiDiffuse: [1.0, 0.92, 0.68],
+    hemiGround: [0.26, 0.2, 0.05],
+    hemiIntensity: 1.0,
+    rimDiffuse: [0.96, 0.78, 0.26],
+    rimIntensity: 0.58,
+    ringEmissive: [0.95, 0.76, 0.22],
+    ringDiffuse: [0.98, 0.84, 0.34],
+    pedestalEmissive: [0.25, 0.19, 0.05],
+    floorEmissive: [0.055, 0.042, 0.014],
+    floorSpecular: [0.24, 0.2, 0.08],
+  },
+  rose: {
+    motif: 'rose',
+    accentHex: '#e11d48',
+    clearColor: [0.066, 0.018, 0.032, 1],
+    hemiDiffuse: [1.0, 0.78, 0.84],
+    hemiGround: [0.26, 0.06, 0.1],
+    hemiIntensity: 0.93,
+    rimDiffuse: [0.95, 0.26, 0.42],
+    rimIntensity: 0.56,
+    ringEmissive: [0.88, 0.2, 0.35],
+    ringDiffuse: [0.94, 0.32, 0.46],
+    pedestalEmissive: [0.22, 0.05, 0.09],
+    floorEmissive: [0.06, 0.015, 0.028],
+    floorSpecular: [0.22, 0.07, 0.11],
+  },
+  dagger: {
+    motif: 'dagger',
+    accentHex: '#93c5fd',
+    clearColor: [0.022, 0.036, 0.066, 1],
+    hemiDiffuse: [0.82, 0.9, 1.0],
+    hemiGround: [0.09, 0.15, 0.26],
+    hemiIntensity: 0.94,
+    rimDiffuse: [0.56, 0.76, 0.98],
+    rimIntensity: 0.56,
+    ringEmissive: [0.58, 0.78, 0.96],
+    ringDiffuse: [0.7, 0.86, 1.0],
+    pedestalEmissive: [0.1, 0.16, 0.24],
+    floorEmissive: [0.02, 0.035, 0.06],
+    floorSpecular: [0.14, 0.2, 0.28],
+  },
+  tempest: {
+    motif: 'tempest',
+    accentHex: '#06b6d4',
+    clearColor: [0.014, 0.048, 0.068, 1],
+    hemiDiffuse: [0.76, 0.96, 1.0],
+    hemiGround: [0.05, 0.22, 0.28],
+    hemiIntensity: 0.96,
+    rimDiffuse: [0.14, 0.86, 0.96],
+    rimIntensity: 0.6,
+    ringEmissive: [0.12, 0.82, 0.94],
+    ringDiffuse: [0.22, 0.9, 1.0],
+    pedestalEmissive: [0.04, 0.2, 0.25],
+    floorEmissive: [0.015, 0.048, 0.062],
+    floorSpecular: [0.08, 0.24, 0.28],
+  },
+  lute: {
+    motif: 'lute',
+    accentHex: '#10b981',
+    clearColor: [0.016, 0.052, 0.036, 1],
+    hemiDiffuse: [0.78, 0.98, 0.86],
+    hemiGround: [0.05, 0.24, 0.14],
+    hemiIntensity: 0.95,
+    rimDiffuse: [0.18, 0.86, 0.54],
+    rimIntensity: 0.56,
+    ringEmissive: [0.16, 0.82, 0.5],
+    ringDiffuse: [0.26, 0.9, 0.6],
+    pedestalEmissive: [0.04, 0.21, 0.12],
+    floorEmissive: [0.015, 0.046, 0.03],
+    floorSpecular: [0.08, 0.24, 0.15],
+  },
+  mask: {
+    motif: 'mask',
+    accentHex: '#8b5cf6',
+    clearColor: [0.046, 0.02, 0.072, 1],
+    hemiDiffuse: [0.9, 0.8, 1.0],
+    hemiGround: [0.18, 0.07, 0.28],
+    hemiIntensity: 0.94,
+    rimDiffuse: [0.68, 0.36, 0.98],
+    rimIntensity: 0.58,
+    ringEmissive: [0.64, 0.32, 0.94],
+    ringDiffuse: [0.74, 0.44, 0.98],
+    pedestalEmissive: [0.16, 0.07, 0.25],
+    floorEmissive: [0.042, 0.018, 0.065],
+    floorSpecular: [0.18, 0.1, 0.26],
+  },
+  banner: {
+    motif: 'banner',
+    accentHex: '#3b82f6',
+    clearColor: [0.018, 0.032, 0.076, 1],
+    hemiDiffuse: [0.78, 0.86, 1.0],
+    hemiGround: [0.06, 0.12, 0.3],
+    hemiIntensity: 0.95,
+    rimDiffuse: [0.24, 0.48, 0.98],
+    rimIntensity: 0.58,
+    ringEmissive: [0.22, 0.46, 0.95],
+    ringDiffuse: [0.34, 0.58, 1.0],
+    pedestalEmissive: [0.05, 0.11, 0.26],
+    floorEmissive: [0.018, 0.032, 0.068],
+    floorSpecular: [0.1, 0.16, 0.28],
+  },
+  ws1: {
+    motif: 'ws1',
+    accentHex: '#d97706',
+    clearColor: [0.058, 0.038, 0.016, 1],
+    hemiDiffuse: [1.0, 0.9, 0.66],
+    hemiGround: [0.27, 0.18, 0.06],
+    hemiIntensity: 0.98,
+    rimDiffuse: [0.92, 0.68, 0.24],
+    rimIntensity: 0.58,
+    ringEmissive: [0.88, 0.64, 0.2],
+    ringDiffuse: [0.94, 0.72, 0.28],
+    pedestalEmissive: [0.23, 0.16, 0.05],
+    floorEmissive: [0.052, 0.035, 0.014],
+    floorSpecular: [0.22, 0.16, 0.07],
+  },
+};
+
+const TALE_HASH_CYCLE: readonly Exclude<CrossMileStageMotif, 'default' | 'ws1'>[] = [
+  'lantern',
+  'crown',
+  'rose',
+  'dagger',
+  'tempest',
+  'lute',
+  'mask',
+  'banner',
+];
+
+const KEYWORD_ALIASES: Readonly<Record<string, CrossMileStageMotif>> = {
+  default: 'default',
+  none: 'default',
+  obsidian: 'default',
+  reset: 'default',
+  // Primary 9 motifs
+  lantern: 'lantern',
+  crown: 'crown',
+  rose: 'rose',
+  dagger: 'dagger',
+  tempest: 'tempest',
+  lute: 'lute',
+  mask: 'mask',
+  banner: 'banner',
+  ws1: 'ws1',
+  // Waysong Ezo Road-Song transits & LP keywords
+  waysong: 'ws1',
+  vinyl: 'ws1',
+  lp: 'ws1',
+  meiji: 'ws1',
+  brass: 'ws1',
+  coupe: 'ws1',
+  'steam-coupe': 'ws1',
+  steam: 'ws1',
+  roadster: 'ws1',
+  karakuri: 'ws1',
+  rickshaw: 'ws1',
+  'mail-cab': 'ws1',
+  ezo: 'ws1',
+  horseback: 'ws1',
+  footpath: 'ws1',
+  omnibus: 'lute',
+  bamboo: 'lute',
+  forest: 'lute',
+  arden: 'lute',
+  jade: 'lute',
+  herb: 'lute',
+  skiff: 'tempest',
+  river: 'tempest',
+  kite: 'tempest',
+  'wind-kite': 'tempest',
+  parasol: 'tempest',
+  tengu: 'tempest',
+  wolf: 'tempest',
+  sled: 'tempest',
+  'wolf-sled': 'tempest',
+  storm: 'tempest',
+  rain: 'tempest',
+  sea: 'tempest',
+  island: 'tempest',
+  ayibobo: 'tempest',
+  oxcart: 'lantern',
+  'ox-cart': 'lantern',
+  torch: 'lantern',
+  lamp: 'lantern',
+  candle: 'lantern',
+  amber: 'lantern',
+  forge: 'lantern',
+  manbo: 'lantern',
+  // Chess Fighter martial & Spoken Sanctuary keywords
+  king: 'crown',
+  queen: 'crown',
+  anpere: 'crown',
+  sovereign: 'crown',
+  throne: 'crown',
+  sanctum: 'crown',
+  globe: 'crown',
+  gold: 'crown',
+  iron: 'dagger',
+  knight: 'dagger',
+  chevalye: 'dagger',
+  blade: 'dagger',
+  sword: 'dagger',
+  mikiri: 'dagger',
+  steel: 'dagger',
+  silver: 'dagger',
+  im1: 'dagger',
+  im2: 'dagger',
+  citadelle: 'banner',
+  rook: 'banner',
+  tower: 'banner',
+  towers: 'banner',
+  castle: 'banner',
+  elsinore: 'banner',
+  chess: 'banner',
+  chessfighter: 'banner',
+  cobalt: 'banner',
+  shadow: 'mask',
+  phantom: 'mask',
+  ghost: 'mask',
+  kurosawa: 'mask',
+  bishop: 'mask',
+  theatre: 'mask',
+  stage: 'mask',
+  veil: 'mask',
+  crimson: 'rose',
+  velvet: 'rose',
+  verona: 'rose',
+  romeo: 'rose',
+  juliet: 'rose',
+  heart: 'rose',
+};
+
+/**
+ * Resolve any stage motif name, *1001 Nights* `#tale` keyword, Waysong transit keyword,
+ * or Chess Fighter martial keyword to a deterministic `CrossMileStageMotif`.
+ */
+export function resolveCrossMileStageMotif(raw: string | null | undefined): CrossMileStageMotif {
+  if (!raw) return 'default';
+  const cleaned = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '');
+  if (!cleaned) return 'default';
+  const direct = KEYWORD_ALIASES[cleaned];
+  if (direct) return direct;
+
+  // Substring match against multi-part keywords such as "meiji-steam-coupe" or "jade-lute"
+  for (const part of cleaned.split(/[-_]+/)) {
+    if (part && KEYWORD_ALIASES[part] && KEYWORD_ALIASES[part] !== 'default') {
+      return KEYWORD_ALIASES[part];
+    }
+  }
+
+  // Deterministic hash fallback over the 8 *1001 Nights* motifs so any valid #tale word resonates
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < cleaned.length; i++) {
+    hash ^= cleaned.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return TALE_HASH_CYCLE[hash % TALE_HASH_CYCLE.length];
+}
+
+export function getCrossMileStagePalette(motif: string | null | undefined): CrossMileStagePalette {
+  const resolved = resolveCrossMileStageMotif(motif);
+  return STAGE_MOTIF_PALETTES[resolved];
+}
+
+export interface VrCrossMileContext {
+  kind: 'ws1' | 'im' | 'tale';
+  stageMotif: Exclude<CrossMileStageMotif, 'default'>;
+  palette: CrossMileStagePalette;
+  token?: string;
+  summary?: SovereignCardSummary | null;
+  keyword?: string;
+  seed?: number;
+  chipText: string;
+  theatreHref: string;
+  storyHref: string;
+  waysongHref: string;
+  ledgerHref: string;
+}
+
+/**
+ * Parse incoming Cross-Mile deep-links in `/vr` purely locally (zero network calls!).
+ *
+ * Supported URL / hash forms:
+ * - `?card=WS1-...`, `#card=WS1-...`, `?ws=WS1-...`, `#ws=WS1-...`
+ * - `?card=IM1-...`, `#card=IM1-...`, `?card=IM2-...`, `#card=IM2-...`
+ * - `#tale=<motif>&seed=<N>`, `?tale=<motif>&seed=<N>`
+ *
+ * If a valid card token is present in URL/hash and `storage` is supplied, binds
+ * `cf-digicard` in `localStorage` so navigating to `/story` keeps the card bound.
+ */
+export function parseVrCrossMileContext(
+  loc: { search?: string; hash?: string } | null | undefined,
+  storage?: Pick<Storage, 'setItem'> | null,
+): VrCrossMileContext | null {
+  if (!loc) return null;
+  try {
+    const searchParams = new URLSearchParams(loc.search ?? '');
+    const hashParams = new URLSearchParams((loc.hash ?? '').replace(/^#/, ''));
+
+    const cardToken =
+      extractDigiCardToken(searchParams.get('card')) ??
+      extractDigiCardToken(searchParams.get('ws')) ??
+      extractDigiCardToken(hashParams.get('card')) ??
+      extractDigiCardToken(hashParams.get('ws'));
+
+    const rawTale = hashParams.get('tale') ?? searchParams.get('tale');
+    const cleanKeyword = rawTale ? rawTale.trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) : '';
+    const rawSeed = hashParams.get('seed') ?? searchParams.get('seed');
+    const seedNum =
+      rawSeed && /^\d+$/.test(rawSeed.trim()) && Number(rawSeed.trim()) > 0
+        ? Math.trunc(Number(rawSeed.trim()))
+        : undefined;
+    const seedSuffix = seedNum ? `&seed=${encodeURIComponent(String(seedNum))}` : '';
+
+    if (cardToken) {
+      try {
+        storage?.setItem('cf-digicard', cardToken);
+      } catch {
+        /* ignore quota / private mode */
+      }
+      const summary = decodeSovereignDigiCard(cardToken);
+      const isWs1 = summary?.format === 'WS1' || cardToken.startsWith('WS1-');
+      const explicitMotif = cleanKeyword ? resolveCrossMileStageMotif(cleanKeyword) : 'default';
+      const defaultCardMotif: Exclude<CrossMileStageMotif, 'default'> = isWs1
+        ? 'ws1'
+        : (summary?.stage ?? 1) >= 4
+          ? 'crown'
+          : 'dagger';
+      const stageMotif: Exclude<CrossMileStageMotif, 'default'> =
+        explicitMotif !== 'default' ? explicitMotif : defaultCardMotif;
+
+      const baseChip =
+        isWs1 && summary
+          ? `WS1 · ${summary.waysongTransit ?? 'Footpath'} · ${(summary.waysongMiles ?? 0).toFixed(2)} mi · ${summary.waysongScore ?? 0} pts · #${summary.uid}`
+          : summary
+            ? `${summary.format} · #${summary.uid} · ${summary.elo} ELO · ${summary.rarity}`
+            : cardToken.slice(0, 20);
+      const chipText = cleanKeyword ? `${baseChip} · [${cleanKeyword}]` : baseChip;
+
+      const storyHash = cleanKeyword ? `#tale=${encodeURIComponent(cleanKeyword)}${seedSuffix}` : '';
+      return {
+        kind: isWs1 ? 'ws1' : 'im',
+        stageMotif,
+        palette: STAGE_MOTIF_PALETTES[stageMotif],
+        token: cardToken,
+        summary,
+        keyword: cleanKeyword || undefined,
+        seed: seedNum,
+        chipText,
+        theatreHref: `/theatre?card=${encodeURIComponent(cardToken)}`,
+        storyHref: `/story?card=${encodeURIComponent(cardToken)}${storyHash}`,
+        waysongHref: getWaysongUrl(cardToken),
+        ledgerHref: getInspiredMileCardLedgerUrl(cardToken),
+      };
+    }
+
+    if (cleanKeyword) {
+      const resolved = resolveCrossMileStageMotif(cleanKeyword);
+      const stageMotif: Exclude<CrossMileStageMotif, 'default'> =
+        resolved === 'default' ? 'lantern' : resolved;
+      const taleFragment = `tale=${encodeURIComponent(cleanKeyword)}${seedSuffix}`;
+      return {
+        kind: 'tale',
+        stageMotif,
+        palette: STAGE_MOTIF_PALETTES[stageMotif],
+        keyword: cleanKeyword,
+        seed: seedNum,
+        chipText: seedNum ? `[${cleanKeyword}] · seed ${seedNum}` : `[${cleanKeyword}]`,
+        theatreHref: `/theatre#${taleFragment}`,
+        storyHref: `/story#${taleFragment}`,
+        waysongHref: `https://waysong.inspiredmile.com/#${taleFragment}`,
+        ledgerHref: `https://inspiredmile.com/card#${taleFragment}`,
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}

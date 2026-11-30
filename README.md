@@ -1,43 +1,121 @@
-# Astro Starter Kit: Minimal
+# Sonnet Man — First Mile of Inspired Mile
 
-```sh
-npm create astro@latest -- --template minimal
-```
+**Live:** [https://sonnetman.inspiredmile.com/](https://sonnetman.inspiredmile.com/)  
+**Ecosystem Hub & Card Ledger:** [https://inspiredmile.com/](https://inspiredmile.com/) · [Card Verifier](https://inspiredmile.com/card) · [Developers & SDK](https://inspiredmile.com/developers)
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+**Sonnet Man** is the First Mile of the **Inspired Mile** interactive entertainment ecosystem (Voyage Tracable, LLC): a collectible poetic card game where every move is a verse you write or speak. Built around Shakespeare's houses, the Romantics, world mythology, and Devon Glover's *Shakespeare on the Go* creative vision, Sonnet Man runs its poetic opponent, verse judge, multilingual speech recognition, and English voice synthesis **entirely on the player's device** with zero server-side AI inference.
 
-## 🚀 Project Structure
+---
 
-Inside of your Astro project, you'll see the following folders and files:
+## Core Architecture & Features
+
+### 1. Client-Side WebGPU & WASM Poetic AI
+- **Zero Cloud Inference:** All solo duels are scored by deterministic, seeded poetic craft rules (`src/lib/verse/`) paired with optional in-browser ONNX/WebGPU models via `@huggingface/transformers`:
+  - **Grand Tier:** `Gemma 4 E2B` (`onnx-community/gemma-4-E2B-it-ONNX`, ~3.1 GB)
+  - **Standard Tier:** `LFM3 1.7B` (`onnx-community/LFM3-1.7B-ONNX`, ~1.1 GB)
+  - **Lite Tier:** `LFM2.5 350M` (`LiquidAI/LFM2.5-350M-ONNX`, ~295 MB)
+- **Measured Language Gates & Prompt-Injection Defences:** Models write and judge only in the languages where they passed empirical evaluation (`docs/language/MODEL-EVAL.md`); everywhere else, the written opponent and deterministic rule judge take the stage. AI-authored text carries machine-readable EU AI Act Art. 50(2) provenance attributes (`src/lib/ai-marking.ts`).
+- **Private On-Device Speech & Voice:**
+  - **Ear (`src/lib/ear.ts`):** Multilingual `Whisper` (`onnx-community/whisper-base`, WASM SIMD) transcribes spoken verses locally without sending audio to browser vendor servers.
+  - **Voice (`src/lib/thespian-voice.ts`):** `Kokoro-82M` (`onnx-community/Kokoro-82M-v1.0-ONNX`, voice `bm_george`) speaks opponent verses using a clean, license-verified grapheme-to-phoneme pipeline (`src/lib/voice/g2p-en.ts`, CMU Pronouncing Dictionary + public-domain NRL Report 7948 rules; verified at build time by `scripts/check-no-espeak.mjs`).
+
+### 2. 16-Locale Interface, Phonetics & Bidirectional RTL
+- Complete interface, card rules, trivia, quote challenges, and poetic duel support across **16 languages**:
+  `en`, `es`, `fr`, `de`, `it`, `pt` (BR), `pl`, `ru`, `ar` (RTL), `hi`, `zh`, `ja`, `ko`, `vi`, `th`, and `id`.
+- Per-language rhyme and syllable engines backed by pinned CMU, Wiktionary, Unihan, CC-CEDICT, MeCab IPADIC, and JMdict tables (`src/lib/verse/sound/`).
+- Full Arabic right-to-left (`dir="rtl"`) layout with Unicode UAX #9 directional isolation (`<bdi>`, `lang="en" dir="ltr"`) for proper names, card codes, and signed numbers.
+
+### 3. Strict COPPA & Zero Pre-Age-Gate Foreign Requests
+- **Zero Pre-Gate Network Leakage:** Before a visitor clears the age gate (`adult` or `teen-consented` in `localStorage`), **zero requests** leave the browser to any external origin—enforced across all routes by `tests/third-party.spec.ts` and `tests/third-party-allowlist.ts`.
+- All ONNX Runtime WASM binaries, Three.js Draco/KTX2 transcoders, and Babylon.js WebXR rays are self-hosted directly from `sonnetman.inspiredmile.com`.
+- Cross-Mile token decoding (`IM1-`, `IM2-`, `WS1-`, `#tale=`) runs 100% offline in browser memory with zero network calls.
+
+### 4. Spatial WebXR (`/vr` & `/theatre`) Across 5 Device Classes
+- **`/vr` Spatial Card Gallery (`src/pages/vr.astro`, `src/lib/vr-engine.ts`):** Walk among Character and Relic/Potion cards in immersive WebXR on **Meta Quest 3** (controllers & teleportation) and **Apple Vision Pro** (gaze + pinch), or orbit smoothly in 3D on **Desktop**, **Laptop**, **Tablet**, and **Phone**.
+  - **Cross-Mile Stage Resonance:** Arriving via `/vr?card=WS1-...`, `/vr?card=IM2-...`, or `/vr#tale=lute&seed=42`—or tapping the gaze-and-pinch stage-motif pills (`lantern`, `lute`, `tempest`, `crown`)—shifts the Babylon.js hemisphere/rim lighting, central resonance torus ring, and card pedestals across 9 stage palettes (`lantern` warm amber, `crown` sovereign gold, `rose` velvet crimson, `dagger` silver-blue, `tempest` electric cyan, `lute` emerald, `mask` royal violet, `banner` cobalt, `ws1` Meiji brass-gold).
+- **`/theatre` XR Duel Stage (`src/pages/theatre.astro`, `src/lib/xr/theatre.ts`):** Stages the full three-round poetic duel in WebXR VR or passthrough AR with CJK/Thai/RTL-aware 3D text wrapping.
+
+---
+
+## The 4-Way Inspired Mile Ecosystem
+
+Sonnet Man interoperates seamlessly across all four live properties of **Inspired Mile**:
+
+| Property | Live URL | Role & Cross-Mile Artifacts |
+| :--- | :--- | :--- |
+| **Inspired Mile Hub & Ledger** | [https://inspiredmile.com](https://inspiredmile.com) | Ecosystem portal, [Sovereign Card & LP Verifier (`/card`)](https://inspiredmile.com/card), and [Developer Portal (`/developers`)](https://inspiredmile.com/developers) |
+| **Sonnet Man** *(First Mile)* | [https://sonnetman.inspiredmile.com](https://sonnetman.inspiredmile.com) | 16-locale Shakespearean poetic card duels, Story Mode, Spatial WebXR (`/vr`, `/theatre`), and Rust `/api/v1/digicards` authority |
+| **Chess Fighter** *(Second Mile)* | [https://chessfighter.inspiredmile.com](https://chessfighter.inspiredmile.com) | 3D martial tactical chess arena, Spoken Sanctuary (`CFW1` worlds, `CFDR1` director reels), *1001 Nights* Chronicler, and live MCP server |
+| **Waysong** *(Third Mile)* | [https://waysong.inspiredmile.com](https://waysong.inspiredmile.com) | Meiji Ezo road-song journey & CRC-8 verified `WS1-` Pressed Vinyl LP records |
+
+### Cross-Mile Portable Tokens & Developer Surfaces
+- **`IM1-` & `IM2-` Sovereign Digi-Physical Cards:** Backed by the Rust Axum state machine (`backend/src/digicard.rs`, `/api/v1/digicards`), NTAG424 DNA monotonic tap-counter anti-replay protection, Yin/Yang microjoule accounting, and deterministic RFC 8032 Ed25519 signatures (`IM2-<payload_b64url>.<sig_b64url>`). Carrying a tempered card into `/story` or `/vr` awakens **Iron Resonance** (+1 Bonus Laureate Star Credit & Citadelle Chorus martial couplets).
+- **`WS1-` Pressed Vinyl LP Tokens:** Compact binary Base64URL tokens protected by CRC-8 (`init 0x5A, poly 0x07`) encoding Ezo transit vehicle, miles traveled, road score, and verse events. Carrying `?card=WS1-...` or `#ws=WS1-...` into `/`, `/story`, or `/vr` awakens **Road-Song Resonance** locally with zero network overhead.
+- **Spoken Sanctuary & *1001 Nights* Chronicler (`src/lib/spoken-portal.ts`):** Curated offline-first showcase on `/` for `CFW1` WebGPU worlds, `CFDR1` Kurosawa fight reels, `WS1` vinyl LPs, and *1001 Nights* `world: "sonnetman"` / `"waysong"` / `"chessfighter"` chronicle verses (`#tale=<motif>&seed=<N>`), hydrating live from `chessfighter.inspiredmile.com/ws/*` only after the COPPA age gate is cleared.
+- **MCP Server & SDK:**
+  - **Live WebSocket MCP Endpoint:** `https://chessfighter.inspiredmile.com/ws/mcp` (advertised at [`/.well-known/mcp.json`](https://sonnetman.inspiredmile.com/.well-known/mcp.json))
+  - **LLM Discovery Manifest:** [`/llms.txt`](https://sonnetman.inspiredmile.com/llms.txt)
+  - **TypeScript SDK & Docs:** `@inspiredmile/sdk` — see [https://inspiredmile.com/developers](https://inspiredmile.com/developers)
+
+---
+
+## Repository Layout
 
 ```text
-/
-├── public/
+inspired-mile-web/
+├── public/                     # Static assets, fonts, icons, sw.js, llms.txt, .well-known/mcp.json
 ├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+│   ├── components/             # Astro UI & localization components (T.astro)
+│   ├── i18n/                   # 16-locale core strings + lazy-loaded page areas (home, story, viewer, ...)
+│   ├── layouts/                # BaseLayout.astro (COPPA age gate, passkey/email auth, 16-locale nav)
+│   ├── lib/
+│   │   ├── verse/              # Deterministic seeded poetic duel engine, 16-lang packs, sound & stem tables
+│   │   ├── voice/              # Clean English G2P (CMU + NRL 7948) for Kokoro-82M TTS
+│   │   ├── xr/                 # Babylon.js WebXR Theatre duel stage & CJK/RTL text wrapper
+│   │   ├── spoken-portal.ts    # CFW1, CFDR1, WS1 LP & 1001 Nights Cross-Mile portal
+│   │   ├── story-mode.ts       # 5-Act campaign + offline IM1/IM2/WS1 token decoder
+│   │   ├── vr-crossmile.ts     # Pure /vr Cross-Mile URL/hash parser & 9-motif lighting palettes
+│   │   └── vr-engine.ts        # Babylon.js WebXR 3D Card Gallery & stage resonance engine
+│   └── pages/                  # Static Astro routes (/, /battle, /story, /vr, /theatre, /multiplayer, ...)
+├── backend/                    # Rust 1.100 (Axum + SQLx + Postgres) API, online duel engine & /api/v1/digicards
+├── tests/                      # Playwright E2E suites (COPPA third-party gate, 16-locale i18n, RTL, XR, 5-device)
+└── docs/                       # Design dossier, language provenance, model evals & economy specs
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+---
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+## Build, Verification & Deployment (Remote `Studio` Workflow)
 
-Any static assets, like images, can be placed in the `public/` directory.
+Heavy builds, Vitest suites, Cargo builds, and Playwright browser runs execute on the remote Apple Silicon **Studio** build host via `~/kani-logs/remote/rb` (never on the local dev Mac):
 
-## 🧞 Commands
+```bash
+RB='export PATH=$HOME/.cargo/bin:/opt/homebrew/bin:$PATH;'
 
-All commands are run from the root of the project, from a terminal:
+# 1. Run the Vitest unit & 16-language mechanical quality suites on Studio
+~/kani-logs/remote/rb /Users/dcharlot/data-share/vibe-coding/inspired-mile-web -- "$RB npx vitest run"
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
+# 2. Build production static bundle + run the zero-espeak verification gate
+~/kani-logs/remote/rb /Users/dcharlot/data-share/vibe-coding/inspired-mile-web -- "$RB npm run build"
 
-## 👀 Want to learn more?
+# 3. Run Playwright E2E gates (COPPA zero pre-age-gate requests, 16-locale i18n, RTL, 5-device & WebXR)
+~/kani-logs/remote/rb /Users/dcharlot/data-share/vibe-coding/inspired-mile-web -- \
+  "$RB npx playwright test tests/third-party.spec.ts tests/pages-i18n.spec.ts tests/english-pages-rtl.spec.ts tests/card-text.spec.ts tests/multi-device-and-vr.spec.ts"
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+# 4. Run Rust backend unit & golden-vector verse parity tests
+~/kani-logs/remote/rb /Users/dcharlot/data-share/vibe-coding/inspired-mile-web -- \
+  "$RB cd backend && cargo test --release"
+
+# 5. Sync verified dist/ from Studio and deploy prebuilt static bundle
+rsync -az --delete \
+  dcharlot@100.100.141.123:/Volumes/macos_4TB_external_1/wai-build/wt/inspired-mile-web/dist/ \
+  /Users/dcharlot/data-share/vibe-coding/inspired-mile-web/dist/
+
+CLOUDSDK_METRICS_ENVIRONMENT="${CLOUDSDK_METRICS_ENVIRONMENT:+$CLOUDSDK_METRICS_ENVIRONMENT }datacloud.antigravity" \
+  /Users/dcharlot/data-share/vibe-coding/site-ops/deploy/deploy.sh --prebuilt sonnetman
+```
+
+---
+
+## License & Attribution
+
+Copyright © Voyage Tracable, LLC (DBA Inspired Mile), Sarasota, FL. Third-party open-source software, linguistic datasets, fonts, and model weights are governed by their respective licenses documented at [`/credits`](https://sonnetman.inspiredmile.com/credits) and in `public/licenses/THIRD-PARTY-NOTICES.txt`.

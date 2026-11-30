@@ -52,6 +52,20 @@ const messages: Record<string, string> = {
   'vr.card.desktop.body': 'Kliknij i przeciągnij, aby się rozejrzeć. Przewiń, aby przybliżyć. Kliknij kartę, aby ją wybrać.',
   'vr.card.quest.body': 'Naciśnij „Wejdź do VR”, aby wejść do środka. Kontrolerami poruszasz się i wybierasz karty.',
   'vr.card.vision.body': 'Otwiera się w WebXR. Spójrz na kartę i ściągnij palce, aby ją wybrać.',
+  'vr.motif.label': 'Rezonans sceny',
+  'vr.motif.lantern': 'Latarnia',
+  'vr.motif.lute': 'Lutnia',
+  'vr.motif.tempest': 'Burza',
+  'vr.motif.crown': 'Korona',
+  'vr.status.motif': 'Oświetlenie sceny dostrojono do motywu: {motif}.',
+  'vr.crossmile.ws1Kicker': 'Winyl Waysong · Scena pieśni drogi',
+  'vr.crossmile.imKicker': 'Karta Suwerenna · Żelazna scena',
+  'vr.crossmile.taleKicker': 'Księga tysiąca i jednej nocy · Przestrzenny motyw sceny',
+  'vr.crossmile.body': 'Zweryfikowano lokalnie w twojej przeglądarce. Przenieś ten rezonans sceny przez Inspired Mile:',
+  'vr.crossmile.linkTheatre': 'Teatr XR',
+  'vr.crossmile.linkStory': 'Tryb fabularny',
+  'vr.crossmile.linkWaysong': 'Odtwórz w Waysong ↗',
+  'vr.crossmile.linkLedger': 'Rejestr kart ↗',
 };
 
 export default messages;

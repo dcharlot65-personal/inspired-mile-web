@@ -52,6 +52,20 @@ const messages: Record<string, string> = {
   'vr.card.desktop.body': 'คลิกแล้วลากเพื่อมองรอบ ๆ เลื่อนเพื่อซูม คลิกการ์ดเพื่อเลือก',
   'vr.card.quest.body': 'กด “เข้าสู่ VR” เพื่อเข้าไปข้างใน ใช้คอนโทรลเลอร์เพื่อเคลื่อนที่และเลือกการ์ด',
   'vr.card.vision.body': 'เปิดด้วย WebXR มองที่การ์ดแล้วบีบนิ้วเพื่อเลือก',
+  'vr.motif.label': 'กังวานแสงบนเวที',
+  'vr.motif.lantern': 'โคมไฟ',
+  'vr.motif.lute': 'พิณลูต',
+  'vr.motif.tempest': 'พายุ',
+  'vr.motif.crown': 'มงกุฎ',
+  'vr.status.motif': 'ปรับแสงเวทีเป็นโทน {motif} แล้ว',
+  'vr.crossmile.ws1Kicker': 'แผ่นเสียง Waysong · เวทีเพลงนักเดินทาง',
+  'vr.crossmile.imKicker': 'การ์ดอธิปไตย · เวทีเหล็กกล้า',
+  'vr.crossmile.taleKicker': 'พันหนึ่งราตรี · โทนเวทีเชิงพื้นที่',
+  'vr.crossmile.body': 'ตรวจสอบในเบราว์เซอร์ของคุณเรียบร้อย พกกังวานเวทีนี้ต่อไปยัง Inspired Mile:',
+  'vr.crossmile.linkTheatre': 'เวทีโรงละคร XR',
+  'vr.crossmile.linkStory': 'โหมดเนื้อเรื่อง',
+  'vr.crossmile.linkWaysong': 'หมุนแผ่นใน Waysong ↗',
+  'vr.crossmile.linkLedger': 'สมุดบัญชีการ์ด ↗',
 };
 
 export default messages;
