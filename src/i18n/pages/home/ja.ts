@@ -47,6 +47,20 @@ const messages: Record<string, string> = {
   'home.spoken.agentSummary': '自分の AI エージェントを接続（0x28 ライブ造形）',
   'home.spoken.copy': 'コピー',
   'home.spoken.copied': 'コピー済み',
+  'home.spoken.bannerWs1Kicker': 'Waysongレコード盤を連携・道唄の共鳴',
+  'home.spoken.bannerImKicker': 'Sovereign Cardを連携・鉄の共鳴',
+  'home.spoken.bannerTaleKicker': '千夜一夜の年代記詩節を連携',
+  'home.spoken.bannerBody': 'マイルを越える証はブラウザ内で検証済みです。Inspired Mileのどの舞台へもそのまま携えて進めます：',
+  'home.spoken.linkStory': 'ストーリーモード →',
+  'home.spoken.linkWaysong': 'Waysongで再生 ↗',
+  'home.spoken.linkChessFighter': 'Chess Fighterへ携える ↗',
+  'home.spoken.linkCardLedger': 'カード台帳 ↗',
+  'home.spoken.lpBadge': 'WS1レコード盤',
+  'home.spoken.spinWaysong': 'Waysongで再生 →',
+  'home.spoken.chronicleSonnet': '千夜一夜・SONNET MAN',
+  'home.spoken.chronicleWaysong': '千夜一夜・WAYSONG',
+  'home.spoken.chronicleChess': '千夜一夜・CHESS FIGHTER',
+  'home.spoken.weaveTale': '詩節を紡ぐ →',
 };
 
 export default messages;

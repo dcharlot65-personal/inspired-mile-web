@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   ACTS,
   IRON_RESONANCE_STANZAS,
+  WAYSONG_TRANSITS,
   decodeDigiCardSummary,
+  decodeSovereignDigiCard,
   extractDigiCardToken,
   getActiveDigiCardToken,
   getChessFighterStoryUrl,
   getChessFighterWorldTourUrl,
+  getInspiredMileCardLedgerUrl,
+  getWaysongUrl,
 } from './story-mode';
 
 function mockStorage(
@@ -186,5 +190,100 @@ describe('Cross-Mile Story Bridge (Verse & Iron)', () => {
         expect(enc.narrative).not.toContain('Sonnet Man');
       }
     }
+  });
+
+  it('decodes CRC-8-verified WS1- Pressed Vinyl LP tokens across Meiji Steam-Coupe (8), Omnibus (9), and Mail-Cab (10)', () => {
+    expect(WAYSONG_TRANSITS).toHaveLength(11);
+    const steamCoupe = 'WS1-ARkgAGQNXAAwDCooHk5BOmQ4KEE'; // WLP-01: vIdx 8, 1.00 mi, 3420 score, 4 events
+    const omnibus = 'WS1-AQkhAGQMbAAwDCopHk5BOmQ4KJY'; // WLP-02: vIdx 9, 1.00 mi, 3180 score, 4 events
+    const mailCab = 'WS1-ASciAGQM2gAwDCoqHk5BOmQ4KEA'; // WLP-03: vIdx 10, 1.00 mi, 3290 score, 4 events
+    const wolfSled = 'WS1-AbAlAJEPFAAwDColHk5BOpE4KJU'; // WLP-04: vIdx 5, 1.45 mi, 3860 score, 4 events
+
+    expect(decodeSovereignDigiCard(steamCoupe)).toEqual({
+      token: steamCoupe,
+      format: 'WS1',
+      uid: 'ARkgAGQN',
+      elo: 1200,
+      wins: 0,
+      losses: 0,
+      captures: 0,
+      promotions: 0,
+      verses: 4,
+      stage: 3,
+      rarity: 'Resonant',
+      hasChessFeats: false,
+      hasWaysongFeats: true,
+      waysongTransit: 'Meiji Survey Steam-Coupe',
+      waysongMiles: 1,
+      waysongScore: 3420,
+    });
+
+    const decodedOmnibus = decodeSovereignDigiCard(omnibus);
+    expect(decodedOmnibus?.format).toBe('WS1');
+    expect(decodedOmnibus?.hasWaysongFeats).toBe(true);
+    expect(decodedOmnibus?.waysongTransit).toBe('Ezo Timber Survey Omnibus');
+    expect(decodedOmnibus?.waysongMiles).toBe(1);
+    expect(decodedOmnibus?.waysongScore).toBe(3180);
+
+    const decodedMailCab = decodeSovereignDigiCard(mailCab);
+    expect(decodedMailCab?.format).toBe('WS1');
+    expect(decodedMailCab?.hasWaysongFeats).toBe(true);
+    expect(decodedMailCab?.waysongTransit).toBe('Karakuri Express Mail-Cab');
+    expect(decodedMailCab?.waysongMiles).toBe(1);
+    expect(decodedMailCab?.waysongScore).toBe(3290);
+
+    const decodedWolfSled = decodeSovereignDigiCard(wolfSled);
+    expect(decodedWolfSled?.waysongTransit).toBe('Ezo Wolf-Sled');
+    expect(decodedWolfSled?.waysongMiles).toBe(1.45);
+    expect(decodedWolfSled?.waysongScore).toBe(3860);
+    expect(decodedWolfSled?.stage).toBe(4);
+  });
+
+  it('rejects tampered or malformed WS1- tokens via MSB-first CRC-8 and length checks', () => {
+    // Flip CRC-8 byte (buf[19]: 0x41 -> 0x42 via KEE -> KEI) and non-canonical trailing pad bit (KEE -> KEF)
+    const tamperedCrc = 'WS1-ARkgAGQNXAAwDCooHk5BOmQ4KEI';
+    const tamperedPadBit = 'WS1-ARkgAGQNXAAwDCooHk5BOmQ4KEF';
+    expect(extractDigiCardToken(tamperedCrc)).toBeNull();
+    expect(decodeSovereignDigiCard(tamperedCrc)).toBeNull();
+    expect(decodeDigiCardSummary(tamperedCrc)).toBeNull();
+    expect(decodeSovereignDigiCard(tamperedPadBit)).toBeNull();
+
+    // Flip payload score byte without updating CRC
+    const tamperedBody = 'WS1-ARkgAGQNXQAwDCooHk5BOmQ4KEE';
+    expect(decodeSovereignDigiCard(tamperedBody)).toBeNull();
+
+    // Too short / bad base64url
+    expect(decodeSovereignDigiCard('WS1-short')).toBeNull();
+    expect(decodeSovereignDigiCard('WS1-!!!!')).toBeNull();
+  });
+
+  it('extracts ?card=WS1-..., #ws=WS1-..., ?ws=WS1-..., and builds Waysong & Card Ledger URLs', () => {
+    const wsToken = 'WS1-ARkgAGQNXAAwDCooHk5BOmQ4KEE';
+    const imToken = 'IM1-CF-Kato-01';
+
+    const storeCard = mockStorage({});
+    expect(getActiveDigiCardToken(storeCard, { search: `?card=${encodeURIComponent(wsToken)}` })).toBe(wsToken);
+    expect(storeCard.getItem('cf-digicard')).toBe(wsToken);
+
+    const storeHashWs = mockStorage({});
+    expect(getActiveDigiCardToken(storeHashWs, { hash: `#ws=${encodeURIComponent(wsToken)}` })).toBe(wsToken);
+    expect(storeHashWs.getItem('cf-digicard')).toBe(wsToken);
+
+    const storeSearchWs = mockStorage({});
+    expect(getActiveDigiCardToken(storeSearchWs, { search: `?ws=${encodeURIComponent(wsToken)}` })).toBe(wsToken);
+
+    // Tampered WS1 in URL is never persisted or returned
+    const storeTampered = mockStorage({});
+    expect(getActiveDigiCardToken(storeTampered, { search: '?card=WS1-ARkgAGQNXAAwDCooHk5BOmQ4KEF' })).toBeNull();
+    expect(storeTampered.getItem('cf-digicard')).toBeNull();
+
+    expect(getWaysongUrl(wsToken)).toBe(`https://waysong.inspiredmile.com/#ws=${encodeURIComponent(wsToken)}`);
+    expect(getWaysongUrl(imToken)).toBe(`https://waysong.inspiredmile.com/#card=${encodeURIComponent(imToken)}`);
+    expect(getWaysongUrl(null)).toBe('https://waysong.inspiredmile.com/');
+    expect(getWaysongUrl('WS1-ARkgAGQNXAAwDCooHk5BOmQ4KEF')).toBe('https://waysong.inspiredmile.com/');
+
+    expect(getInspiredMileCardLedgerUrl(wsToken)).toBe(`https://inspiredmile.com/card#ws=${encodeURIComponent(wsToken)}`);
+    expect(getInspiredMileCardLedgerUrl(imToken)).toBe(`https://inspiredmile.com/card#card=${encodeURIComponent(imToken)}`);
+    expect(getInspiredMileCardLedgerUrl(null)).toBe('https://inspiredmile.com/card');
   });
 });

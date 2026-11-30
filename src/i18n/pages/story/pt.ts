@@ -108,6 +108,17 @@ const messages: Record<string, string> = {
   'story.iron.stanza.3.title': "Coro da Citadelle — Ato III: Lanterna da Manbo",
   'story.iron.stanza.4.title': "Coro da Citadelle — Ato IV: Ayibobo da Tempestade",
   'story.iron.stanza.5.title': "Coro da Citadelle — Ato V: Coroa do Anperè",
+  'story.crossmile.waysongCta': "Levar ao Waysong",
+  'story.crossmile.ledgerCta': "Registro de cartas",
+  'story.crossmile.cardWaysong': "Vinil LP prensado sincronizado — Ressonância da Estrada desbloqueada:",
+  'story.road.kicker': "Portal de retorno — Vinil LP prensado do Waysong",
+  'story.road.badge': "Ressonância da Estrada ativa (+1 crédito bônus de estrela laureada)",
+  'story.road.title': "O cronista do Waysong reconhece seu LP de canção da estrada",
+  'story.road.desc': "Seu vinil LP prensado cruzou a milha vindo das estações de Ezo. Cada cena aberta agora carrega a Ressonância da Estrada (+1 crédito bônus de estrela laureada).",
+  'story.road.stat.transit': "Transporte",
+  'story.road.stat.miles': "Milhas",
+  'story.road.stat.score': "Pontuação da estrada",
+  'story.road.stat.verses': "Versos",
 };
 
 export default messages;

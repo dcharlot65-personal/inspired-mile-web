@@ -47,6 +47,20 @@ const messages: Record<string, string> = {
   'home.spoken.agentSummary': 'เชื่อมต่อเอเจนต์ AI ของคุณ (0x28 เนรมิตสด)',
   'home.spoken.copy': 'คัดลอก',
   'home.spoken.copied': 'คัดลอกแล้ว',
+  'home.spoken.bannerWs1Kicker': 'เชื่อมแผ่นเสียงไวนิล Waysong แล้ว · กังวานเพลงนักเดินทาง',
+  'home.spoken.bannerImKicker': 'เชื่อมการ์ดอธิปไตยแล้ว · กังวานเหล็กกล้า',
+  'home.spoken.bannerTaleKicker': 'เชื่อมบทกวีพันหนึ่งราตรีแล้ว',
+  'home.spoken.bannerBody': 'วัตถุข้ามไมล์ของคุณได้รับการตรวจสอบในเบราว์เซอร์แล้ว พกต่อไปยังเวทีใดก็ได้ของ Inspired Mile:',
+  'home.spoken.linkStory': 'โหมดเนื้อเรื่อง →',
+  'home.spoken.linkWaysong': 'หมุนแผ่นใน Waysong ↗',
+  'home.spoken.linkChessFighter': 'พกไปยัง Chess Fighter ↗',
+  'home.spoken.linkCardLedger': 'สมุดบัญชีการ์ด ↗',
+  'home.spoken.lpBadge': 'แผ่นเสียงไวนิล WS1',
+  'home.spoken.spinWaysong': 'หมุนแผ่นใน Waysong →',
+  'home.spoken.chronicleSonnet': '1001 คืน · SONNET MAN',
+  'home.spoken.chronicleWaysong': '1001 คืน · WAYSONG',
+  'home.spoken.chronicleChess': '1001 คืน · CHESS FIGHTER',
+  'home.spoken.weaveTale': 'ถักทอบทกวี →',
 };
 
 export default messages;

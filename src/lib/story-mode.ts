@@ -161,9 +161,23 @@ export function getTotalEncounters(): number {
 
 const DIGICARD_TOKEN_RE = /^IM[12]-[A-Za-z0-9_.-]{4,}$/;
 
+export const WAYSONG_TRANSITS = [
+  'Footpath',
+  'Ezo Horseback',
+  'River Skiff',
+  'Bamboo Wind-Kite',
+  'Lantern Ox-Cart',
+  'Ezo Wolf-Sled',
+  'Karakuri Rickshaw',
+  'Tengu Sky-Parasol',
+  'Meiji Survey Steam-Coupe',
+  'Ezo Timber Survey Omnibus',
+  'Karakuri Express Mail-Cab',
+] as const;
+
 export interface SovereignCardSummary {
   token: string;
-  format: 'IM1' | 'IM2';
+  format: 'IM1' | 'IM2' | 'WS1';
   uid: string;
   elo: number;
   wins: number;
@@ -174,6 +188,10 @@ export interface SovereignCardSummary {
   stage: number;
   rarity: string;
   hasChessFeats: boolean;
+  hasWaysongFeats?: boolean;
+  waysongTransit?: string;
+  waysongMiles?: number;
+  waysongScore?: number;
 }
 
 /**
@@ -211,26 +229,82 @@ export const IRON_RESONANCE_STANZAS: Record<number, { title: string; couplet: st
 const DIGICARD_STORAGE_KEYS = [
   'im-digicard',
   'cf-digicard',
+  'ws-digicard',
   'digicard',
   'inspired-mile-digicard',
   'sovereign-card',
   'im2_token',
   'im1_token',
+  'ws1_token',
 ] as const;
 
-function decodeBase64UrlUtf8(b64url: string): string | null {
-  if (!b64url || !/^[A-Za-z0-9_-]+$/.test(b64url)) return null;
+function decodeBase64UrlBytes(b64url: string): Uint8Array | null {
+  if (!b64url || b64url.length % 4 === 1 || !/^[A-Za-z0-9_-]+$/.test(b64url)) return null;
   const normalized = b64url.replace(/-/g, '+').replace(/_/g, '/');
   const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
   try {
-    if (typeof atob !== 'function') return null;
+    if (typeof atob !== 'function' || typeof btoa !== 'function') return null;
     const bin = atob(padded);
+    // Enforce canonical RFC 4648 base64url (reject non-zero trailing pad bits such as KEE -> KEF)
+    const canonical = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    if (canonical !== b64url) return null;
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+function decodeBase64UrlUtf8(b64url: string): string | null {
+  const bytes = decodeBase64UrlBytes(b64url);
+  if (!bytes) return null;
+  try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
     return null;
   }
+}
+
+function computeWs1Crc8(bytes: Uint8Array, endExclusive: number): number {
+  let crc = 0x5a;
+  for (let i = 0; i < endExclusive; i++) {
+    crc ^= bytes[i];
+    for (let b = 0; b < 8; b++) {
+      crc = (crc & 0x80) !== 0 ? (((crc << 1) ^ 0x07) & 0xff) : ((crc << 1) & 0xff);
+    }
+  }
+  return crc;
+}
+
+interface DecodedWs1 {
+  transitIdx: number;
+  transitLabel: string;
+  miles: number;
+  milesX100: number;
+  score: number;
+  eventCount: number;
+}
+
+function decodeWs1Payload(token: string): DecodedWs1 | null {
+  if (!token.startsWith('WS1-')) return null;
+  const buf = decodeBase64UrlBytes(token.slice(4));
+  if (!buf || buf.length < 8 || buf[0] !== 1) return null;
+  const eventCount = (buf[2] >> 3) & 0x1f;
+  if (buf.length !== 7 + eventCount * 3 + 1) return null;
+  if (computeWs1Crc8(buf, buf.length - 1) !== buf[buf.length - 1]) return null;
+  const transitIdx = ((buf[1] & 1) << 3) | (buf[2] & 0x07);
+  const transitLabel = WAYSONG_TRANSITS[transitIdx] ?? WAYSONG_TRANSITS[0];
+  const milesX100 = (buf[3] << 8) | buf[4];
+  const miles = milesX100 / 100;
+  const score = (buf[5] << 8) | buf[6];
+  return { transitIdx, transitLabel, miles, milesX100, score, eventCount };
+}
+
+function isValidCardTokenCandidate(candidate: string): boolean {
+  if (DIGICARD_TOKEN_RE.test(candidate)) return true;
+  if (candidate.startsWith('WS1-')) return decodeWs1Payload(candidate) !== null;
+  return false;
 }
 
 function toSafeInt(value: unknown, fallback: number): number {
@@ -243,17 +317,17 @@ function toSafeInt(value: unknown, fallback: number): number {
   return Number.isFinite(num) ? Math.trunc(num) : fallback;
 }
 
-/** Extract a valid IM1- or IM2- Sovereign DigiCard token from a raw string or JSON wrapper. */
+/** Extract a valid IM1-, IM2-, or CRC-8-verified WS1- Sovereign card token from a raw string or JSON wrapper. */
 export function extractDigiCardToken(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
-  if (DIGICARD_TOKEN_RE.test(trimmed)) return trimmed;
+  if (isValidCardTokenCandidate(trimmed)) return trimmed;
   if (trimmed.startsWith('{')) {
     try {
       const parsed = JSON.parse(trimmed) as Record<string, unknown>;
-      for (const field of ['im2_token', 'im1_token', 'token', 'card', 'cardToken']) {
+      for (const field of ['im2_token', 'im1_token', 'ws1_token', 'ws_code', 'ws', 'token', 'card', 'cardToken']) {
         const candidate = parsed[field];
-        if (typeof candidate === 'string' && DIGICARD_TOKEN_RE.test(candidate.trim())) {
+        if (typeof candidate === 'string' && isValidCardTokenCandidate(candidate.trim())) {
           return candidate.trim();
         }
       }
@@ -264,10 +338,33 @@ export function extractDigiCardToken(raw: string | null | undefined): string | n
   return null;
 }
 
-/** Decode an IM1- or IM2- Sovereign DigiCard token into live Cross-Mile martial summary stats. */
+/** Decode an IM1-, IM2-, or WS1- Pressed Vinyl LP token into live Cross-Mile summary stats. */
 export function decodeDigiCardSummary(rawToken: string | null | undefined): SovereignCardSummary | null {
   const token = extractDigiCardToken(rawToken);
   if (!token) return null;
+
+  if (token.startsWith('WS1-')) {
+    const ws = decodeWs1Payload(token);
+    if (!ws) return null;
+    return {
+      token,
+      format: 'WS1',
+      uid: token.slice(4, 12),
+      elo: 1200,
+      wins: 0,
+      losses: 0,
+      captures: 0,
+      promotions: 0,
+      verses: Math.max(1, ws.eventCount),
+      stage: Math.min(5, Math.max(1, Math.floor(ws.milesX100 / 30))),
+      rarity: 'Resonant',
+      hasChessFeats: false,
+      hasWaysongFeats: true,
+      waysongTransit: ws.transitLabel,
+      waysongMiles: ws.miles,
+      waysongScore: ws.score,
+    };
+  }
 
   if (token.startsWith('IM1-')) {
     return {
@@ -344,9 +441,11 @@ export function decodeDigiCardSummary(rawToken: string | null | undefined): Sove
   return null;
 }
 
+export const decodeSovereignDigiCard = decodeDigiCardSummary;
+
 /**
- * Read any active IM1- or IM2- Sovereign DigiCard token from URL params or localStorage.
- * Valid `?card=IM...` / `#card=IM...` URL tokens are persisted to `localStorage.setItem('cf-digicard', token)`
+ * Read any active IM1-, IM2-, or WS1- Sovereign card token from URL params (?card=, #card=, ?ws=, #ws=)
+ * or localStorage. Valid URL tokens are persisted to `localStorage.setItem('cf-digicard', token)`
  * so the player's card stays bound across visits.
  */
 export function getActiveDigiCardToken(
@@ -361,9 +460,13 @@ export function getActiveDigiCardToken(
         : null;
   if (loc) {
     try {
-      const fromSearch = extractDigiCardToken(new URLSearchParams(loc.search ?? '').get('card'));
-      const fromHash = extractDigiCardToken(new URLSearchParams((loc.hash ?? '').replace(/^#/, '')).get('card'));
-      const fromUrl = fromSearch ?? fromHash;
+      const searchParams = new URLSearchParams(loc.search ?? '');
+      const hashParams = new URLSearchParams((loc.hash ?? '').replace(/^#/, ''));
+      const fromUrl =
+        extractDigiCardToken(searchParams.get('card')) ??
+        extractDigiCardToken(searchParams.get('ws')) ??
+        extractDigiCardToken(hashParams.get('card')) ??
+        extractDigiCardToken(hashParams.get('ws'));
       if (fromUrl) {
         try {
           if (storage && typeof storage.setItem === 'function') {
@@ -388,7 +491,7 @@ export function getActiveDigiCardToken(
     }
     for (let i = 0; i < storage.length; i++) {
       const key = storage.key(i);
-      if (key && /digicard|sovereign|im[12][_-]?token/i.test(key)) {
+      if (key && /digicard|sovereign|(?:im[12]|ws1?)[_-]?token/i.test(key)) {
         const token = extractDigiCardToken(storage.getItem(key));
         if (token) return token;
       }
@@ -424,4 +527,28 @@ export function getChessFighterWorldTourUrl(tokenOverride?: string | null): stri
   const base = 'https://chessfighter.inspiredmile.com/#mode=world';
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   return token ? `${base}&card=${encodeURIComponent(token)}` : base;
+}
+
+/**
+ * Build the Waysong Ezo Road-Song URL, carrying `#ws=<WS1>` for WS1 Vinyl LPs or `#card=<IM>` for DigiCards.
+ */
+export function getWaysongUrl(tokenOverride?: string | null): string {
+  const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
+  if (!token) return 'https://waysong.inspiredmile.com/';
+  if (token.startsWith('WS1-')) {
+    return `https://waysong.inspiredmile.com/#ws=${encodeURIComponent(token)}`;
+  }
+  return `https://waysong.inspiredmile.com/#card=${encodeURIComponent(token)}`;
+}
+
+/**
+ * Build the Inspired Mile Card Ledger URL, carrying `#ws=<WS1>` for WS1 Vinyl LPs or `#card=<IM>` for DigiCards.
+ */
+export function getInspiredMileCardLedgerUrl(tokenOverride?: string | null): string {
+  const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
+  if (!token) return 'https://inspiredmile.com/card';
+  if (token.startsWith('WS1-')) {
+    return `https://inspiredmile.com/card#ws=${encodeURIComponent(token)}`;
+  }
+  return `https://inspiredmile.com/card#card=${encodeURIComponent(token)}`;
 }

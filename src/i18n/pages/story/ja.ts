@@ -108,6 +108,17 @@ const messages: Record<string, string> = {
   'story.iron.stanza.3.title': "Citadelle合唱団・第3幕：Manboの灯火",
   'story.iron.stanza.4.title': "Citadelle合唱団・第4幕：嵐のAyibobo",
   'story.iron.stanza.5.title': "Citadelle合唱団・第5幕：Anperèの王冠",
+  'story.crossmile.waysongCta': "Waysongへ携える",
+  'story.crossmile.ledgerCta': "カード台帳",
+  'story.crossmile.cardWaysong': "プレス盤レコードLPを同期済み—道唄の共鳴が解放されました：",
+  'story.road.kicker': "帰還ポータル—Waysongプレス盤レコードLP",
+  'story.road.badge': "道唄の共鳴が有効（+1ボーナス桂冠スター）",
+  'story.road.title': "Waysongの年代記編者があなたの道唄LPを讃えています",
+  'story.road.desc': "あなたのプレス盤レコードLPが蝦夷の宿場からマイルを越えて届きました。開いたすべての場面に道唄の共鳴（+1ボーナス桂冠スター）が宿ります。",
+  'story.road.stat.transit': "乗り物",
+  'story.road.stat.miles': "マイル",
+  'story.road.stat.score': "道中スコア",
+  'story.road.stat.verses': "詩節",
 };
 
 export default messages;

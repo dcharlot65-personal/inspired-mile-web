@@ -48,6 +48,20 @@ const messages: Record<string, string> = {
   'home.spoken.agentSummary': 'Connect Your AI Agent (0x28 Live Morf)',
   'home.spoken.copy': 'Copy',
   'home.spoken.copied': 'Copied',
+  'home.spoken.bannerWs1Kicker': 'Waysong Vinyl LP Bound · Road-Song Resonance',
+  'home.spoken.bannerImKicker': 'Sovereign Card Bound · Iron Resonance',
+  'home.spoken.bannerTaleKicker': '1001 Nights Chronicle Verse Bound',
+  'home.spoken.bannerBody': 'Your cross-mile relic is verified locally in your browser. Carry it straight into any Inspired Mile stage:',
+  'home.spoken.linkStory': 'Story Mode →',
+  'home.spoken.linkWaysong': 'Spin in Waysong ↗',
+  'home.spoken.linkChessFighter': 'Carry to Chess Fighter ↗',
+  'home.spoken.linkCardLedger': 'Card Ledger ↗',
+  'home.spoken.lpBadge': 'WS1 VINYL LP',
+  'home.spoken.spinWaysong': 'Spin in Waysong →',
+  'home.spoken.chronicleSonnet': '1001 NIGHTS · SONNET MAN',
+  'home.spoken.chronicleWaysong': '1001 NIGHTS · WAYSONG',
+  'home.spoken.chronicleChess': '1001 NIGHTS · CHESS FIGHTER',
+  'home.spoken.weaveTale': 'Weave Verse →',
 };
 
 export default messages;

@@ -182,11 +182,69 @@ const houseCount = new Set(CARD_CATALOG.filter((c) => c.type === 'Character').ma
     </div>
   </section>
 
-  <!-- Cross-Mile Spoken Sanctuary · Live CFW1 World Shaper -->
+  <!-- Cross-Mile Spoken Sanctuary · Live CFW1 World Shaper, WS1 LP & 1001 Nights Chronicle -->
   <section id="spoken-sanctuary" class="section-padding" aria-labelledby="spoken-sanctuary-title">
-    <div class="max-w-5xl mx-auto">
-      <div class="card-glass p-6 sm:p-8 border border-gold-500/25">
-        <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+    <div class="max-w-6xl mx-auto">
+      <div class="card-glass p-5 sm:p-6 border border-gold-500/25">
+        <!-- Bound Cross-Mile Card / Tale Banner (revealed on ?card=WS1-..., ?card=IM..., #ws=WS1-..., or #tale=...) -->
+        <div
+          id="sonnet-crossmile-banner"
+          class="hidden mb-4 rounded-xl border border-amber-500/45 bg-linear-to-r from-amber-950/45 via-obsidian-950/85 to-emerald-950/40 p-3 sm:p-3.5"
+          aria-live="polite"
+        >
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div class="min-w-0 space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider rtl:tracking-normal px-2.5 py-0.5 rounded-full border border-amber-500/40 bg-amber-500/15 text-amber-300">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                  <span data-crossmile-banner-kicker>{t('home.spoken.bannerWs1Kicker')}</span>
+                </span>
+                <code
+                  data-crossmile-banner-summary
+                  data-proper-name
+                  lang="en"
+                  dir="ltr"
+                  class="text-[11px] font-mono px-2 py-0.5 rounded bg-obsidian-950/90 border border-gold-500/35 text-gold-300 break-all"
+                >WS1 · Meiji Survey Steam-Coupe · 1.00 mi · 3420 pts</code>
+              </div>
+              <p data-crossmile-banner-body class="text-xs text-obsidian-300 leading-relaxed">
+                {t('home.spoken.bannerBody')}
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <a
+                data-crossmile-link-story
+                href="/story"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gold-500 text-obsidian-950 hover:bg-gold-400 transition-colors"
+              >
+                <span data-crossmile-label>{t('home.spoken.linkStory')}</span>
+              </a>
+              <a
+                data-crossmile-link-waysong
+                href="https://waysong.inspiredmile.com/#ws=WS1-ARkgAGQNXAAwDCooHk5BOmQ4KEE"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-amber-500/50 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition-colors"
+              >
+                <span data-crossmile-label>{t('home.spoken.linkWaysong')}</span>
+              </a>
+              <a
+                data-crossmile-link-chessfighter
+                href="https://chessfighter.inspiredmile.com/#mode=story&chapter=7"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-emerald-500/50 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 transition-colors"
+              >
+                <span data-crossmile-label>{t('home.spoken.linkChessFighter')}</span>
+              </a>
+              <a
+                data-crossmile-link-ledger
+                href="https://inspiredmile.com/card#ws=WS1-ARkgAGQNXAAwDCooHk5BOmQ4KEE"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-gold-500/40 bg-obsidian-900/90 text-gold-300 hover:border-gold-400 transition-colors"
+              >
+                <span data-crossmile-label>{t('home.spoken.linkCardLedger')}</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
           <div class="min-w-0">
             <T k="home.spoken.eyebrow" as="p" class="text-xs font-mono text-gold-400 uppercase tracking-wider mb-1.5" />
             <T k="home.spoken.title" as="h2" id="spoken-sanctuary-title" class="text-2xl sm:text-3xl font-display font-bold text-obsidian-100" bClass="text-gradient" />
@@ -218,7 +276,7 @@ const houseCount = new Set(CARD_CATALOG.filter((c) => c.type === 'Character').ma
           </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-6">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-4">
           <label for="sonnet-spoken-wish" class="sr-only" data-i18n-html="home.spoken.wishPlaceholder">{t('home.spoken.wishPlaceholder')}</label>
           <input
             id="sonnet-spoken-wish"
@@ -247,7 +305,7 @@ const houseCount = new Set(CARD_CATALOG.filter((c) => c.type === 'Character').ma
           </a>
         </div>
 
-        <div class="grid sm:grid-cols-2 gap-3 mb-5">
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
           <div data-spoken-card class="rounded-xl border border-obsidian-700/70 bg-obsidian-950/75 p-4 flex flex-col justify-between gap-2.5 hover:border-gold-500/40 transition-colors min-w-0">
             <div class="flex items-center justify-between gap-2">
               <span data-spoken-badge class="text-[11px] font-mono px-2.5 py-0.5 rounded-full border border-gold-500/40 bg-gold-500/10 text-gold-300">2 · PAINTED</span>
@@ -317,6 +375,81 @@ const houseCount = new Set(CARD_CATALOG.filter((c) => c.type === 'Character').ma
               class="inline-flex items-center gap-1 text-xs font-semibold text-gold-400 hover:text-gold-300 transition-colors mt-1"
             >
               <span data-spoken-enter-label>{t('home.spoken.enterArena')}</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Cross-Mile Vinyl LP & 1001 Nights Chronicle Shelf -->
+        <div data-crossmile-row class="grid lg:grid-cols-3 gap-3 mb-4 pt-3.5 border-t border-obsidian-800/80">
+          <div
+            data-ws1-lp-card
+            class="rounded-xl border border-amber-500/35 bg-linear-to-br from-amber-950/30 via-obsidian-950/85 to-obsidian-950/90 p-3.5 flex flex-col justify-between gap-2 hover:border-amber-400/55 transition-colors min-w-0"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span data-ws1-lp-badge class="text-[11px] font-mono px-2.5 py-0.5 rounded-full border border-amber-500/45 bg-amber-500/15 text-amber-300">{t('home.spoken.lpBadge')}</span>
+              <span data-ws1-lp-spins dir="ltr" class="text-xs font-mono text-amber-300">💿 22</span>
+            </div>
+            <div class="min-w-0">
+              <h3 data-ws1-lp-title data-proper-name lang="en" dir="ltr" class="font-display text-sm font-semibold text-obsidian-100 truncate">WLP-01 · Meiji Survey Steam-Coupe</h3>
+              <p data-ws1-lp-meta data-proper-name lang="en" dir="ltr" class="text-xs font-mono text-obsidian-400 mt-1 line-clamp-2 break-words">WS1-ARkgAGQN… · "Summer Rain Over Brass Roadster — Side A" · 1.00 mi · 3420 pts</p>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-1">
+              <a
+                data-ws1-waysong-link
+                href="https://waysong.inspiredmile.com/#ws=WS1-ARkgAGQNXAAwDCooHk5BOmQ4KEE"
+                class="inline-flex items-center gap-1 text-xs font-semibold text-amber-300 hover:text-amber-200 transition-colors"
+              >
+                <span data-ws1-waysong-label>{t('home.spoken.spinWaysong')}</span>
+              </a>
+              <a
+                data-ws1-ledger-link
+                href="https://inspiredmile.com/card#ws=WS1-ARkgAGQNXAAwDCooHk5BOmQ4KEE"
+                class="inline-flex items-center gap-1 text-[11px] font-mono text-gold-400/90 hover:text-gold-300 transition-colors"
+              >
+                <span data-ws1-ledger-label>{t('home.spoken.linkCardLedger')}</span>
+              </a>
+            </div>
+          </div>
+
+          <div
+            data-chronicle-card="0"
+            class="rounded-xl border border-obsidian-700/75 bg-obsidian-950/80 p-3.5 flex flex-col justify-between gap-2 hover:border-gold-500/45 transition-colors min-w-0"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span data-chronicle-badge class="text-[11px] font-mono px-2.5 py-0.5 rounded-full border border-gold-500/35 bg-gold-500/10 text-gold-300 truncate">{t('home.spoken.chronicleSonnet')}</span>
+              <span data-chronicle-votes dir="ltr" class="text-xs font-mono text-emerald-400 shrink-0">▲ 18</span>
+            </div>
+            <div class="min-w-0">
+              <h3 data-chronicle-title data-proper-name lang="en" dir="ltr" class="font-display text-sm font-semibold text-obsidian-100 truncate">VRS-01 · Sonnet Man [lute]</h3>
+              <p data-chronicle-story data-proper-name lang="en" dir="ltr" class="text-xs text-obsidian-400 mt-1 line-clamp-2 break-words">Moonlight silvered the courtyard [lute] as rival bards traded couplets across the arch.</p>
+            </div>
+            <a
+              data-chronicle-link
+              href="/story#tale=lute"
+              class="inline-flex items-center gap-1 text-xs font-semibold text-gold-400 hover:text-gold-300 transition-colors mt-1"
+            >
+              <span data-chronicle-label>{t('home.spoken.weaveTale')}</span>
+            </a>
+          </div>
+
+          <div
+            data-chronicle-card="1"
+            class="rounded-xl border border-obsidian-700/75 bg-obsidian-950/80 p-3.5 flex flex-col justify-between gap-2 hover:border-emerald-500/45 transition-colors min-w-0"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span data-chronicle-badge class="text-[11px] font-mono px-2.5 py-0.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 text-emerald-300 truncate">{t('home.spoken.chronicleWaysong')}</span>
+              <span data-chronicle-votes dir="ltr" class="text-xs font-mono text-emerald-400 shrink-0">▲ 15</span>
+            </div>
+            <div class="min-w-0">
+              <h3 data-chronicle-title data-proper-name lang="en" dir="ltr" class="font-display text-sm font-semibold text-obsidian-100 truncate">VRS-02 · Waysong [omnibus]</h3>
+              <p data-chronicle-story data-proper-name lang="en" dir="ltr" class="text-xs text-obsidian-400 mt-1 line-clamp-2 break-words">Passengers peered through six brass windows as the green timber [omnibus] climbed into the mist.</p>
+            </div>
+            <a
+              data-chronicle-link
+              href="https://waysong.inspiredmile.com/#tale=omnibus&seed=778899"
+              class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition-colors mt-1"
+            >
+              <span data-chronicle-label>{t('home.spoken.weaveTale')}</span>
             </a>
           </div>
         </div>

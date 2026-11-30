@@ -108,6 +108,17 @@ const messages: Record<string, string> = {
   'story.iron.stanza.3.title': "جوقة \u2068Citadelle\u2069: الفصل الثالث — قنديل \u2068Manbo\u2069",
   'story.iron.stanza.4.title': "جوقة \u2068Citadelle\u2069: الفصل الرابع — عاصفة \u2068Ayibobo\u2069",
   'story.iron.stanza.5.title': "جوقة \u2068Citadelle\u2069: الفصل الخامس — تاج \u2068Anperè\u2069",
+  'story.crossmile.waysongCta': "احملها إلى \u2068Waysong\u2069",
+  'story.crossmile.ledgerCta': "سجل البطاقات",
+  'story.crossmile.cardWaysong': "تمت مزامنة أسطوانة الفينيل \u2068LP\u2069، وفُتح رنين أغنية الطريق:",
+  'story.road.kicker': "بوابة العودة — أسطوانة فينيل \u2068Waysong\u2069 المدموغة",
+  'story.road.badge': "رنين أغنية الطريق نشط (+1 رصيد نجمة شاعر متوّج)",
+  'story.road.title': "مؤرّخ \u2068Waysong\u2069 يشهد لأسطوانة أغنية الطريق الخاصة بك",
+  'story.road.desc': "عبرت أسطوانة الفينيل \u2068LP\u2069 الخاصة بك الميل من محطات بريد إيزو. كل مشهد تفتحه الآن يحمل رنين أغنية الطريق (+1 رصيد نجمة شاعر متوّج).",
+  'story.road.stat.transit': "المركبة",
+  'story.road.stat.miles': "الأميال",
+  'story.road.stat.score': "نقاط الطريق",
+  'story.road.stat.verses': "الأبيات",
 };
 
 export default messages;

@@ -47,6 +47,20 @@ const messages: Record<string, string> = {
   'home.spoken.agentSummary': 'اربط وكيل الذكاء الاصطناعي الخاص بك (0x28 تشكيل حي)',
   'home.spoken.copy': 'نسخ',
   'home.spoken.copied': 'تم النسخ',
+  'home.spoken.bannerWs1Kicker': 'أسطوانة فينيل Waysong مربوطة · رنين أغنية الطريق',
+  'home.spoken.bannerImKicker': 'البطاقة السيادية مربوطة · رنين الحديد',
+  'home.spoken.bannerTaleKicker': 'بيت حكايات ألف ليلة وليلة مربوط',
+  'home.spoken.bannerBody': 'جرى التحقق من أثرك العابر للأميال محليًا في متصفحك. احمله مباشرة إلى أي مسرح في Inspired Mile:',
+  'home.spoken.linkStory': 'وضع القصة ←',
+  'home.spoken.linkWaysong': 'أدِرها في Waysong ↖',
+  'home.spoken.linkChessFighter': 'احملها إلى Chess Fighter ↖',
+  'home.spoken.linkCardLedger': 'سجل البطاقات ↖',
+  'home.spoken.lpBadge': 'أسطوانة فينيل WS1',
+  'home.spoken.spinWaysong': 'أدِرها في Waysong ←',
+  'home.spoken.chronicleSonnet': 'ألف ليلة وليلة · SONNET MAN',
+  'home.spoken.chronicleWaysong': 'ألف ليلة وليلة · WAYSONG',
+  'home.spoken.chronicleChess': 'ألف ليلة وليلة · CHESS FIGHTER',
+  'home.spoken.weaveTale': 'انسج البيت ←',
 };
 
 export default messages;

@@ -47,6 +47,20 @@ const messages: Record<string, string> = {
   'home.spoken.agentSummary': 'Collega il tuo agente IA (0x28 Morf dal vivo)',
   'home.spoken.copy': 'Copia',
   'home.spoken.copied': 'Copiato',
+  'home.spoken.bannerWs1Kicker': 'Vinile LP Waysong collegato · Risonanza del cammino',
+  'home.spoken.bannerImKicker': 'Carta Sovrana collegata · Risonanza del ferro',
+  'home.spoken.bannerTaleKicker': 'Verso delle 1001 Notti collegato',
+  'home.spoken.bannerBody': 'La tua reliquia oltre il miglio è verificata localmente nel browser. Portala subito su qualsiasi palco di Inspired Mile:',
+  'home.spoken.linkStory': 'Modalità Storia →',
+  'home.spoken.linkWaysong': 'Ascolta su Waysong ↗',
+  'home.spoken.linkChessFighter': 'Porta in Chess Fighter ↗',
+  'home.spoken.linkCardLedger': 'Registro delle carte ↗',
+  'home.spoken.lpBadge': 'VINILE LP WS1',
+  'home.spoken.spinWaysong': 'Ascolta su Waysong →',
+  'home.spoken.chronicleSonnet': '1001 NOTTI · SONNET MAN',
+  'home.spoken.chronicleWaysong': '1001 NOTTI · WAYSONG',
+  'home.spoken.chronicleChess': '1001 NOTTI · CHESS FIGHTER',
+  'home.spoken.weaveTale': 'Intreccia verso →',
 };
 
 export default messages;

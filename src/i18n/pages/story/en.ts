@@ -30,10 +30,13 @@ const messages: Record<string, string> = {
   'story.crossmile.title': 'Sonnet Man × Chess Fighter — “Verse & Iron”',
   'story.crossmile.desc': "Step from Act I's Shakespearean stages into Act II's 3D tactical arena. Bring a Sovereign Card across the mile to awaken Verse Resonance (+⚡ Opening Super Meter).",
   'story.crossmile.cta': 'Enter Act II in Chess Fighter 3D',
+  'story.crossmile.waysongCta': 'Carry to Waysong',
+  'story.crossmile.ledgerCta': 'Card Ledger',
   'story.crossmile.worldtourCta': 'Explore World Tour Parlor & Arena',
   'story.crossmile.cardNone': 'Return portal ready — bring back a Sovereign Card from Chess Fighter to awaken Iron Resonance.',
   'story.crossmile.cardSynced': 'Sovereign Card synced — earn a win, capture, or promotion in Chess Fighter to awaken Iron Resonance:',
   'story.crossmile.cardResonant': 'Sovereign Card synced with martial feats — Iron Resonance unlocked:',
+  'story.crossmile.cardWaysong': 'Pressed Vinyl LP synced — Road-Song Resonance unlocked:',
   'story.iron.kicker': 'Return Portal — Citadelle Martial Iron',
   'story.iron.badge': 'Iron Resonance Active (+1 Bonus Laureate Star Credit & Citadelle Chorus Stanzas)',
   'story.iron.title': 'The Citadelle Chronicler Recognizes Your Martial Feats',
@@ -43,6 +46,14 @@ const messages: Record<string, string> = {
   'story.iron.stat.promotions': 'Promotions',
   'story.iron.stat.rarity': 'Rarity',
   'story.iron.chorusLabel': 'The Citadelle Chorus — Iron Resonance Couplet',
+  'story.road.kicker': 'Return Portal — Waysong Pressed Vinyl LP',
+  'story.road.badge': 'Road-Song Resonance Active (+1 Bonus Laureate Star Credit)',
+  'story.road.title': 'The Waysong Chronicler Recognizes Your Road-Song LP',
+  'story.road.desc': "Your Pressed Vinyl LP crossed the mile from Ezo's post-stations. Every opened scene now carries Road-Song Resonance (+1 Bonus Laureate Star Credit).",
+  'story.road.stat.transit': 'Transit',
+  'story.road.stat.miles': 'Miles',
+  'story.road.stat.score': 'Road Score',
+  'story.road.stat.verses': 'Verses',
 };
 
 for (const act of ACTS) {

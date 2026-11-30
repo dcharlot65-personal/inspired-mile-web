@@ -108,6 +108,17 @@ const messages: Record<string, string> = {
   'story.iron.stanza.3.title': "Hợp Xướng Citadelle — Hồi III: Ngọn Đèn Manbo",
   'story.iron.stanza.4.title': "Hợp Xướng Citadelle — Hồi IV: Ayibobo Giông Tố",
   'story.iron.stanza.5.title': "Hợp Xướng Citadelle — Hồi V: Vương Miện Anperè",
+  'story.crossmile.waysongCta': "Mang sang Waysong",
+  'story.crossmile.ledgerCta': "Sổ cái thẻ bài",
+  'story.crossmile.cardWaysong': "Đã đồng bộ đĩa than LP — Mở khoá Cộng hưởng Khúc Đường Xa:",
+  'story.road.kicker': "Cổng Trở Về — Đĩa than LP dập nổi từ Waysong",
+  'story.road.badge': "Cộng hưởng Khúc Đường Xa đang bật (+1 tín chỉ sao Thi hào thưởng)",
+  'story.road.title': "Sử gia Waysong ghi nhận đĩa LP Khúc Đường Xa của bạn",
+  'story.road.desc': "Đĩa than LP dập nổi của bạn đã vượt dặm từ các trạm dịch Ezo. Mỗi cảnh mở ra nay mang Cộng hưởng Khúc Đường Xa (+1 tín chỉ sao Thi hào thưởng).",
+  'story.road.stat.transit': "Phương tiện",
+  'story.road.stat.miles': "Dặm",
+  'story.road.stat.score': "Điểm hành trình",
+  'story.road.stat.verses': "Khổ thơ",
 };
 
 export default messages;

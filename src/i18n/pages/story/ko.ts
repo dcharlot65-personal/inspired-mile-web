@@ -108,6 +108,17 @@ const messages: Record<string, string> = {
   'story.iron.stanza.3.title': "Citadelle 합창단 — 제3막: Manbo의 등불",
   'story.iron.stanza.4.title': "Citadelle 합창단 — 제4막: 폭풍의 Ayibobo",
   'story.iron.stanza.5.title': "Citadelle 합창단 — 제5막: Anperè의 왕관",
+  'story.crossmile.waysongCta': "Waysong으로 가져가기",
+  'story.crossmile.ledgerCta': "카드 원장",
+  'story.crossmile.cardWaysong': "프레스 바이닐 LP 동기화 완료 — 길노래 공명이 열렸어요:",
+  'story.road.kicker': "귀환 포털 — Waysong 프레스 바이닐 LP",
+  'story.road.badge': "길노래 공명 활성화 (+1 보너스 계관 별 크레딧)",
+  'story.road.title': "Waysong 연대기 기록자가 당신의 길노래 LP를 알아봅니다",
+  'story.road.desc': "프레스 바이닐 LP가 에조의 역참에서 한 마일을 건너왔어요. 이제 여는 모든 장면에 길노래 공명(+1 보너스 계관 별 크레딧)이 깃들어요.",
+  'story.road.stat.transit': "탈것",
+  'story.road.stat.miles': "마일",
+  'story.road.stat.score': "여정 점수",
+  'story.road.stat.verses': "시구",
 };
 
 export default messages;

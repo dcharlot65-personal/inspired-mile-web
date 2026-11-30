@@ -1,17 +1,28 @@
 /**
- * Cross-Mile `CFW1` Spoken Sanctuary Portal for `sonnetman.inspiredmile.com` (`inspired-mile-web`).
+ * Cross-Mile `CFW1` Spoken Sanctuary, `WS1` Vinyl LP & *1001 Nights* Chronicle Portal
+ * for `sonnetman.inspiredmile.com` (`inspired-mile-web`).
  *
- * - Renders 4 curated `CFW1` community worlds immediately with zero network wait, then hydrates
- *   live community worlds from `https://chessfighter.inspiredmile.com/ws/worlds` once the
- *   visitor has passed the age check (`adult` or `teen-consented`).
- * - Surfaces the 30-Day Embedded Open-Model Smart List (`Tier-0 Rust 0ms`, `Inkling 2 Mini`,
- *   `Liquid AI LFM 3.5`, `Gemma 4 E2B Web`, `Qwen 3.6 WebLLM`, `Nemotron 3.5 ASR`, `Mistral Large 4`).
- * - Re-renders all localized interface badges (`1 · Simple` / `2 · Painted`, `"Enter Morphed Arena →"`,
- *   vault status, and localized upvote digits) whenever the visitor switches among the 16 languages.
+ * - Renders 4 curated `CFW1`/`CFDR1` worlds plus 1 CRC-8-verified `WS1` Waysong LP and
+ *   2 curated *1001 Nights* Cross-Mile Chronicle verses immediately with zero network wait,
+ *   then hydrates live items from `https://chessfighter.inspiredmile.com/ws/*` ONLY once
+ *   the visitor has passed the COPPA age check (`adult` or `teen-consented`).
+ * - Surfaces a Bound Cross-Mile Card / Tale Banner (`#sonnet-crossmile-banner`) when the
+ *   visitor arrives via `?card=WS1-...`, `?card=IM...`, `#ws=WS1-...`, or `#tale=<kw>&seed=<N>`.
+ * - Re-renders all localized interface badges and action links whenever the visitor switches
+ *   among the 16 supported languages.
  */
 
 import { t } from '../i18n';
 import { num } from '../i18n/pages/runtime';
+import {
+  type SovereignCardSummary,
+  decodeSovereignDigiCard,
+  extractDigiCardToken,
+  getActiveDigiCardToken,
+  getChessFighterStoryUrl,
+  getInspiredMileCardLedgerUrl,
+  getWaysongUrl,
+} from './story-mode';
 
 export interface SonnetCfw1World {
   world_id: string;
@@ -23,9 +34,47 @@ export interface SonnetCfw1World {
   upvotes: number;
 }
 
+export type ChronicleWorld = 'sonnetman' | 'waysong' | 'chessfighter';
+
+export interface SonnetWaysongLp {
+  record_id: string;
+  ws_code: string;
+  album_title: string;
+  handle: string;
+  transit_label: string;
+  miles: number;
+  score: number;
+  spins: number;
+}
+
+export interface SonnetChronicleVerse {
+  verse_id: string;
+  world: ChronicleWorld;
+  handle: string;
+  keyword: string;
+  story: string;
+  seed?: number;
+  upvotes: number;
+}
+
+export interface InboundCrossMileCarry {
+  kind: 'ws1' | 'im' | 'tale';
+  token?: string;
+  summary?: SovereignCardSummary | null;
+  keyword?: string;
+  seed?: number;
+  chipText: string;
+  storyHref: string;
+  waysongHref: string;
+  chessHref: string;
+  ledgerHref: string;
+}
+
 const CHESSFIGHTER_ORIGIN = 'https://chessfighter.inspiredmile.com';
 const WORLDS_ENDPOINT = `${CHESSFIGHTER_ORIGIN}/ws/worlds`;
 const REELS_ENDPOINT = `${CHESSFIGHTER_ORIGIN}/ws/reels`;
+const WAYSONG_RECORDS_ENDPOINT = `${CHESSFIGHTER_ORIGIN}/ws/waysong/records`;
+const CHRONICLER_ENDPOINT = `${CHESSFIGHTER_ORIGIN}/ws/chronicler`;
 const AGENT_MORF_ENDPOINT = `${CHESSFIGHTER_ORIGIN}/ws/agent/morf`;
 const DEFAULT_WISH = 'rainy night obsidian forge low gravity four towers painted';
 
@@ -68,6 +117,37 @@ export const CURATED_SONNET_WORLDS: ReadonlyArray<SonnetCfw1World> = [
   },
 ];
 
+export const CURATED_WAYSONG_LP: SonnetWaysongLp = {
+  record_id: 'WLP-01',
+  ws_code: 'WS1-ARkgAGQNXAAwDCooHk5BOmQ4KEE',
+  album_title: 'Summer Rain Over Brass Roadster — Side A',
+  handle: 'EZO_WAYFARER',
+  transit_label: 'Meiji Survey Steam-Coupe',
+  miles: 1,
+  score: 3420,
+  spins: 22,
+};
+
+export const CURATED_CHRONICLE_VERSES: ReadonlyArray<SonnetChronicleVerse> = [
+  {
+    verse_id: 'VRS-01',
+    world: 'sonnetman',
+    handle: 'GLOBE_LAUREATE',
+    keyword: 'lute',
+    story: 'Moonlight silvered the courtyard [lute] as rival bards traded couplets across the arch.',
+    upvotes: 18,
+  },
+  {
+    verse_id: 'VRS-02',
+    world: 'waysong',
+    handle: 'EZO_WAYFARER',
+    keyword: 'omnibus',
+    story: 'Passengers peered through six brass windows as the green timber [omnibus] climbed into the mist.',
+    seed: 778899,
+    upvotes: 15,
+  },
+];
+
 function ageCleared(): boolean {
   try {
     const v = localStorage.getItem('inspired-mile-age-verified');
@@ -99,6 +179,98 @@ export function buildAgentMorfCurl(wish: string, modelId: string): string {
   return `curl -X POST ${AGENT_MORF_ENDPOINT} -H "Content-Type: application/json" -d '{"room":"SANCTUM","model":"${agentModel}","wish":"${cleanWish}"}'`;
 }
 
+export function buildWaysongLpDeepLink(wsOrCardToken: string): string {
+  return getWaysongUrl(wsOrCardToken);
+}
+
+export function buildCardLedgerDeepLink(wsOrCardToken: string): string {
+  return getInspiredMileCardLedgerUrl(wsOrCardToken);
+}
+
+export function buildChronicleDeepLink(
+  world: ChronicleWorld,
+  keyword: string,
+  seed?: number | null,
+): string {
+  const cleanKeyword = (keyword.trim() || 'lute').slice(0, 48);
+  const hasSeed = typeof seed === 'number' && Number.isFinite(seed) && seed > 0;
+  const seedSuffix = hasSeed ? `&seed=${encodeURIComponent(String(Math.trunc(seed)))}` : '';
+  if (world === 'waysong') {
+    return `https://waysong.inspiredmile.com/#tale=${encodeURIComponent(cleanKeyword)}${seedSuffix}`;
+  }
+  if (world === 'chessfighter') {
+    return `${CHESSFIGHTER_ORIGIN}/#tale=${encodeURIComponent(cleanKeyword)}${seedSuffix}`;
+  }
+  return `/story#tale=${encodeURIComponent(cleanKeyword)}${seedSuffix}`;
+}
+
+export function parseInboundCrossMileCarry(
+  loc: { search?: string; hash?: string } | null | undefined,
+): InboundCrossMileCarry | null {
+  if (!loc) return null;
+  try {
+    const searchParams = new URLSearchParams(loc.search ?? '');
+    const hashParams = new URLSearchParams((loc.hash ?? '').replace(/^#/, ''));
+    const cardToken =
+      extractDigiCardToken(searchParams.get('card')) ??
+      extractDigiCardToken(searchParams.get('ws')) ??
+      extractDigiCardToken(hashParams.get('card')) ??
+      extractDigiCardToken(hashParams.get('ws'));
+
+    if (cardToken) {
+      const summary = decodeSovereignDigiCard(cardToken);
+      const isWs1 = summary?.format === 'WS1' || cardToken.startsWith('WS1-');
+      const chipText =
+        isWs1 && summary
+          ? `WS1 · ${summary.waysongTransit ?? 'Footpath'} · ${(summary.waysongMiles ?? 0).toFixed(2)} mi · ${summary.waysongScore ?? 0} pts · #${summary.uid}`
+          : summary
+            ? `${summary.format} · #${summary.uid} · ${summary.elo} ELO · ${summary.rarity}`
+            : cardToken.slice(0, 20);
+      return {
+        kind: isWs1 ? 'ws1' : 'im',
+        token: cardToken,
+        summary,
+        chipText,
+        storyHref: `/story?card=${encodeURIComponent(cardToken)}`,
+        waysongHref: getWaysongUrl(cardToken),
+        chessHref: getChessFighterStoryUrl(1, cardToken),
+        ledgerHref: getInspiredMileCardLedgerUrl(cardToken),
+      };
+    }
+
+    const rawTale = hashParams.get('tale') ?? searchParams.get('tale');
+    if (rawTale) {
+      const keyword = rawTale.trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+      if (keyword) {
+        const rawSeed = hashParams.get('seed') ?? searchParams.get('seed');
+        const seedNum = rawSeed && /^\d+$/.test(rawSeed.trim()) ? Number(rawSeed.trim()) : undefined;
+        const seedQuery = seedNum && seedNum > 0 ? `&seed=${encodeURIComponent(String(seedNum))}` : '';
+        return {
+          kind: 'tale',
+          keyword,
+          seed: seedNum,
+          chipText: seedNum ? `[${keyword}] · seed ${seedNum}` : `[${keyword}]`,
+          storyHref: buildChronicleDeepLink('sonnetman', keyword, seedNum),
+          waysongHref: buildChronicleDeepLink('waysong', keyword, seedNum),
+          chessHref: buildChronicleDeepLink('chessfighter', keyword, seedNum),
+          ledgerHref: `https://inspiredmile.com/card#tale=${encodeURIComponent(keyword)}${seedQuery}`,
+        };
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function normalizeChronicleWorld(raw: unknown): ChronicleWorld {
+  if (typeof raw !== 'string') return 'sonnetman';
+  const v = raw.trim().toLowerCase();
+  if (v === 'waysong') return 'waysong';
+  if (v === 'chessfighter') return 'chessfighter';
+  return 'sonnetman';
+}
+
 export interface SpokenPortalHandle {
   refreshLocale: () => void;
 }
@@ -117,7 +289,21 @@ export function initSonnetSpokenPortal(): SpokenPortalHandle {
   const curlEl = root.querySelector<HTMLElement>('[data-spoken-curl]');
   const copyBtn = root.querySelector<HTMLButtonElement>('[data-spoken-copy]');
 
+  const bannerEl = document.getElementById('sonnet-crossmile-banner');
+  const bannerKickerEl = bannerEl?.querySelector<HTMLElement>('[data-crossmile-banner-kicker]');
+  const bannerChipEl = bannerEl?.querySelector<HTMLElement>('[data-crossmile-banner-summary]');
+  const bannerBodyEl = bannerEl?.querySelector<HTMLElement>('[data-crossmile-banner-body]');
+  const bannerStoryLink = bannerEl?.querySelector<HTMLAnchorElement>('[data-crossmile-link-story]');
+  const bannerWaysongLink = bannerEl?.querySelector<HTMLAnchorElement>('[data-crossmile-link-waysong]');
+  const bannerChessLink = bannerEl?.querySelector<HTMLAnchorElement>('[data-crossmile-link-chessfighter]');
+  const bannerLedgerLink = bannerEl?.querySelector<HTMLAnchorElement>('[data-crossmile-link-ledger]');
+
+  const lpCard = root.querySelector<HTMLElement>('[data-ws1-lp-card]');
+  const chronicleCards = root.querySelectorAll<HTMLElement>('[data-chronicle-card]');
+
   let worlds: ReadonlyArray<SonnetCfw1World> = CURATED_SONNET_WORLDS;
+  let activeLp: SonnetWaysongLp = CURATED_WAYSONG_LP;
+  let chronicles: ReadonlyArray<SonnetChronicleVerse> = CURATED_CHRONICLE_VERSES;
   let isLive = false;
   let hydratedOnce = false;
 
@@ -137,6 +323,97 @@ export function initSonnetSpokenPortal(): SpokenPortalHandle {
       if (link) {
         link.href = buildArenaDeepLink(w.code, w.spoken_prompt, model);
       }
+    });
+  };
+
+  const renderCrossMileBannerAndShelf = () => {
+    // Persist any valid ?card= / #ws= URL token into localStorage so /story keeps it bound
+    getActiveDigiCardToken();
+    const inbound = parseInboundCrossMileCarry(window.location);
+
+    if (bannerEl) {
+      if (inbound) {
+        bannerEl.classList.remove('hidden');
+        if (bannerKickerEl) {
+          bannerKickerEl.textContent =
+            inbound.kind === 'ws1'
+              ? t('home.spoken.bannerWs1Kicker')
+              : inbound.kind === 'im'
+                ? t('home.spoken.bannerImKicker')
+                : t('home.spoken.bannerTaleKicker');
+        }
+        if (bannerChipEl) bannerChipEl.textContent = inbound.chipText;
+        if (bannerStoryLink) bannerStoryLink.href = inbound.storyHref;
+        if (bannerWaysongLink) bannerWaysongLink.href = inbound.waysongHref;
+        if (bannerChessLink) bannerChessLink.href = inbound.chessHref;
+        if (bannerLedgerLink) bannerLedgerLink.href = inbound.ledgerHref;
+      } else {
+        bannerEl.classList.add('hidden');
+        if (bannerKickerEl) bannerKickerEl.textContent = t('home.spoken.bannerWs1Kicker');
+      }
+      if (bannerBodyEl) bannerBodyEl.textContent = t('home.spoken.bannerBody');
+      const storyLabel = bannerStoryLink?.querySelector<HTMLElement>('[data-crossmile-label]');
+      if (storyLabel) storyLabel.textContent = t('home.spoken.linkStory');
+      const waysongLabel = bannerWaysongLink?.querySelector<HTMLElement>('[data-crossmile-label]');
+      if (waysongLabel) waysongLabel.textContent = t('home.spoken.linkWaysong');
+      const chessLabel = bannerChessLink?.querySelector<HTMLElement>('[data-crossmile-label]');
+      if (chessLabel) chessLabel.textContent = t('home.spoken.linkChessFighter');
+      const ledgerLabel = bannerLedgerLink?.querySelector<HTMLElement>('[data-crossmile-label]');
+      if (ledgerLabel) ledgerLabel.textContent = t('home.spoken.linkCardLedger');
+    }
+
+    if (lpCard) {
+      const badge = lpCard.querySelector<HTMLElement>('[data-ws1-lp-badge]');
+      if (badge) badge.textContent = t('home.spoken.lpBadge');
+      const spins = lpCard.querySelector<HTMLElement>('[data-ws1-lp-spins]');
+      if (spins) spins.textContent = `💿 ${num(activeLp.spins)}`;
+      const title = lpCard.querySelector<HTMLElement>('[data-ws1-lp-title]');
+      if (title) title.textContent = `${activeLp.record_id} · ${activeLp.transit_label}`;
+      const meta = lpCard.querySelector<HTMLElement>('[data-ws1-lp-meta]');
+      if (meta) {
+        meta.textContent = `${activeLp.ws_code.slice(0, 12)}… · "${activeLp.album_title}" · ${activeLp.miles.toFixed(2)} mi · ${activeLp.score} pts`;
+      }
+      const waysongLink = lpCard.querySelector<HTMLAnchorElement>('[data-ws1-waysong-link]');
+      if (waysongLink) waysongLink.href = buildWaysongLpDeepLink(activeLp.ws_code);
+      const waysongText = lpCard.querySelector<HTMLElement>('[data-ws1-waysong-label]');
+      if (waysongText) waysongText.textContent = t('home.spoken.spinWaysong');
+      const ledgerLink = lpCard.querySelector<HTMLAnchorElement>('[data-ws1-ledger-link]');
+      if (ledgerLink) ledgerLink.href = buildCardLedgerDeepLink(activeLp.ws_code);
+      const ledgerText = lpCard.querySelector<HTMLElement>('[data-ws1-ledger-label]');
+      if (ledgerText) ledgerText.textContent = t('home.spoken.linkCardLedger');
+    }
+
+    chronicleCards.forEach((card, idx) => {
+      const c = chronicles[idx];
+      if (!c) {
+        card.classList.add('hidden');
+        return;
+      }
+      card.classList.remove('hidden');
+
+      const badge = card.querySelector<HTMLElement>('[data-chronicle-badge]');
+      if (badge) {
+        badge.textContent =
+          c.world === 'waysong'
+            ? t('home.spoken.chronicleWaysong')
+            : c.world === 'chessfighter'
+              ? t('home.spoken.chronicleChess')
+              : t('home.spoken.chronicleSonnet');
+      }
+      const votes = card.querySelector<HTMLElement>('[data-chronicle-votes]');
+      if (votes) votes.textContent = `▲ ${num(c.upvotes)}`;
+      const title = card.querySelector<HTMLElement>('[data-chronicle-title]');
+      if (title) {
+        const worldName =
+          c.world === 'waysong' ? 'Waysong' : c.world === 'chessfighter' ? 'Chess Fighter' : 'Sonnet Man';
+        title.textContent = `${c.verse_id} · ${worldName} [${c.keyword}]`;
+      }
+      const storyEl = card.querySelector<HTMLElement>('[data-chronicle-story]');
+      if (storyEl) storyEl.textContent = c.story;
+      const link = card.querySelector<HTMLAnchorElement>('[data-chronicle-link]');
+      if (link) link.href = buildChronicleDeepLink(c.world, c.keyword, c.seed);
+      const linkLabel = card.querySelector<HTMLElement>('[data-chronicle-label]');
+      if (linkLabel) linkLabel.textContent = t('home.spoken.weaveTale');
     });
   };
 
@@ -199,6 +476,7 @@ export function initSonnetSpokenPortal(): SpokenPortalHandle {
     if (micBtn && micBtn.dataset.listening !== '1') {
       micBtn.textContent = t('home.spoken.speakBtn');
     }
+    renderCrossMileBannerAndShelf();
     syncUrls();
   };
 
@@ -215,8 +493,14 @@ export function initSonnetSpokenPortal(): SpokenPortalHandle {
       fetch(REELS_ENDPOINT, { signal: ctrl.signal, headers: { Accept: 'application/json' } })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null),
+      fetch(WAYSONG_RECORDS_ENDPOINT, { signal: ctrl.signal, headers: { Accept: 'application/json' } })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+      fetch(CHRONICLER_ENDPOINT, { signal: ctrl.signal, headers: { Accept: 'application/json' } })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
     ])
-      .then(([json, reelsJson]: [unknown, unknown]) => {
+      .then(([json, reelsJson, lpJson, chronJson]: [unknown, unknown, unknown, unknown]) => {
         const list = (json as { worlds?: unknown })?.worlds;
         const parsed: SonnetCfw1World[] = [];
         if (Array.isArray(list)) {
@@ -260,9 +544,74 @@ export function initSonnetSpokenPortal(): SpokenPortalHandle {
             break;
           }
         }
-        if (parsed.length > 0 || topReel) {
-          const baseThree = parsed.length > 0 ? parsed.slice(0, 3) : CURATED_SONNET_WORLDS.slice(0, 3);
-          worlds = [...baseThree, topReel ?? CURATED_SONNET_WORLDS[3]];
+
+        let liveLp: SonnetWaysongLp | null = null;
+        const rawRecords = (lpJson as { records?: unknown })?.records;
+        if (Array.isArray(rawRecords)) {
+          for (const item of rawRecords) {
+            if (!item || typeof item !== 'object') continue;
+            const rec = item as Record<string, unknown>;
+            const wsCode = typeof rec.ws_code === 'string' ? rec.ws_code.trim() : '';
+            const decoded = decodeSovereignDigiCard(wsCode);
+            if (!decoded || decoded.format !== 'WS1') continue;
+            liveLp = {
+              record_id: typeof rec.record_id === 'string' && rec.record_id.trim() ? rec.record_id.trim() : 'WLP-LIVE',
+              ws_code: wsCode,
+              album_title:
+                typeof rec.album_title === 'string' && rec.album_title.trim()
+                  ? rec.album_title.trim()
+                  : CURATED_WAYSONG_LP.album_title,
+              handle: typeof rec.handle === 'string' && rec.handle.trim() ? rec.handle.trim() : 'WAYFARER',
+              transit_label: decoded.waysongTransit ?? 'Footpath',
+              miles: decoded.waysongMiles ?? 1,
+              score: decoded.waysongScore ?? 0,
+              spins: typeof rec.spins === 'number' ? Math.max(0, Math.round(rec.spins)) : 1,
+            };
+            break;
+          }
+        }
+
+        const liveChronicles: SonnetChronicleVerse[] = [];
+        const rawVerses = (chronJson as { verses?: unknown })?.verses;
+        if (Array.isArray(rawVerses)) {
+          for (const item of rawVerses) {
+            if (!item || typeof item !== 'object') continue;
+            const rec = item as Record<string, unknown>;
+            const keyword = typeof rec.keyword === 'string' ? rec.keyword.trim() : '';
+            const storyText =
+              typeof rec.story === 'string' && rec.story.trim()
+                ? rec.story.trim()
+                : typeof rec.tale === 'string' && rec.tale.trim()
+                  ? rec.tale.trim()
+                  : '';
+            if (!keyword || !storyText) continue;
+            const rawSeed = rec.proposedSeed ?? rec.seed;
+            const seed = typeof rawSeed === 'number' && Number.isFinite(rawSeed) && rawSeed > 0 ? Math.trunc(rawSeed) : undefined;
+            liveChronicles.push({
+              verse_id: typeof rec.verse_id === 'string' && rec.verse_id.trim() ? rec.verse_id.trim() : `VRS-${liveChronicles.length + 1}`,
+              world: normalizeChronicleWorld(rec.world),
+              handle: typeof rec.handle === 'string' && rec.handle.trim() ? rec.handle.trim() : 'CHRONICLER',
+              keyword,
+              story: storyText,
+              seed,
+              upvotes: typeof rec.upvotes === 'number' ? Math.max(0, Math.round(rec.upvotes)) : 1,
+            });
+            if (liveChronicles.length >= 2) break;
+          }
+        }
+
+        if (parsed.length > 0 || topReel || liveLp || liveChronicles.length > 0) {
+          if (parsed.length > 0 || topReel) {
+            const baseThree = parsed.length > 0 ? parsed.slice(0, 3) : CURATED_SONNET_WORLDS.slice(0, 3);
+            worlds = [...baseThree, topReel ?? CURATED_SONNET_WORLDS[3]];
+          }
+          if (liveLp) activeLp = liveLp;
+          if (liveChronicles.length > 0) {
+            chronicles =
+              liveChronicles.length >= 2
+                ? liveChronicles.slice(0, 2)
+                : [liveChronicles[0], CURATED_CHRONICLE_VERSES[1]];
+          }
           isLive = true;
           renderCardsAndLocale();
         }
@@ -286,6 +635,7 @@ export function initSonnetSpokenPortal(): SpokenPortalHandle {
       launchLink.click();
     }
   });
+  window.addEventListener('hashchange', renderCrossMileBannerAndShelf);
 
   copyBtn?.addEventListener('click', () => {
     const text = curlEl?.textContent ?? '';

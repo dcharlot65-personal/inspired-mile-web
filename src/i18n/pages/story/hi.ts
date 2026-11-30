@@ -108,6 +108,17 @@ const messages: Record<string, string> = {
   'story.iron.stanza.3.title': "Citadelle कोरस — अंक III: Manbo का प्रदीप",
   'story.iron.stanza.4.title': "Citadelle कोरस — अंक IV: तूफ़ान का Ayibobo",
   'story.iron.stanza.5.title': "Citadelle कोरस — अंक V: Anperè का मुकुट",
+  'story.crossmile.waysongCta': "Waysong में ले जाएँ",
+  'story.crossmile.ledgerCta': "कार्ड बहीखाता",
+  'story.crossmile.cardWaysong': "प्रेस्ड विनाइल LP सिंक हुआ — पथ-गीत अनुनाद खुल गया:",
+  'story.road.kicker': "वापसी द्वार — Waysong प्रेस्ड विनाइल LP",
+  'story.road.badge': "पथ-गीत अनुनाद सक्रिय (+1 बोनस लॉरिएट तारा क्रेडिट)",
+  'story.road.title': "Waysong के इतिहासकार आपके पथ-गीत LP को मान्यता देते हैं",
+  'story.road.desc': "आपका प्रेस्ड विनाइल LP एज़ो की डाक-चौकियों से मील पार कर आया है। अब खुलने वाला हर दृश्य पथ-गीत अनुनाद (+1 बोनस लॉरिएट तारा क्रेडिट) से युक्त है।",
+  'story.road.stat.transit': "वाहन",
+  'story.road.stat.miles': "मील",
+  'story.road.stat.score': "पथ अंक",
+  'story.road.stat.verses': "पद्य",
 };
 
 export default messages;

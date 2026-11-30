@@ -54,20 +54,113 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3">
             <span class="block text-[11px] text-obsidian-400" data-i18n="story.iron.stat.elo">ELO Rating</span>
-            <span id="iron-stat-elo" lang="en" dir="ltr" class="text-base sm:text-lg font-display font-bold text-emerald-300">1200</span>
+            <span id="iron-stat-elo" lang="en" dir="ltr" data-proper-name class="text-base sm:text-lg font-display font-bold text-emerald-300">1200</span>
           </div>
           <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3">
             <span class="block text-[11px] text-obsidian-400" data-i18n="story.iron.stat.captures">Captures</span>
-            <span id="iron-stat-captures" lang="en" dir="ltr" class="text-base sm:text-lg font-display font-bold text-gold-300">0</span>
+            <span id="iron-stat-captures" lang="en" dir="ltr" data-proper-name class="text-base sm:text-lg font-display font-bold text-gold-300">0</span>
           </div>
           <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3">
             <span class="block text-[11px] text-obsidian-400" data-i18n="story.iron.stat.promotions">Promotions</span>
-            <span id="iron-stat-promotions" lang="en" dir="ltr" class="text-base sm:text-lg font-display font-bold text-amber-300">0</span>
+            <span id="iron-stat-promotions" lang="en" dir="ltr" data-proper-name class="text-base sm:text-lg font-display font-bold text-amber-300">0</span>
           </div>
           <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3">
             <span class="block text-[11px] text-obsidian-400" data-i18n="story.iron.stat.rarity">Rarity</span>
-            <span id="iron-stat-rarity" lang="en" dir="ltr" class="text-base sm:text-lg font-display font-bold text-cyan-300">Tempered</span>
+            <span id="iron-stat-rarity" lang="en" dir="ltr" data-proper-name class="text-base sm:text-lg font-display font-bold text-cyan-300">Tempered</span>
           </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-obsidian-700/50 flex flex-wrap items-center gap-2.5">
+          <a
+            id="iron-waysong-link"
+            href="https://waysong.inspiredmile.com/"
+            target="_blank"
+            rel="noopener"
+            class="btn-secondary text-xs px-3.5 py-2 gap-1.5 border-amber-500/45 text-amber-300 hover:bg-amber-500/10"
+          >
+            <span aria-hidden="true">&#x1F4BF;</span>
+            <span data-i18n="story.crossmile.waysongCta">Carry to Waysong</span>
+            <span aria-hidden="true">&#x2197;</span>
+          </a>
+          <a
+            id="iron-ledger-link"
+            href="https://inspiredmile.com/card"
+            target="_blank"
+            rel="noopener"
+            class="btn-secondary text-xs px-3.5 py-2 gap-1.5 border-gold-500/40 text-gold-300 hover:bg-gold-500/10"
+          >
+            <span aria-hidden="true">&#x1F0CF;</span>
+            <span data-i18n="story.crossmile.ledgerCta">Card Ledger</span>
+            <span aria-hidden="true">&#x2197;</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Bi-Directional Return Portal: WS1 Road-Song Resonance (revealed when Pressed Vinyl LP carries Waysong feats) -->
+      <div
+        id="road-resonance-card"
+        class="card-glass p-5 sm:p-6 rounded-2xl mb-6 border border-amber-500/40 bg-linear-to-r from-amber-950/45 via-obsidian-900/85 to-emerald-950/35 hidden"
+        aria-live="polite"
+      >
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
+          <div class="space-y-1.5 min-w-0">
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35">
+              <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              <span class="text-[11px] font-mono rtl:font-sans uppercase tracking-wider rtl:tracking-normal text-amber-300" data-i18n="story.road.kicker">Return Portal — Waysong Pressed Vinyl LP</span>
+            </div>
+            <h2 class="text-base sm:text-lg font-display font-bold text-obsidian-100" data-i18n="story.road.title">The Waysong Chronicler Recognizes Your Road-Song LP</h2>
+            <p class="text-xs sm:text-sm text-obsidian-300 leading-relaxed" data-i18n="story.road.desc">Your Pressed Vinyl LP crossed the mile from Ezo's post-stations. Every opened scene now carries Road-Song Resonance (+1 Bonus Laureate Star Credit).</p>
+          </div>
+          <code id="road-card-uid" lang="en" dir="ltr" data-proper-name class="self-start shrink-0 px-2.5 py-1 rounded-lg bg-obsidian-950/80 border border-amber-500/35 text-[11px] font-mono text-amber-300">WS1</code>
+        </div>
+
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/35 mb-4">
+          <span aria-hidden="true" class="text-amber-300">&#x1F4BF;</span>
+          <span class="text-xs font-semibold text-amber-200" data-i18n="story.road.badge">Road-Song Resonance Active (+1 Bonus Laureate Star Credit)</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3 min-w-0">
+            <span class="block text-[11px] text-obsidian-400" data-i18n="story.road.stat.transit">Transit</span>
+            <span id="road-stat-transit" lang="en" dir="ltr" data-proper-name class="block text-sm sm:text-base font-display font-bold text-amber-300 truncate">Meiji Survey Steam-Coupe</span>
+          </div>
+          <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3">
+            <span class="block text-[11px] text-obsidian-400" data-i18n="story.road.stat.miles">Miles</span>
+            <span id="road-stat-miles" lang="en" dir="ltr" data-proper-name class="text-base sm:text-lg font-display font-bold text-emerald-300">1.00 mi</span>
+          </div>
+          <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3">
+            <span class="block text-[11px] text-obsidian-400" data-i18n="story.road.stat.score">Road Score</span>
+            <span id="road-stat-score" lang="en" dir="ltr" data-proper-name class="text-base sm:text-lg font-display font-bold text-gold-300">3420</span>
+          </div>
+          <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3">
+            <span class="block text-[11px] text-obsidian-400" data-i18n="story.road.stat.verses">Verses</span>
+            <span id="road-stat-verses" lang="en" dir="ltr" data-proper-name class="text-base sm:text-lg font-display font-bold text-cyan-300">4</span>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-obsidian-700/50 flex flex-wrap items-center gap-2.5">
+          <a
+            id="road-waysong-link"
+            href="https://waysong.inspiredmile.com/"
+            target="_blank"
+            rel="noopener"
+            class="btn-secondary text-xs px-3.5 py-2 gap-1.5 border-amber-500/55 text-amber-300 hover:bg-amber-500/10"
+          >
+            <span aria-hidden="true">&#x1F4BF;</span>
+            <span data-i18n="story.crossmile.waysongCta">Carry to Waysong</span>
+            <span aria-hidden="true">&#x2197;</span>
+          </a>
+          <a
+            id="road-ledger-link"
+            href="https://inspiredmile.com/card"
+            target="_blank"
+            rel="noopener"
+            class="btn-secondary text-xs px-3.5 py-2 gap-1.5 border-gold-500/40 text-gold-300 hover:bg-gold-500/10"
+          >
+            <span aria-hidden="true">&#x1F0CF;</span>
+            <span data-i18n="story.crossmile.ledgerCta">Card Ledger</span>
+            <span aria-hidden="true">&#x2197;</span>
+          </a>
         </div>
       </div>
 
@@ -162,7 +255,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
             <h2 class="text-base sm:text-lg font-display font-bold text-obsidian-100" data-i18n="story.crossmile.title">Sonnet Man × Chess Fighter — “Verse &amp; Iron”</h2>
             <p class="text-xs sm:text-sm text-obsidian-400 leading-relaxed" data-i18n="story.crossmile.desc">Step from Act I's Shakespearean stages into Act II's 3D tactical arena. Bring a Sovereign Card across the mile to awaken Verse Resonance (+&#x26A1; Opening Super Meter).</p>
           </div>
-          <div class="flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-2.5 shrink-0">
+          <div class="flex flex-wrap gap-2.5 shrink-0">
             <a
               id="crossmile-chessfighter-link"
               href="https://chessfighter.inspiredmile.com/#mode=story&chapter=7"
@@ -172,6 +265,28 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
             >
               <span aria-hidden="true">&#x2694;</span>
               <span data-i18n="story.crossmile.cta">Enter Act II in Chess Fighter 3D</span>
+              <span aria-hidden="true">&#x2197;</span>
+            </a>
+            <a
+              id="crossmile-waysong-link"
+              href="https://waysong.inspiredmile.com/"
+              target="_blank"
+              rel="noopener"
+              class="btn-secondary text-xs sm:text-sm px-4 py-2.5 shrink-0 gap-2 border-amber-500/50 text-amber-300 hover:bg-amber-500/10"
+            >
+              <span aria-hidden="true">&#x1F4BF;</span>
+              <span data-i18n="story.crossmile.waysongCta">Carry to Waysong</span>
+              <span aria-hidden="true">&#x2197;</span>
+            </a>
+            <a
+              id="crossmile-ledger-link"
+              href="https://inspiredmile.com/card"
+              target="_blank"
+              rel="noopener"
+              class="btn-secondary text-xs sm:text-sm px-4 py-2.5 shrink-0 gap-2 border-gold-500/40 text-gold-300 hover:bg-gold-500/10"
+            >
+              <span aria-hidden="true">&#x1F0CF;</span>
+              <span data-i18n="story.crossmile.ledgerCta">Card Ledger</span>
               <span aria-hidden="true">&#x2197;</span>
             </a>
             <a
@@ -190,7 +305,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
         <div id="crossmile-card-status" class="mt-4 pt-3 border-t border-obsidian-700/50 flex flex-wrap items-center gap-2 text-xs text-obsidian-400">
           <span id="crossmile-card-dot" class="w-2 h-2 rounded-full bg-obsidian-500 shrink-0"></span>
           <span id="crossmile-card-status-label" data-i18n="story.crossmile.cardNone">Return portal ready — bring back a Sovereign Card from Chess Fighter to awaken Iron Resonance.</span>
-          <code id="crossmile-card-chip" lang="en" dir="ltr" class="hidden px-2 py-0.5 rounded bg-obsidian-950/80 border border-emerald-500/30 text-[11px] font-mono text-emerald-300"></code>
+          <code id="crossmile-card-chip" lang="en" dir="ltr" data-proper-name class="hidden px-2 py-0.5 rounded bg-obsidian-950/80 border border-emerald-500/30 text-[11px] font-mono text-emerald-300"></code>
         </div>
       </div>
 
@@ -204,8 +319,10 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
       getActiveDigiCardToken,
       getChessFighterStoryUrl,
       getChessFighterWorldTourUrl,
+      getInspiredMileCardLedgerUrl,
       getStoryProgress,
       getTotalEncounters,
+      getWaysongUrl,
       isEncounterUnlocked,
     } from '../lib/story-mode';
     import { applyTranslations, initI18n, loadArea, locale, onLocaleChange, t } from '../i18n';
@@ -220,12 +337,24 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
     const sceneLink = document.getElementById('scene-chessfighter-link') as HTMLAnchorElement | null;
     const bannerLink = document.getElementById('crossmile-chessfighter-link') as HTMLAnchorElement | null;
     const worldTourLink = document.getElementById('crossmile-worldtour-link') as HTMLAnchorElement | null;
+    const crossmileWaysongLink = document.getElementById('crossmile-waysong-link') as HTMLAnchorElement | null;
+    const crossmileLedgerLink = document.getElementById('crossmile-ledger-link') as HTMLAnchorElement | null;
+    const ironWaysongLink = document.getElementById('iron-waysong-link') as HTMLAnchorElement | null;
+    const ironLedgerLink = document.getElementById('iron-ledger-link') as HTMLAnchorElement | null;
+    const roadWaysongLink = document.getElementById('road-waysong-link') as HTMLAnchorElement | null;
+    const roadLedgerLink = document.getElementById('road-ledger-link') as HTMLAnchorElement | null;
     const ironCardBanner = document.getElementById('iron-resonance-card');
     const ironUid = document.getElementById('iron-card-uid');
     const ironStatElo = document.getElementById('iron-stat-elo');
     const ironStatCaptures = document.getElementById('iron-stat-captures');
     const ironStatPromotions = document.getElementById('iron-stat-promotions');
     const ironStatRarity = document.getElementById('iron-stat-rarity');
+    const roadCardBanner = document.getElementById('road-resonance-card');
+    const roadUid = document.getElementById('road-card-uid');
+    const roadStatTransit = document.getElementById('road-stat-transit');
+    const roadStatMiles = document.getElementById('road-stat-miles');
+    const roadStatScore = document.getElementById('road-stat-score');
+    const roadStatVerses = document.getElementById('road-stat-verses');
     const sceneIronStanza = document.getElementById('scene-iron-stanza');
     const sceneIronTitle = document.getElementById('scene-iron-title');
     const sceneIronCouplet = document.getElementById('scene-iron-couplet');
@@ -240,12 +369,24 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
       const activeToken = getActiveDigiCardToken();
       const summary = decodeDigiCardSummary(activeToken);
       const hasIron = Boolean(summary?.hasChessFeats);
+      const hasWaysong = Boolean(summary?.hasWaysongFeats);
+
+      const waysongHref = getWaysongUrl(activeToken);
+      const ledgerHref = getInspiredMileCardLedgerUrl(activeToken);
 
       if (bannerLink) bannerLink.href = getChessFighterStoryUrl(1, activeToken);
       if (sceneLink) sceneLink.href = getChessFighterStoryUrl(openEncounter ?? 1, activeToken);
       if (worldTourLink) worldTourLink.href = getChessFighterWorldTourUrl(activeToken);
+      for (const a of [crossmileWaysongLink, ironWaysongLink, roadWaysongLink]) {
+        if (a) a.href = waysongHref;
+      }
+      for (const a of [crossmileLedgerLink, ironLedgerLink, roadLedgerLink]) {
+        if (a) a.href = ledgerHref;
+      }
 
-      if (totalStars) totalStars.textContent = String(progress.totalStars + (hasIron ? 1 : 0));
+      if (totalStars) {
+        totalStars.textContent = String(progress.totalStars + (hasIron ? 1 : 0) + (hasWaysong ? 1 : 0));
+      }
 
       if (hasIron && summary) {
         ironCardBanner?.classList.remove('hidden');
@@ -258,8 +399,25 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
         ironCardBanner?.classList.add('hidden');
       }
 
+      if (hasWaysong && summary) {
+        roadCardBanner?.classList.remove('hidden');
+        if (roadUid) roadUid.textContent = `${summary.format} · #${summary.uid}`;
+        if (roadStatTransit) roadStatTransit.textContent = summary.waysongTransit ?? 'Footpath';
+        if (roadStatMiles) roadStatMiles.textContent = `${(summary.waysongMiles ?? 0).toFixed(2)} mi`;
+        if (roadStatScore) roadStatScore.textContent = String(summary.waysongScore ?? 0);
+        if (roadStatVerses) roadStatVerses.textContent = String(summary.verses);
+      } else {
+        roadCardBanner?.classList.add('hidden');
+      }
+
       if (cardDot && cardStatusLabel && cardChip) {
-        if (summary && hasIron) {
+        if (summary && hasWaysong) {
+          cardDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
+          cardStatusLabel.setAttribute('data-i18n', 'story.crossmile.cardWaysong');
+          cardStatusLabel.textContent = t('story.crossmile.cardWaysong');
+          cardChip.textContent = `${summary.format} · ${summary.waysongTransit} · ${(summary.waysongMiles ?? 0).toFixed(2)} mi`;
+          cardChip.classList.remove('hidden');
+        } else if (summary && hasIron) {
           cardDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0';
           cardStatusLabel.setAttribute('data-i18n', 'story.crossmile.cardResonant');
           cardStatusLabel.textContent = t('story.crossmile.cardResonant');
@@ -293,13 +451,22 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
       }
     }
 
+    // If arriving via 1001 Nights Chronicle #tale=<keyword>, open Mercutio's poetic duel scene automatically
+    try {
+      const hashTale = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('tale');
+      if (hashTale) {
+        openEncounter = '1-3';
+        scene.classList.remove('hidden');
+      }
+    } catch {
+      /* ignore hash parse errors */
+    }
+
     refreshCrossMileState();
-    sceneLink?.addEventListener('pointerenter', refreshCrossMileState);
-    sceneLink?.addEventListener('focus', refreshCrossMileState);
-    bannerLink?.addEventListener('pointerenter', refreshCrossMileState);
-    bannerLink?.addEventListener('focus', refreshCrossMileState);
-    worldTourLink?.addEventListener('pointerenter', refreshCrossMileState);
-    worldTourLink?.addEventListener('focus', refreshCrossMileState);
+    for (const a of [sceneLink, bannerLink, worldTourLink, crossmileWaysongLink, crossmileLedgerLink, ironWaysongLink, ironLedgerLink, roadWaysongLink, roadLedgerLink]) {
+      a?.addEventListener('pointerenter', refreshCrossMileState);
+      a?.addEventListener('focus', refreshCrossMileState);
+    }
 
     /** What is written with t(): drawn once the language is known, and again when it changes. */
     function draw() {

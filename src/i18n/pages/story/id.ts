@@ -108,6 +108,17 @@ const messages: Record<string, string> = {
   'story.iron.stanza.3.title': "Paduan Suara Citadelle — Babak III: Lentera Manbo",
   'story.iron.stanza.4.title': "Paduan Suara Citadelle — Babak IV: Ayibobo Badai",
   'story.iron.stanza.5.title': "Paduan Suara Citadelle — Babak V: Mahkota Anperè",
+  'story.crossmile.waysongCta': "Bawa ke Waysong",
+  'story.crossmile.ledgerCta': "Buku Besar Kartu",
+  'story.crossmile.cardWaysong': "Piringan Hitam LP tersinkron — Resonansi Lagu Jalan terbuka:",
+  'story.road.kicker': "Portal Kembali — Piringan Hitam LP Waysong",
+  'story.road.badge': "Resonansi Lagu Jalan Aktif (+1 Bonus Kredit Bintang Laureate)",
+  'story.road.title': "Pencatat Sejarah Waysong Mengakui LP Lagu Jalanmu",
+  'story.road.desc': "Piringan Hitam LP milikmu menyeberangi mil dari pos-pos Ezo. Setiap adegan yang dibuka kini membawa Resonansi Lagu Jalan (+1 Bonus Kredit Bintang Laureate).",
+  'story.road.stat.transit': "Kendaraan",
+  'story.road.stat.miles': "Mil",
+  'story.road.stat.score': "Skor Jalan",
+  'story.road.stat.verses': "Bait",
 };
 
 export default messages;

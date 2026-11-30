@@ -108,6 +108,17 @@ const messages: Record<string, string> = {
   'story.iron.stanza.3.title': "Citadelle 合唱团——第三幕：Manbo 明灯",
   'story.iron.stanza.4.title': "Citadelle 合唱团——第四幕：暴风 Ayibobo",
   'story.iron.stanza.5.title': "Citadelle 合唱团——第五幕：Anperè 之冠",
+  'story.crossmile.waysongCta': "携往Waysong",
+  'story.crossmile.ledgerCta': "卡牌账本",
+  'story.crossmile.cardWaysong': "压制黑胶LP已同步——旅歌共鸣已解锁：",
+  'story.road.kicker': "归途传送门——Waysong压制黑胶LP",
+  'story.road.badge': "旅歌共鸣已激活（+1额外桂冠星积分）",
+  'story.road.title': "Waysong编年史官认可你的旅歌黑胶LP",
+  'story.road.desc': "你的压制黑胶LP自虾夷驿站跨越英里而来。如今打开的每一幕都将承载旅歌共鸣（+1额外桂冠星积分）。",
+  'story.road.stat.transit': "载具",
+  'story.road.stat.miles': "英里",
+  'story.road.stat.score': "旅途得分",
+  'story.road.stat.verses': "诗节",
 };
 
 export default messages;

@@ -47,6 +47,20 @@ const messages: Record<string, string> = {
   'home.spoken.agentSummary': '내 AI 에이전트 연결하기 (0x28 실시간 조형)',
   'home.spoken.copy': '복사',
   'home.spoken.copied': '복사됨',
+  'home.spoken.bannerWs1Kicker': 'Waysong 바이닐 LP 연동 · 길노래 공명',
+  'home.spoken.bannerImKicker': '소버린 카드 연동 · 강철 공명',
+  'home.spoken.bannerTaleKicker': '천일야화 연대기 시구 연동',
+  'home.spoken.bannerBody': '크로스마일 유물이 브라우저에서 바로 검증되었어요. 원하는 Inspired Mile 무대로 곧장 이어가세요:',
+  'home.spoken.linkStory': '스토리 모드 →',
+  'home.spoken.linkWaysong': 'Waysong에서 재생 ↗',
+  'home.spoken.linkChessFighter': 'Chess Fighter로 가져가기 ↗',
+  'home.spoken.linkCardLedger': '카드 원장 ↗',
+  'home.spoken.lpBadge': 'WS1 바이닐 LP',
+  'home.spoken.spinWaysong': 'Waysong에서 재생 →',
+  'home.spoken.chronicleSonnet': '천일야화 · SONNET MAN',
+  'home.spoken.chronicleWaysong': '천일야화 · WAYSONG',
+  'home.spoken.chronicleChess': '천일야화 · CHESS FIGHTER',
+  'home.spoken.weaveTale': '시구 엮기 →',
 };
 
 export default messages;

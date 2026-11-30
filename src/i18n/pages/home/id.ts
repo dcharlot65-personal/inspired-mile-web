@@ -47,6 +47,20 @@ const messages: Record<string, string> = {
   'home.spoken.agentSummary': 'Hubungkan Agen AI Anda (0x28 Morf Langsung)',
   'home.spoken.copy': 'Salin',
   'home.spoken.copied': 'Tersalin',
+  'home.spoken.bannerWs1Kicker': 'Piringan Hitam Waysong Terikat · Resonansi Lagu Jalan',
+  'home.spoken.bannerImKicker': 'Kartu Berdaulat Terikat · Resonansi Besi',
+  'home.spoken.bannerTaleKicker': 'Bait Kronik 1001 Malam Terikat',
+  'home.spoken.bannerBody': 'Relik lintas mil milikmu telah diverifikasi secara lokal di perambanmu. Bawa langsung ke panggung Inspired Mile mana pun:',
+  'home.spoken.linkStory': 'Mode Cerita →',
+  'home.spoken.linkWaysong': 'Putar di Waysong ↗',
+  'home.spoken.linkChessFighter': 'Bawa ke Chess Fighter ↗',
+  'home.spoken.linkCardLedger': 'Buku Besar Kartu ↗',
+  'home.spoken.lpBadge': 'PIRINGAN HITAM WS1',
+  'home.spoken.spinWaysong': 'Putar di Waysong →',
+  'home.spoken.chronicleSonnet': '1001 MALAM · SONNET MAN',
+  'home.spoken.chronicleWaysong': '1001 MALAM · WAYSONG',
+  'home.spoken.chronicleChess': '1001 MALAM · CHESS FIGHTER',
+  'home.spoken.weaveTale': 'Tenun Bait →',
 };
 
 export default messages;

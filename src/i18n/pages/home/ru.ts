@@ -47,6 +47,20 @@ const messages: Record<string, string> = {
   'home.spoken.agentSummary': 'Подключить своего ИИ-агента (0x28 живой Morf)',
   'home.spoken.copy': 'Копировать',
   'home.spoken.copied': 'Скопировано',
+  'home.spoken.bannerWs1Kicker': 'Винил LP Waysong привязан · Резонанс путевой песни',
+  'home.spoken.bannerImKicker': 'Суверенная карта привязана · Железный резонанс',
+  'home.spoken.bannerTaleKicker': 'Строфа летописи «1001 ночи» привязана',
+  'home.spoken.bannerBody': 'Межмильная реликвия проверена локально в браузере. Перенести её на любую сцену Inspired Mile:',
+  'home.spoken.linkStory': 'Режим истории →',
+  'home.spoken.linkWaysong': 'Поставить в Waysong ↗',
+  'home.spoken.linkChessFighter': 'Перенести в Chess Fighter ↗',
+  'home.spoken.linkCardLedger': 'Реестр карт ↗',
+  'home.spoken.lpBadge': 'ВИНИЛ LP WS1',
+  'home.spoken.spinWaysong': 'Поставить в Waysong →',
+  'home.spoken.chronicleSonnet': '1001 НОЧЬ · SONNET MAN',
+  'home.spoken.chronicleWaysong': '1001 НОЧЬ · WAYSONG',
+  'home.spoken.chronicleChess': '1001 НОЧЬ · CHESS FIGHTER',
+  'home.spoken.weaveTale': 'Вплести строфу →',
 };
 
 export default messages;

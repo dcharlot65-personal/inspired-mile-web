@@ -47,6 +47,20 @@ const messages: Record<string, string> = {
   'home.spoken.agentSummary': 'Kết nối tác tử AI của bạn (0x28 biến hoá trực tiếp)',
   'home.spoken.copy': 'Sao chép',
   'home.spoken.copied': 'Đã chép',
+  'home.spoken.bannerWs1Kicker': 'Đã gắn đĩa than Waysong · Cộng hưởng Khúc Đường Xa',
+  'home.spoken.bannerImKicker': 'Đã gắn Thẻ Chủ Quyền · Cộng hưởng Thép',
+  'home.spoken.bannerTaleKicker': 'Đã gắn khổ thơ Nghìn Lẻ Một Đêm',
+  'home.spoken.bannerBody': 'Bảo vật xuyên dặm của bạn đã được xác thực ngay trong trình duyệt. Mang thẳng tới bất kỳ sân khấu Inspired Mile nào:',
+  'home.spoken.linkStory': 'Chế độ Cốt truyện →',
+  'home.spoken.linkWaysong': 'Quay đĩa trên Waysong ↗',
+  'home.spoken.linkChessFighter': 'Mang sang Chess Fighter ↗',
+  'home.spoken.linkCardLedger': 'Sổ cái thẻ bài ↗',
+  'home.spoken.lpBadge': 'ĐĨA THAN WS1',
+  'home.spoken.spinWaysong': 'Quay đĩa trên Waysong →',
+  'home.spoken.chronicleSonnet': '1001 ĐÊM · SONNET MAN',
+  'home.spoken.chronicleWaysong': '1001 ĐÊM · WAYSONG',
+  'home.spoken.chronicleChess': '1001 ĐÊM · CHESS FIGHTER',
+  'home.spoken.weaveTale': 'Dệt khổ thơ →',
 };
 
 export default messages;

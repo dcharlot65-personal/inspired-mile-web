@@ -47,6 +47,20 @@ const messages: Record<string, string> = {
   'home.spoken.agentSummary': 'अपना एआई एजेंट जोड़ें (0x28 सजीव मॉर्फ़)',
   'home.spoken.copy': 'प्रतिलिपि',
   'home.spoken.copied': 'प्रतिलिपि बनी',
+  'home.spoken.bannerWs1Kicker': 'Waysong विनाइल एलपी संबद्ध · पथ-गीत अनुनाद',
+  'home.spoken.bannerImKicker': 'Sovereign Card संबद्ध · लौह अनुनाद',
+  'home.spoken.bannerTaleKicker': '1001 रातों का गाथा पद्य संबद्ध',
+  'home.spoken.bannerBody': 'आपकी क्रॉस-माइल धरोहर आपके ब्राउज़र में स्थानीय रूप से सत्यापित है। इसे सीधे Inspired Mile के किसी भी मंच पर ले जाएँ:',
+  'home.spoken.linkStory': 'कथा मोड →',
+  'home.spoken.linkWaysong': 'Waysong में घुमाएँ ↗',
+  'home.spoken.linkChessFighter': 'Chess Fighter में ले जाएँ ↗',
+  'home.spoken.linkCardLedger': 'कार्ड बहीखाता ↗',
+  'home.spoken.lpBadge': 'WS1 विनाइल एलपी',
+  'home.spoken.spinWaysong': 'Waysong में घुमाएँ →',
+  'home.spoken.chronicleSonnet': '1001 रातें · SONNET MAN',
+  'home.spoken.chronicleWaysong': '1001 रातें · WAYSONG',
+  'home.spoken.chronicleChess': '1001 रातें · CHESS FIGHTER',
+  'home.spoken.weaveTale': 'पद्य बुनें →',
 };
 
 export default messages;

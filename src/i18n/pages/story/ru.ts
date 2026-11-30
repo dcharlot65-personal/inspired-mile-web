@@ -108,6 +108,17 @@ const messages: Record<string, string> = {
   'story.iron.stanza.3.title': "Хор Citadelle — Акт III: Фонарь Manbo",
   'story.iron.stanza.4.title': "Хор Citadelle — Акт IV: Буря Ayibobo",
   'story.iron.stanza.5.title': "Хор Citadelle — Акт V: Корона Anperè",
+  'story.crossmile.waysongCta': "Перенести в Waysong",
+  'story.crossmile.ledgerCta': "Реестр карт",
+  'story.crossmile.cardWaysong': "Виниловая пластинка LP синхронизирована — Резонанс путевой песни открыт:",
+  'story.road.kicker': "Портал возвращения — виниловая пластинка LP из Waysong",
+  'story.road.badge': "Резонанс путевой песни активен (+1 бонусная звезда лауреата)",
+  'story.road.title': "Летописец Waysong признаёт твою путевую пластинку LP",
+  'story.road.desc': "Твоя виниловая пластинка LP пересекла милю от почтовых станций Эдзо. Каждая открытая сцена теперь несёт Резонанс путевой песни (+1 бонусная звезда лауреата).",
+  'story.road.stat.transit': "Экипаж",
+  'story.road.stat.miles': "Мили",
+  'story.road.stat.score': "Счёт пути",
+  'story.road.stat.verses': "Строфы",
 };
 
 export default messages;

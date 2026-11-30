@@ -108,6 +108,17 @@ const messages: Record<string, string> = {
   'story.iron.stanza.3.title': "Coro de la Citadelle — Acto III: Linterna de la Manbo",
   'story.iron.stanza.4.title': "Coro de la Citadelle — Acto IV: Ayibobo de la Tempestad",
   'story.iron.stanza.5.title': "Coro de la Citadelle — Acto V: Corona del Anperè",
+  'story.crossmile.waysongCta': "Llevar a Waysong",
+  'story.crossmile.ledgerCta': "Registro de cartas",
+  'story.crossmile.cardWaysong': "Vinilo LP prensado sincronizado — Resonancia del camino desbloqueada:",
+  'story.road.kicker': "Portal de retorno — Vinilo LP prensado de Waysong",
+  'story.road.badge': "Resonancia del camino activa (+1 crédito extra de estrella laureada)",
+  'story.road.title': "El cronista de Waysong reconoce tu LP de canto del camino",
+  'story.road.desc': "Tu vinilo LP prensado cruzó la milla desde las postas de Ezo. Cada escena abierta porta ahora la Resonancia del camino (+1 crédito extra de estrella laureada).",
+  'story.road.stat.transit': "Transporte",
+  'story.road.stat.miles': "Millas",
+  'story.road.stat.score': "Puntaje vial",
+  'story.road.stat.verses': "Versos",
 };
 
 export default messages;

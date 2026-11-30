@@ -47,6 +47,20 @@ const messages: Record<string, string> = {
   'home.spoken.agentSummary': '接入你的智能体（0x28 实时塑形）',
   'home.spoken.copy': '复制',
   'home.spoken.copied': '已复制',
+  'home.spoken.bannerWs1Kicker': '已绑定 Waysong 黑胶唱片 · 旅歌共鸣',
+  'home.spoken.bannerImKicker': '已绑定主权卡牌 · 钢铁共鸣',
+  'home.spoken.bannerTaleKicker': '已绑定一千零一夜编年诗节',
+  'home.spoken.bannerBody': '你的跨英里信物已在浏览器本地完成校验，可直接携往任意 Inspired Mile 舞台：',
+  'home.spoken.linkStory': '故事模式 →',
+  'home.spoken.linkWaysong': '在 Waysong 播放 ↗',
+  'home.spoken.linkChessFighter': '携往 Chess Fighter ↗',
+  'home.spoken.linkCardLedger': '卡牌账本 ↗',
+  'home.spoken.lpBadge': 'WS1黑胶唱片',
+  'home.spoken.spinWaysong': '在 Waysong 播放 →',
+  'home.spoken.chronicleSonnet': '一千零一夜·SONNET MAN',
+  'home.spoken.chronicleWaysong': '一千零一夜·WAYSONG',
+  'home.spoken.chronicleChess': '一千零一夜·CHESS FIGHTER',
+  'home.spoken.weaveTale': '编织诗节 →',
 };
 
 export default messages;

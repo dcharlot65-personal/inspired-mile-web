@@ -108,6 +108,17 @@ const messages: Record<string, string> = {
   'story.iron.stanza.3.title': "Der Citadelle-Chor — Akt III: Laterne der Manbo",
   'story.iron.stanza.4.title': "Der Citadelle-Chor — Akt IV: Sturm-Ayibobo",
   'story.iron.stanza.5.title': "Der Citadelle-Chor — Akt V: Krone des Anperè",
+  'story.crossmile.waysongCta': "Zu Waysong tragen",
+  'story.crossmile.ledgerCta': "Kartenregister",
+  'story.crossmile.cardWaysong': "Gepresste Vinyl-LP synchronisiert — Weglied-Resonanz freigeschaltet:",
+  'story.road.kicker': "Rückkehrportal — Gepresste Waysong-Vinyl-LP",
+  'story.road.badge': "Weglied-Resonanz aktiv (+1 Bonus-Laureatenstern)",
+  'story.road.title': "Der Waysong-Chronist erkennt deine Weglied-LP",
+  'story.road.desc': "Deine gepresste Vinyl-LP hat die Meile von Ezos Poststationen überquert. Jede geöffnete Szene trägt nun Weglied-Resonanz (+1 Bonus-Laureatenstern).",
+  'story.road.stat.transit': "Gefährt",
+  'story.road.stat.miles': "Meilen",
+  'story.road.stat.score': "Wegpunkte",
+  'story.road.stat.verses': "Strophen",
 };
 
 export default messages;

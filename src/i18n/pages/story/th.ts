@@ -108,6 +108,17 @@ const messages: Record<string, string> = {
   'story.iron.stanza.3.title': "คณะประสานเสียง Citadelle — องก์ที่ 3: โคมส่องทางของ Manbo",
   'story.iron.stanza.4.title': "คณะประสานเสียง Citadelle — องก์ที่ 4: Ayibobo แห่งพายุ",
   'story.iron.stanza.5.title': "คณะประสานเสียง Citadelle — องก์ที่ 5: มงกุฎแห่ง Anperè",
+  'story.crossmile.waysongCta': "พกไปยัง Waysong",
+  'story.crossmile.ledgerCta': "สมุดบัญชีการ์ด",
+  'story.crossmile.cardWaysong': "ซิงก์แผ่นเสียงไวนิล LP แล้ว — ปลดล็อกกังวานเพลงนักเดินทาง:",
+  'story.road.kicker': "ประตูหวนคืน — แผ่นเสียงไวนิล LP จาก Waysong",
+  'story.road.badge': "กังวานเพลงนักเดินทางทำงาน (+1 เครดิตดาวกวีเกียรติยศโบนัส)",
+  'story.road.title': "ผู้บันทึกตำนานแห่ง Waysong รับรองแผ่นเสียงเพลงเดินทางของคุณ",
+  'story.road.desc': "แผ่นเสียงไวนิล LP ของคุณข้ามไมล์มาจากสถานีพักม้าเอโซะ ทุกฉากที่เปิดขึ้นจะเปี่ยมด้วยกังวานเพลงนักเดินทาง (+1 เครดิตดาวกวีเกียรติยศโบนัส)",
+  'story.road.stat.transit': "พาหนะ",
+  'story.road.stat.miles': "ไมล์",
+  'story.road.stat.score': "คะแนนเส้นทาง",
+  'story.road.stat.verses': "บทกวี",
 };
 
 export default messages;

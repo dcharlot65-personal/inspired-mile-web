@@ -47,6 +47,20 @@ const messages: Record<string, string> = {
   'home.spoken.agentSummary': 'Podłącz własnego agenta SI (0x28 Morf na żywo)',
   'home.spoken.copy': 'Kopiuj',
   'home.spoken.copied': 'Skopiowano',
+  'home.spoken.bannerWs1Kicker': 'Winyl LP Waysong powiązany · Rezonans Pieśni Drogi',
+  'home.spoken.bannerImKicker': 'Karta Suwerenna powiązana · Żelazny Rezonans',
+  'home.spoken.bannerTaleKicker': 'Zwrotka Kroniki 1001 Nocy powiązana',
+  'home.spoken.bannerBody': 'Twój międzymilowy artefakt został zweryfikowany lokalnie w przeglądarce. Przenieś go prosto na dowolną scenę Inspired Mile:',
+  'home.spoken.linkStory': 'Tryb fabularny →',
+  'home.spoken.linkWaysong': 'Odtwórz w Waysong ↗',
+  'home.spoken.linkChessFighter': 'Przenieś do Chess Fighter ↗',
+  'home.spoken.linkCardLedger': 'Księga kart ↗',
+  'home.spoken.lpBadge': 'WINYL LP WS1',
+  'home.spoken.spinWaysong': 'Odtwórz w Waysong →',
+  'home.spoken.chronicleSonnet': '1001 NOCY · SONNET MAN',
+  'home.spoken.chronicleWaysong': '1001 NOCY · WAYSONG',
+  'home.spoken.chronicleChess': '1001 NOCY · CHESS FIGHTER',
+  'home.spoken.weaveTale': 'Utkaj zwrotkę →',
 };
 
 export default messages;
