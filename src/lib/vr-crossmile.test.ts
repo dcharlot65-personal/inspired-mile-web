@@ -98,6 +98,9 @@ describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
         expect(ctx?.stlHref).toBe(
           `https://chessfighter.inspiredmile.com/ws/blueprints/stl?token=${encodeURIComponent(SAMPLE_WS1)}`,
         );
+        expect(ctx?.threeMfHref).toBe(
+          `https://chessfighter.inspiredmile.com/ws/blueprints/3mf?token=${encodeURIComponent(SAMPLE_WS1)}`,
+        );
         expect(ctx?.waysongHref).toBe(`https://waysong.inspiredmile.com/#ws=${encodeURIComponent(SAMPLE_WS1)}`);
         expect(ctx?.ledgerHref).toBe(`https://inspiredmile.com/card#ws=${encodeURIComponent(SAMPLE_WS1)}`);
       }
@@ -168,6 +171,7 @@ describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
         expect(ctx?.usdzHref).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=${enc}`);
         expect(ctx?.glbHref).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=${enc}`);
         expect(ctx?.stlHref).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/stl?token=${enc}`);
+        expect(ctx?.threeMfHref).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/3mf?token=${enc}`);
         expect(ctx?.chessHref).toBe(`https://chessfighter.inspiredmile.com/#vc=${enc}`);
         expect(ctx?.waysongHref).toBe(`https://waysong.inspiredmile.com/#vc=${enc}`);
         expect(ctx?.ledgerHref).toBe(`https://inspiredmile.com/card#vc=${enc}`);
@@ -205,6 +209,7 @@ describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
         expect(ctx?.usdzHref).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=${enc}`);
         expect(ctx?.glbHref).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=${enc}`);
         expect(ctx?.stlHref).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/stl?token=${enc}`);
+        expect(ctx?.threeMfHref).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/3mf?token=${enc}`);
         expect(ctx?.chessHref).toBe(`https://chessfighter.inspiredmile.com/#wb1=${enc}`);
         expect(ctx?.waysongHref).toBe(`https://waysong.inspiredmile.com/#wb1=${enc}`);
         expect(ctx?.ledgerHref).toBe(`https://inspiredmile.com/card#wb1=${enc}`);

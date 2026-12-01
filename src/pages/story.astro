@@ -176,10 +176,22 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
             href="https://chessfighter.inspiredmile.com/ws/blueprints/stl"
             target="_blank"
             rel="noopener"
-            class="btn-secondary min-h-[44px] text-xs px-3.5 py-2 gap-1.5 border-emerald-500/45 text-emerald-200 hover:bg-emerald-500/15"
+            class="btn-secondary min-h-[44px] min-w-[44px] text-xs px-3.5 py-2 gap-1.5 border-emerald-500/45 text-emerald-200 hover:bg-emerald-500/15"
           >
             <span aria-hidden="true">&#x2699;&#xFE0F;</span>
             <span lang="en" dir="ltr" data-proper-name translate="no">STL</span>
+            <span aria-hidden="true">&#x2197;</span>
+          </a>
+          <a
+            id="ws-link-3mf"
+            data-story-3mf-link
+            href="https://chessfighter.inspiredmile.com/ws/blueprints/3mf"
+            target="_blank"
+            rel="noopener"
+            class="btn-secondary min-h-[44px] min-w-[44px] text-xs px-3.5 py-2 gap-1.5 border-amber-400/50 text-amber-200 hover:bg-amber-500/15"
+          >
+            <span aria-hidden="true">&#x1F3A8;</span>
+            <span lang="en" dir="ltr" data-proper-name translate="no">3MF</span>
             <span aria-hidden="true">&#x2197;</span>
           </a>
           <a
@@ -287,10 +299,22 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
             href="https://chessfighter.inspiredmile.com/ws/blueprints/stl"
             target="_blank"
             rel="noopener"
-            class="btn-secondary min-h-[44px] text-xs px-3.5 py-2 gap-1.5 border-emerald-500/45 text-emerald-200 hover:bg-emerald-500/15"
+            class="btn-secondary min-h-[44px] min-w-[44px] text-xs px-3.5 py-2 gap-1.5 border-emerald-500/45 text-emerald-200 hover:bg-emerald-500/15"
           >
             <span aria-hidden="true">&#x2699;&#xFE0F;</span>
             <span lang="en" dir="ltr" data-proper-name translate="no">STL</span>
+            <span aria-hidden="true">&#x2197;</span>
+          </a>
+          <a
+            id="vc-link-3mf"
+            data-story-3mf-link
+            href="https://chessfighter.inspiredmile.com/ws/blueprints/3mf"
+            target="_blank"
+            rel="noopener"
+            class="btn-secondary min-h-[44px] min-w-[44px] text-xs px-3.5 py-2 gap-1.5 border-amber-400/50 text-amber-200 hover:bg-amber-500/15"
+          >
+            <span aria-hidden="true">&#x1F3A8;</span>
+            <span lang="en" dir="ltr" data-proper-name translate="no">3MF</span>
             <span aria-hidden="true">&#x2197;</span>
           </a>
           <a
@@ -471,6 +495,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
       IRON_RESONANCE_STANZAS,
       decodeDigiCardSummary,
       getActiveDigiCardToken,
+      getBlueprint3mfUrl,
       getBlueprintGlbUrl,
       getBlueprintStlUrl,
       getBlueprintUsdzUrl,
@@ -504,6 +529,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
     const wsUsdzLink = document.getElementById('ws-link-usdz') as HTMLAnchorElement | null;
     const wsGlbLink = document.getElementById('ws-link-glb') as HTMLAnchorElement | null;
     const wsStlLink = document.getElementById('ws-link-stl') as HTMLAnchorElement | null;
+    const ws3mfLink = document.getElementById('ws-link-3mf') as HTMLAnchorElement | null;
     const roadLedgerLink = document.getElementById('road-ledger-link') as HTMLAnchorElement | null;
     const ironCardBanner = document.getElementById('iron-resonance-card');
     const ironUid = document.getElementById('iron-card-uid');
@@ -528,6 +554,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
     const vcUsdzLink = document.getElementById('vc-link-usdz') as HTMLAnchorElement | null;
     const vcGlbLink = document.getElementById('vc-link-glb') as HTMLAnchorElement | null;
     const vcStlLink = document.getElementById('vc-link-stl') as HTMLAnchorElement | null;
+    const vc3mfLink = document.getElementById('vc-link-3mf') as HTMLAnchorElement | null;
     const vcWaysongLink = document.getElementById('vc-waysong-link') as HTMLAnchorElement | null;
     const vcLedgerLink = document.getElementById('vc-ledger-link') as HTMLAnchorElement | null;
     const sceneIronStanza = document.getElementById('scene-iron-stanza');
@@ -552,6 +579,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
       const usdzHref = getBlueprintUsdzUrl(activeToken);
       const glbHref = getBlueprintGlbUrl(activeToken);
       const stlHref = getBlueprintStlUrl(activeToken);
+      const threeMfHref = getBlueprint3mfUrl(activeToken);
       const waysongHref = getWaysongUrl(activeToken);
       const ledgerHref = getInspiredMileCardLedgerUrl(activeToken);
 
@@ -576,6 +604,12 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
         if (a) {
           a.href = stlHref ?? 'https://chessfighter.inspiredmile.com/ws/blueprints/stl';
           a.classList.toggle('hidden', !stlHref);
+        }
+      }
+      for (const a of [vc3mfLink, ws3mfLink]) {
+        if (a) {
+          a.href = threeMfHref ?? 'https://chessfighter.inspiredmile.com/ws/blueprints/3mf';
+          a.classList.toggle('hidden', !threeMfHref);
         }
       }
       for (const a of [crossmileWaysongLink, ironWaysongLink, roadWaysongLink, vcWaysongLink]) {
@@ -699,7 +733,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
     }
 
     refreshCrossMileState();
-    for (const a of [sceneLink, bannerLink, worldTourLink, crossmileWaysongLink, crossmileLedgerLink, ironWaysongLink, ironLedgerLink, roadWaysongLink, wsUsdzLink, wsGlbLink, wsStlLink, roadLedgerLink, vcVoxelCampLink, vcChessFighterLink, vcUsdzLink, vcGlbLink, vcStlLink, vcWaysongLink, vcLedgerLink]) {
+    for (const a of [sceneLink, bannerLink, worldTourLink, crossmileWaysongLink, crossmileLedgerLink, ironWaysongLink, ironLedgerLink, roadWaysongLink, wsUsdzLink, wsGlbLink, wsStlLink, ws3mfLink, roadLedgerLink, vcVoxelCampLink, vcChessFighterLink, vcUsdzLink, vcGlbLink, vcStlLink, vc3mfLink, vcWaysongLink, vcLedgerLink]) {
       a?.addEventListener('pointerenter', refreshCrossMileState);
       a?.addEventListener('focus', refreshCrossMileState);
     }

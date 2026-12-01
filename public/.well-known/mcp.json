@@ -2,17 +2,18 @@
   "schema_version": "2026-11",
   "name": "inspired-mile-sonnetman",
   "title": "Sonnet Man — First Mile of Inspired Mile",
-  "description": "16-locale Shakespearean poetic card duel platform, Spatial WebXR card gallery (/vr) & duel stage (/theatre), Vision Pro / iOS AR Quick Look (.USDZ), .GLB & .STL 3D fabrication links across VC1, WB1 & WS1, and RFC 8032 Ed25519 / CRC-8 Cross-Mile Digi-Physical Card, WS1 Vinyl LP, VC1 VoxelCamp Blueprint & WB1 3D Collaborative Workbench authority.",
+  "description": "16-locale Shakespearean poetic card duel platform, Spatial WebXR card gallery (/vr) & duel stage (/theatre), Vision Pro / iOS AR Quick Look (.USDZ), .GLB, .STL & Multi-Color .3MF 3D fabrication keepsake links across VC1, WB1 & WS1, and RFC 8032 Ed25519 / CRC-8 Cross-Mile Digi-Physical Card, WS1 Vinyl LP, VC1 VoxelCamp Blueprint & WB1 3D Collaborative Workbench authority.",
   "homepage": "https://sonnetman.inspiredmile.com/",
   "documentation": "https://inspiredmile.com/developers",
   "llms_txt": "https://sonnetman.inspiredmile.com/llms.txt",
   "sdk": {
     "npm": "@inspiredmile/sdk",
-    "version": "1.7.0",
+    "version": "1.8.0",
     "exports": [
       "exportBlueprintToUsdz",
       "exportBlueprintToGlb",
-      "exportBlueprintToStl"
+      "exportBlueprintToStl",
+      "exportBlueprintTo3mf"
     ],
     "docs": "https://inspiredmile.com/developers"
   },
@@ -20,12 +21,15 @@
     "transport": "websocket",
     "url": "https://chessfighter.inspiredmile.com/ws/mcp",
     "protocol": "jsonrpc-2.0",
-    "relay_version": "cf-relay v3.9.3",
-    "tool_count": 15
+    "relay_version": "cf-relay v3.9.4",
+    "tool_count": 16,
+    "featured_tools": [
+      "export_3d_blueprint_3mf"
+    ]
   },
   "versions": {
-    "cf_relay": "3.9.3",
-    "sdk": "1.7.0",
+    "cf_relay": "3.9.4",
+    "sdk": "1.8.0",
     "chessfighter": "42.7",
     "waysong": "11.9",
     "voxelcamp": "4.4"
@@ -48,7 +52,8 @@
     "voxelcamp_blueprints": "https://chessfighter.inspiredmile.com/ws/blueprints",
     "voxelcamp_blueprints_usdz": "https://chessfighter.inspiredmile.com/ws/blueprints/usdz",
     "voxelcamp_blueprints_glb": "https://chessfighter.inspiredmile.com/ws/blueprints/glb",
-    "voxelcamp_blueprints_stl": "https://chessfighter.inspiredmile.com/ws/blueprints/stl"
+    "voxelcamp_blueprints_stl": "https://chessfighter.inspiredmile.com/ws/blueprints/stl",
+    "voxelcamp_blueprints_3mf": "https://chessfighter.inspiredmile.com/ws/blueprints/3mf"
   },
   "deep_links": {
     "vr_vc1_card": "https://sonnetman.inspiredmile.com/vr?vc={VC1_TOKEN}",
@@ -68,6 +73,7 @@
     "blueprint_usdz_quicklook": "https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token={VC1_WB1_OR_WS1_TOKEN}",
     "blueprint_glb_mesh": "https://chessfighter.inspiredmile.com/ws/blueprints/glb?token={VC1_WB1_OR_WS1_TOKEN}",
     "blueprint_stl_fabrication": "https://chessfighter.inspiredmile.com/ws/blueprints/stl?token={VC1_WB1_OR_WS1_TOKEN}",
+    "blueprint_3mf_multicolor": "https://chessfighter.inspiredmile.com/ws/blueprints/3mf?token={VC1_WB1_OR_WS1_TOKEN}",
     "chessfighter_vc1_monument": "https://chessfighter.inspiredmile.com/#vc={VC1_TOKEN}",
     "waysong_vc1_shrine": "https://waysong.inspiredmile.com/#vc={VC1_TOKEN}",
     "voxelcamp_vc1_sheet": "https://voxelcamp.inspiredmile.com/#vc={VC1_TOKEN}",

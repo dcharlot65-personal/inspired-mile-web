@@ -21,6 +21,7 @@ import {
   decodeVoxelCampVc1Token,
   decodeVoxelCampWb1Token,
   extractDigiCardToken,
+  getBlueprint3mfUrl,
   getBlueprintGlbUrl,
   getBlueprintStlUrl,
   getBlueprintUsdzUrl,
@@ -408,6 +409,7 @@ export interface VrCrossMileContext {
   usdzHref?: string | null;
   glbHref?: string | null;
   stlHref?: string | null;
+  threeMfHref?: string | null;
   chessHref: string;
   waysongHref: string;
   ledgerHref: string;
@@ -508,6 +510,7 @@ export function parseVrCrossMileContext(
         usdzHref: isVc1 || isWs1 ? getBlueprintUsdzUrl(cardToken) : null,
         glbHref: isVc1 || isWs1 ? getBlueprintGlbUrl(cardToken) : null,
         stlHref: isVc1 || isWs1 ? getBlueprintStlUrl(cardToken) : null,
+        threeMfHref: isVc1 || isWs1 ? getBlueprint3mfUrl(cardToken) : null,
         chessHref: isVc1
           ? getChessFighterMonumentUrl(cardToken)
           : getChessFighterStoryUrl(1, cardToken),

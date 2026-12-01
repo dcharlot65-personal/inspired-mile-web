@@ -1173,6 +1173,17 @@ export function getBlueprintStlUrl(tokenOverride?: string | null): string | null
 }
 
 /**
+ * Build the multi-color extruder-painted `.3MF` 3D fabrication keepsake endpoint URL
+ * (`https://chessfighter.inspiredmile.com/ws/blueprints/3mf?token=<VC1|WB1|WS1>`) when a verified
+ * `VC1-...`, `WB1-...`, or `WS1-...` token is active, or `null` otherwise.
+ */
+export function getBlueprint3mfUrl(tokenOverride?: string | null): string | null {
+  const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
+  if (!is3dExportableToken(token)) return null;
+  return `https://chessfighter.inspiredmile.com/ws/blueprints/3mf?token=${encodeURIComponent(token)}`;
+}
+
+/**
  * Build the Fourth-Mile VoxelCamp Kruzhok URL, carrying `?wb1=<WB1>` for WB1 Workbenches,
  * `#vc=<VC1>` for VC1 Blueprints, `#ws=<WS1>` for WS1 Vinyl LPs, or `#card=<IM>` for DigiCards.
  */

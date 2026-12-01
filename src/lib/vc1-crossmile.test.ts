@@ -10,6 +10,7 @@ import {
   decodeVoxelCampVc1Token,
   decodeVoxelCampWb1Token,
   getActiveDigiCardToken,
+  getBlueprint3mfUrl,
   getBlueprintGlbUrl,
   getBlueprintStlUrl,
   getBlueprintUsdzUrl,
@@ -322,6 +323,9 @@ describe('VC1- VoxelCamp Mastery & Blueprint offline codec & Cross-Mile routing'
     expect(getBlueprintStlUrl(CANONICAL_VCP01_TOKEN)).toBe(
       `https://chessfighter.inspiredmile.com/ws/blueprints/stl?token=${encVc}`,
     );
+    expect(getBlueprint3mfUrl(CANONICAL_VCP01_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/blueprints/3mf?token=${encVc}`,
+    );
     expect(getBlueprintUsdzUrl(CANONICAL_WB1_PHENOL)).toBe(
       `https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=${encWb}`,
     );
@@ -330,6 +334,9 @@ describe('VC1- VoxelCamp Mastery & Blueprint offline codec & Cross-Mile routing'
     );
     expect(getBlueprintStlUrl(CANONICAL_WB1_PHENOL)).toBe(
       `https://chessfighter.inspiredmile.com/ws/blueprints/stl?token=${encWb}`,
+    );
+    expect(getBlueprint3mfUrl(CANONICAL_WB1_PHENOL)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/blueprints/3mf?token=${encWb}`,
     );
     expect(getBlueprintUsdzUrl(wsToken)).toBe(
       `https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=${encWs}`,
@@ -340,14 +347,21 @@ describe('VC1- VoxelCamp Mastery & Blueprint offline codec & Cross-Mile routing'
     expect(getBlueprintStlUrl(wsToken)).toBe(
       `https://chessfighter.inspiredmile.com/ws/blueprints/stl?token=${encWs}`,
     );
+    expect(getBlueprint3mfUrl(wsToken)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/blueprints/3mf?token=${encWs}`,
+    );
     expect(getBlueprintUsdzUrl('IM1-CITADELLE-0042')).toBeNull();
     expect(getBlueprintGlbUrl('IM1-CITADELLE-0042')).toBeNull();
     expect(getBlueprintStlUrl('IM1-CITADELLE-0042')).toBeNull();
+    expect(getBlueprint3mfUrl('IM1-CITADELLE-0042')).toBeNull();
     expect(getBlueprintUsdzUrl(`${CANONICAL_WB1_PHENOL.slice(0, -1)}A`)).toBeNull();
     expect(getBlueprintGlbUrl(`${CANONICAL_VCP01_TOKEN.slice(0, -1)}A`)).toBeNull();
     expect(getBlueprintStlUrl(`${wsToken.slice(0, -1)}A`)).toBeNull();
+    expect(getBlueprint3mfUrl(`${wsToken.slice(0, -1)}A`)).toBeNull();
+    expect(getBlueprint3mfUrl('')).toBeNull();
     expect(getBlueprintUsdzUrl(null)).toBeNull();
     expect(getBlueprintGlbUrl(null)).toBeNull();
     expect(getBlueprintStlUrl(null)).toBeNull();
+    expect(getBlueprint3mfUrl(null)).toBeNull();
   });
 });
