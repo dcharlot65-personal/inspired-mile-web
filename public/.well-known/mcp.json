@@ -2,18 +2,27 @@
   "schema_version": "2026-11",
   "name": "inspired-mile-sonnetman",
   "title": "Sonnet Man — First Mile of Inspired Mile",
-  "description": "16-locale Shakespearean poetic card duel platform, Spatial WebXR card gallery (/vr) & duel stage (/theatre), and RFC 8032 Ed25519 / CRC-8 Cross-Mile Digi-Physical Card & WS1 Vinyl LP authority.",
+  "description": "16-locale Shakespearean poetic card duel platform, Spatial WebXR card gallery (/vr) & duel stage (/theatre), and RFC 8032 Ed25519 / CRC-8 Cross-Mile Digi-Physical Card, WS1 Vinyl LP & VC1 VoxelCamp Blueprint authority.",
   "homepage": "https://sonnetman.inspiredmile.com/",
   "documentation": "https://inspiredmile.com/developers",
   "llms_txt": "https://sonnetman.inspiredmile.com/llms.txt",
   "sdk": {
     "npm": "@inspiredmile/sdk",
+    "version": "1.3.2",
     "docs": "https://inspiredmile.com/developers"
   },
   "mcp": {
     "transport": "websocket",
     "url": "https://chessfighter.inspiredmile.com/ws/mcp",
-    "protocol": "jsonrpc-2.0"
+    "protocol": "jsonrpc-2.0",
+    "relay_version": "cf-relay v3.8.4"
+  },
+  "versions": {
+    "cf_relay": "3.8.4",
+    "sdk": "1.3.2",
+    "chessfighter": "42.3",
+    "waysong": "11.5",
+    "voxelcamp": "3.1"
   },
   "ecosystem": {
     "hub": "https://inspiredmile.com/",
@@ -39,7 +48,11 @@
     "story_vc1": "https://sonnetman.inspiredmile.com/story?vc={VC1_TOKEN}",
     "story_card": "https://sonnetman.inspiredmile.com/story?card={TOKEN}",
     "story_tale": "https://sonnetman.inspiredmile.com/story#tale={motif}&seed={seed}",
-    "theatre_xr": "https://sonnetman.inspiredmile.com/theatre"
+    "theatre_xr": "https://sonnetman.inspiredmile.com/theatre",
+    "chessfighter_vc1_monument": "https://chessfighter.inspiredmile.com/#vc={VC1_TOKEN}",
+    "waysong_vc1_shrine": "https://waysong.inspiredmile.com/#vc={VC1_TOKEN}",
+    "voxelcamp_vc1_sheet": "https://voxelcamp.inspiredmile.com/#vc={VC1_TOKEN}",
+    "card_ledger_vc1_sleeve": "https://inspiredmile.com/card#vc={VC1_TOKEN}"
   },
   "stage_motifs": [
     "lantern",

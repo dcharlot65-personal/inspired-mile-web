@@ -16,6 +16,8 @@ import {
   type SovereignCardSummary,
   decodeSovereignDigiCard,
   extractDigiCardToken,
+  getChessFighterMonumentUrl,
+  getChessFighterStoryUrl,
   getInspiredMileCardLedgerUrl,
   getVoxelCampUrl,
   getWaysongUrl,
@@ -391,6 +393,7 @@ export interface VrCrossMileContext {
   theatreHref: string;
   storyHref: string;
   voxelcampHref?: string;
+  chessHref: string;
   waysongHref: string;
   ledgerHref: string;
 }
@@ -477,6 +480,9 @@ export function parseVrCrossMileContext(
         theatreHref: `/theatre?${paramName}=${encodeURIComponent(cardToken)}`,
         storyHref: `/story?${paramName}=${encodeURIComponent(cardToken)}${storyHash}`,
         voxelcampHref: getVoxelCampUrl(cardToken),
+        chessHref: isVc1
+          ? getChessFighterMonumentUrl(cardToken)
+          : getChessFighterStoryUrl(1, cardToken),
         waysongHref: getWaysongUrl(cardToken),
         ledgerHref: getInspiredMileCardLedgerUrl(cardToken),
       };
@@ -496,6 +502,7 @@ export function parseVrCrossMileContext(
         chipText: seedNum ? `[${cleanKeyword}] · seed ${seedNum}` : `[${cleanKeyword}]`,
         theatreHref: `/theatre#${taleFragment}`,
         storyHref: `/story#${taleFragment}`,
+        chessHref: `https://chessfighter.inspiredmile.com/#${taleFragment}`,
         waysongHref: `https://waysong.inspiredmile.com/#${taleFragment}`,
         ledgerHref: `https://inspiredmile.com/card#${taleFragment}`,
       };

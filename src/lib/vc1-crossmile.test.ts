@@ -5,6 +5,7 @@ import {
   decodeDigiCardSummary,
   decodeVoxelCampVc1Token,
   getActiveDigiCardToken,
+  getChessFighterMonumentUrl,
   getInspiredMileCardLedgerUrl,
   getVoxelCampUrl,
   getWaysongUrl,
@@ -164,9 +165,16 @@ describe('VC1- VoxelCamp Mastery & Blueprint offline codec & Cross-Mile routing'
       expect(store['cf-digicard']).toBe(CANONICAL_VCP01_TOKEN);
     }
 
-    // Cross-mile deep-link helpers carry #vc=VC1-... across VoxelCamp, Waysong, and Card Ledger
+    // Cross-mile deep-link helpers carry #vc=VC1-... across VoxelCamp, Chess Fighter 42.3 Monuments, Waysong, and Card Ledger
     const enc = encodeURIComponent(CANONICAL_VCP01_TOKEN);
     expect(getVoxelCampUrl(CANONICAL_VCP01_TOKEN)).toBe(`https://voxelcamp.inspiredmile.com/#vc=${enc}`);
+    expect(getChessFighterMonumentUrl(CANONICAL_VCP01_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/#vc=${enc}`,
+    );
+    expect(getChessFighterMonumentUrl('IM1-CITADELLE-0042')).toBe(
+      'https://chessfighter.inspiredmile.com/#mode=world&card=IM1-CITADELLE-0042',
+    );
+    expect(getChessFighterMonumentUrl(null)).toBe('https://chessfighter.inspiredmile.com/#mode=world');
     expect(getWaysongUrl(CANONICAL_VCP01_TOKEN)).toBe(`https://waysong.inspiredmile.com/#vc=${enc}`);
     expect(getInspiredMileCardLedgerUrl(CANONICAL_VCP01_TOKEN)).toBe(`https://inspiredmile.com/card#vc=${enc}`);
     expect(getVoxelCampUrl(null)).toBe('https://voxelcamp.inspiredmile.com/');

@@ -219,6 +219,17 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
             <span aria-hidden="true">&#x2197;</span>
           </a>
           <a
+            id="vc-link-chessfighter"
+            href="https://chessfighter.inspiredmile.com/#mode=world"
+            target="_blank"
+            rel="noopener"
+            class="btn-secondary min-h-[44px] text-xs px-3.5 py-2 gap-1.5 border-emerald-500/55 text-emerald-300 hover:bg-emerald-500/10"
+          >
+            <span aria-hidden="true">&#x2694;</span>
+            <span lang="en" dir="ltr" data-proper-name translate="no">Chess Fighter</span>
+            <span aria-hidden="true">&#x2197;</span>
+          </a>
+          <a
             id="vc-waysong-link"
             href="https://waysong.inspiredmile.com/"
             target="_blank"
@@ -396,6 +407,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
       IRON_RESONANCE_STANZAS,
       decodeDigiCardSummary,
       getActiveDigiCardToken,
+      getChessFighterMonumentUrl,
       getChessFighterStoryUrl,
       getChessFighterWorldTourUrl,
       getInspiredMileCardLedgerUrl,
@@ -442,6 +454,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
     const vcStatMastery = document.getElementById('vc-stat-mastery');
     const vcStatViva = document.getElementById('vc-stat-viva');
     const vcVoxelCampLink = document.getElementById('vc-voxelcamp-link') as HTMLAnchorElement | null;
+    const vcChessFighterLink = document.getElementById('vc-link-chessfighter') as HTMLAnchorElement | null;
     const vcWaysongLink = document.getElementById('vc-waysong-link') as HTMLAnchorElement | null;
     const vcLedgerLink = document.getElementById('vc-ledger-link') as HTMLAnchorElement | null;
     const sceneIronStanza = document.getElementById('scene-iron-stanza');
@@ -462,6 +475,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
       const hasVoxelCamp = Boolean(summary?.hasVoxelCampFeats);
 
       const voxelcampHref = getVoxelCampUrl(activeToken);
+      const chessMonumentHref = getChessFighterMonumentUrl(activeToken);
       const waysongHref = getWaysongUrl(activeToken);
       const ledgerHref = getInspiredMileCardLedgerUrl(activeToken);
 
@@ -469,6 +483,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
       if (sceneLink) sceneLink.href = getChessFighterStoryUrl(openEncounter ?? 1, activeToken);
       if (worldTourLink) worldTourLink.href = getChessFighterWorldTourUrl(activeToken);
       if (vcVoxelCampLink) vcVoxelCampLink.href = voxelcampHref;
+      if (vcChessFighterLink) vcChessFighterLink.href = chessMonumentHref;
       for (const a of [crossmileWaysongLink, ironWaysongLink, roadWaysongLink, vcWaysongLink]) {
         if (a) a.href = waysongHref;
       }
@@ -582,7 +597,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
     }
 
     refreshCrossMileState();
-    for (const a of [sceneLink, bannerLink, worldTourLink, crossmileWaysongLink, crossmileLedgerLink, ironWaysongLink, ironLedgerLink, roadWaysongLink, roadLedgerLink, vcVoxelCampLink, vcWaysongLink, vcLedgerLink]) {
+    for (const a of [sceneLink, bannerLink, worldTourLink, crossmileWaysongLink, crossmileLedgerLink, ironWaysongLink, ironLedgerLink, roadWaysongLink, roadLedgerLink, vcVoxelCampLink, vcChessFighterLink, vcWaysongLink, vcLedgerLink]) {
       a?.addEventListener('pointerenter', refreshCrossMileState);
       a?.addEventListener('focus', refreshCrossMileState);
     }

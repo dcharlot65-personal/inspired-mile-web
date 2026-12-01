@@ -736,6 +736,18 @@ export function getChessFighterWorldTourUrl(tokenOverride?: string | null): stri
 }
 
 /**
+ * Build the Chess Fighter 42.3 3D Voxel Sanctum Monument URL (`#vc=<VC1>`) when a `VC1-`
+ * VoxelCamp Blueprint token is active, falling back to `getChessFighterWorldTourUrl` otherwise.
+ */
+export function getChessFighterMonumentUrl(tokenOverride?: string | null): string {
+  const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
+  if (token && token.startsWith('VC1-')) {
+    return `https://chessfighter.inspiredmile.com/#vc=${encodeURIComponent(token)}`;
+  }
+  return getChessFighterWorldTourUrl(tokenOverride);
+}
+
+/**
  * Build the Fourth-Mile VoxelCamp Kruzhok URL, carrying `#vc=<VC1>` for VC1 Blueprints,
  * `#ws=<WS1>` for WS1 Vinyl LPs, or `#card=<IM>` for DigiCards.
  */

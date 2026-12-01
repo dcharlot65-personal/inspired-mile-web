@@ -153,6 +153,7 @@ describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
         expect(ctx?.storyHref).toBe(`/story?vc=${enc}`);
         expect(ctx?.theatreHref).toBe(`/theatre?vc=${enc}`);
         expect(ctx?.voxelcampHref).toBe(`https://voxelcamp.inspiredmile.com/#vc=${enc}`);
+        expect(ctx?.chessHref).toBe(`https://chessfighter.inspiredmile.com/#vc=${enc}`);
         expect(ctx?.waysongHref).toBe(`https://waysong.inspiredmile.com/#vc=${enc}`);
         expect(ctx?.ledgerHref).toBe(`https://inspiredmile.com/card#vc=${enc}`);
       }

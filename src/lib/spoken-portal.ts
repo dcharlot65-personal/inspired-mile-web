@@ -19,6 +19,7 @@ import {
   decodeSovereignDigiCard,
   extractDigiCardToken,
   getActiveDigiCardToken,
+  getChessFighterMonumentUrl,
   getChessFighterStoryUrl,
   getInspiredMileCardLedgerUrl,
   getVoxelCampUrl,
@@ -243,7 +244,9 @@ export function parseInboundCrossMileCarry(
           : `/story?card=${encodeURIComponent(cardToken)}`,
         voxelcampHref: getVoxelCampUrl(cardToken),
         waysongHref: getWaysongUrl(cardToken),
-        chessHref: getChessFighterStoryUrl(1, cardToken),
+        chessHref: isVc1
+          ? getChessFighterMonumentUrl(cardToken)
+          : getChessFighterStoryUrl(1, cardToken),
         ledgerHref: getInspiredMileCardLedgerUrl(cardToken),
       };
     }
@@ -385,7 +388,7 @@ export function initSonnetSpokenPortal(): SpokenPortalHandle {
         if (bannerWaysongLink) bannerWaysongLink.href = inbound.waysongHref;
         if (bannerChessLink) {
           bannerChessLink.href = inbound.chessHref;
-          bannerChessLink.classList.toggle('hidden', isVc1);
+          bannerChessLink.classList.remove('hidden');
         }
         if (bannerLedgerLink) bannerLedgerLink.href = inbound.ledgerHref;
       } else {
