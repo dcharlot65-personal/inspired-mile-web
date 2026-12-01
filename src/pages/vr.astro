@@ -258,14 +258,18 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     function publishVc1DebugState() {
       (window as any).__sonnetVrVc1Prop = vrEngine?.getVc1PropState() ?? {
         active: false,
+        protocol: null,
         catalogId: null,
         renderedBlocks: 0,
+        bondCount: 0,
       };
     }
 
     function syncCrossMileBanner(): {
       motif: string | null;
-      vc1: NonNullable<ReturnType<typeof parseVrCrossMileContext>>['vc1Summary'];
+      vc1:
+        | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['vc1Summary']
+        | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['wb1Summary'];
     } {
       const ctx = parseVrCrossMileContext(window.location, window.localStorage);
       if (!ctx) {
@@ -313,7 +317,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       if (linkLedger) linkLedger.href = ctx.ledgerHref;
 
       syncMotifButtons(ctx.stageMotif);
-      return { motif: ctx.stageMotif, vc1: ctx.vc1Summary ?? null };
+      return { motif: ctx.stageMotif, vc1: ctx.wb1Summary ?? ctx.vc1Summary ?? null };
     }
 
     async function init() {

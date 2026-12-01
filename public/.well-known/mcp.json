@@ -2,25 +2,25 @@
   "schema_version": "2026-11",
   "name": "inspired-mile-sonnetman",
   "title": "Sonnet Man — First Mile of Inspired Mile",
-  "description": "16-locale Shakespearean poetic card duel platform, Spatial WebXR card gallery (/vr) & duel stage (/theatre), and RFC 8032 Ed25519 / CRC-8 Cross-Mile Digi-Physical Card, WS1 Vinyl LP & VC1 VoxelCamp Blueprint authority.",
+  "description": "16-locale Shakespearean poetic card duel platform, Spatial WebXR card gallery (/vr) & duel stage (/theatre), and RFC 8032 Ed25519 / CRC-8 Cross-Mile Digi-Physical Card, WS1 Vinyl LP, VC1 VoxelCamp Blueprint & WB1 3D Collaborative Workbench authority.",
   "homepage": "https://sonnetman.inspiredmile.com/",
   "documentation": "https://inspiredmile.com/developers",
   "llms_txt": "https://sonnetman.inspiredmile.com/llms.txt",
   "sdk": {
     "npm": "@inspiredmile/sdk",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "docs": "https://inspiredmile.com/developers"
   },
   "mcp": {
     "transport": "websocket",
     "url": "https://chessfighter.inspiredmile.com/ws/mcp",
     "protocol": "jsonrpc-2.0",
-    "relay_version": "cf-relay v3.9.0",
-    "tool_count": 12
+    "relay_version": "cf-relay v3.9.1",
+    "tool_count": 13
   },
   "versions": {
-    "cf_relay": "3.9.0",
-    "sdk": "1.4.0",
+    "cf_relay": "3.9.1",
+    "sdk": "1.5.0",
     "chessfighter": "42.3",
     "waysong": "11.5",
     "voxelcamp": "3.1"
@@ -40,11 +40,14 @@
     "spoken_morf": "https://chessfighter.inspiredmile.com/ws/agent/morf",
     "chronicler": "https://chessfighter.inspiredmile.com/ws/chronicler",
     "waysong_records": "https://chessfighter.inspiredmile.com/ws/waysong/records",
-    "voxelcamp_blueprints": "https://chessfighter.inspiredmile.com/ws/blueprints"
+    "voxelcamp_blueprints": "https://chessfighter.inspiredmile.com/ws/blueprints",
+    "voxelcamp_blueprints_glb": "https://chessfighter.inspiredmile.com/ws/blueprints/glb"
   },
   "deep_links": {
     "vr_vc1_card": "https://sonnetman.inspiredmile.com/vr?vc={VC1_TOKEN}",
+    "vr_wb1_workbench": "https://sonnetman.inspiredmile.com/vr?wb1={WB1_TOKEN}",
     "theatre_vc1_prop": "https://sonnetman.inspiredmile.com/theatre?vc={VC1_TOKEN}",
+    "theatre_wb1_prop": "https://sonnetman.inspiredmile.com/theatre?wb1={WB1_TOKEN}",
     "vr_ws1_card": "https://sonnetman.inspiredmile.com/vr?card={WS1_TOKEN}",
     "vr_sovereign_card": "https://sonnetman.inspiredmile.com/vr?card={IM2_TOKEN}",
     "vr_stage_motif": "https://sonnetman.inspiredmile.com/vr#tale={motif}&seed={seed}",

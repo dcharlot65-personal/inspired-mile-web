@@ -16,8 +16,10 @@ import {
   type DecodedVc1,
   type DecodedWs1,
   type SovereignCardSummary,
+  type VoxelCampWb1Summary,
   decodeDigiCardSummary,
   decodeVoxelCampVc1Token,
+  decodeVoxelCampWb1Token,
   decodeWaysongLpToken,
   extractDigiCardToken,
 } from '../story-mode';
@@ -142,6 +144,7 @@ export interface Imp1StageResonance {
   kind: 'none' | 'vc1' | 'ws1' | 'im';
   token: string | null;
   vc1?: (DecodedVc1 & { token: string }) | null;
+  wb1?: VoxelCampWb1Summary | null;
   ws1: (DecodedWs1 & { token: string }) | null;
   card: SovereignCardSummary | null;
 }
@@ -283,13 +286,15 @@ export function parseImp1Event(line: string): Imp1InboundEvent | null {
         ? raw.im.trim()
         : typeof raw.vc === 'string'
           ? raw.vc.trim()
-          : typeof raw.ws === 'string'
-            ? raw.ws.trim()
-            : typeof raw.ndef === 'string'
-              ? raw.ndef.trim()
-              : typeof raw.token === 'string'
-                ? raw.token.trim()
-                : undefined;
+          : typeof raw.wb1 === 'string'
+            ? raw.wb1.trim()
+            : typeof raw.ws === 'string'
+              ? raw.ws.trim()
+              : typeof raw.ndef === 'string'
+                ? raw.ndef.trim()
+                : typeof raw.token === 'string'
+                  ? raw.token.trim()
+                  : undefined;
     return {
       imp: 1,
       ev: 'place',
@@ -460,6 +465,8 @@ export function computePlinthLeds(
     }
 
     if (st.occupied && st.im) {
+      const wb = decodeVoxelCampWb1Token(st.im);
+      if (wb) return { sq, rgb: SK6812_COLORS.kruzhokCyan, mode: 'breathe' };
       const vc = decodeVoxelCampVc1Token(st.im);
       if (vc) return { sq, rgb: SK6812_COLORS.kruzhokCyan, mode: 'breathe' };
       const ws = decodeWaysongLpToken(st.im);
@@ -574,17 +581,21 @@ export class Imp1PlinthController {
   }
 
   private computeResonance(): Imp1StageResonance {
-    // Prefer any seated VC1 Blueprint or WS1 LP on the board first, then any seated IM1/IM2 card, then URL token.
+    // Prefer any seated WB1 Workbench, VC1 Blueprint, or WS1 LP on the board first, then IM1/IM2 card, then URL token.
     for (const sq of IMP1_SQUARES) {
       const im = this.squares[sq].occupied ? this.squares[sq].im : null;
       if (!im) continue;
+      const wb1 = decodeVoxelCampWb1Token(im);
+      if (wb1) {
+        return { kind: 'vc1', token: wb1.token, vc1: null, wb1, ws1: null, card: decodeDigiCardSummary(wb1.token) };
+      }
       const vc1 = decodeVoxelCampVc1Token(im);
       if (vc1) {
-        return { kind: 'vc1', token: vc1.token, vc1, ws1: null, card: decodeDigiCardSummary(vc1.token) };
+        return { kind: 'vc1', token: vc1.token, vc1, wb1: null, ws1: null, card: decodeDigiCardSummary(vc1.token) };
       }
       const ws1 = decodeWaysongLpToken(im);
       if (ws1) {
-        return { kind: 'ws1', token: ws1.token, vc1: null, ws1, card: decodeDigiCardSummary(ws1.token) };
+        return { kind: 'ws1', token: ws1.token, vc1: null, wb1: null, ws1, card: decodeDigiCardSummary(ws1.token) };
       }
     }
     for (const sq of IMP1_SQUARES) {
@@ -592,24 +603,28 @@ export class Imp1PlinthController {
       if (!im) continue;
       const card = decodeDigiCardSummary(im);
       if (card) {
-        return { kind: 'im', token: card.token, vc1: null, ws1: null, card };
+        return { kind: 'im', token: card.token, vc1: null, wb1: null, ws1: null, card };
       }
     }
     if (this.urlTokenResonance) {
+      const wb1 = decodeVoxelCampWb1Token(this.urlTokenResonance);
+      if (wb1) {
+        return { kind: 'vc1', token: wb1.token, vc1: null, wb1, ws1: null, card: decodeDigiCardSummary(wb1.token) };
+      }
       const vc1 = decodeVoxelCampVc1Token(this.urlTokenResonance);
       if (vc1) {
-        return { kind: 'vc1', token: vc1.token, vc1, ws1: null, card: decodeDigiCardSummary(vc1.token) };
+        return { kind: 'vc1', token: vc1.token, vc1, wb1: null, ws1: null, card: decodeDigiCardSummary(vc1.token) };
       }
       const ws1 = decodeWaysongLpToken(this.urlTokenResonance);
       if (ws1) {
-        return { kind: 'ws1', token: ws1.token, vc1: null, ws1, card: decodeDigiCardSummary(ws1.token) };
+        return { kind: 'ws1', token: ws1.token, vc1: null, wb1: null, ws1, card: decodeDigiCardSummary(ws1.token) };
       }
       const card = decodeDigiCardSummary(this.urlTokenResonance);
       if (card) {
-        return { kind: 'im', token: card.token, vc1: null, ws1: null, card };
+        return { kind: 'im', token: card.token, vc1: null, wb1: null, ws1: null, card };
       }
     }
-    return { kind: 'none', token: null, vc1: null, ws1: null, card: null };
+    return { kind: 'none', token: null, vc1: null, wb1: null, ws1: null, card: null };
   }
 
   snapshot(): Imp1PlinthSnapshot {

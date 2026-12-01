@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CURATED_WAYSONG_LP } from './spoken-portal';
-import { CANONICAL_VCP01_TOKEN } from './story-mode';
+import { CANONICAL_VCP01_TOKEN, CANONICAL_WB1_PHENOL } from './story-mode';
 import {
   QUICK_STAGE_MOTIFS,
   STAGE_MOTIF_PALETTES,
@@ -161,6 +161,40 @@ describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
         expect(ctx?.ledgerHref).toBe(`https://inspiredmile.com/card#vc=${enc}`);
       }
       expect(store['cf-digicard']).toBe(CANONICAL_VCP01_TOKEN);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('parses ?wb1=WB1-..., #wb1=WB1-..., ?card=WB1-..., and #card=WB1-... into 3D WB1 workbench context with zero fetch calls', () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    try {
+      const store: Record<string, string> = {};
+      const mockStorage = { setItem: (k: string, v: string) => { store[k] = v; } };
+      const enc = encodeURIComponent(CANONICAL_WB1_PHENOL);
+
+      for (const loc of [
+        { search: `?wb1=${CANONICAL_WB1_PHENOL}`, hash: '' },
+        { search: '', hash: `#wb1=${CANONICAL_WB1_PHENOL}` },
+        { search: `?card=${CANONICAL_WB1_PHENOL}`, hash: '' },
+        { search: '', hash: `#card=${CANONICAL_WB1_PHENOL}` },
+      ]) {
+        const ctx = parseVrCrossMileContext(loc, mockStorage);
+        expect(ctx).not.toBeNull();
+        expect(ctx?.kind).toBe('vc1');
+        expect(ctx?.stageMotif).toBe('vc1');
+        expect(ctx?.wb1Summary?.cells).toHaveLength(9);
+        expect((ctx?.wb1Summary?.bonds.length ?? 0) >= 6).toBe(true);
+        expect(ctx?.storyHref).toBe(`/story?wb1=${enc}`);
+        expect(ctx?.theatreHref).toBe(`/theatre?wb1=${enc}`);
+        expect(ctx?.voxelcampHref).toBe(`https://voxelcamp.inspiredmile.com/?wb1=${enc}`);
+        expect(ctx?.chessHref).toBe(`https://chessfighter.inspiredmile.com/#wb1=${enc}`);
+        expect(ctx?.waysongHref).toBe(`https://waysong.inspiredmile.com/#wb1=${enc}`);
+        expect(ctx?.ledgerHref).toBe(`https://inspiredmile.com/card#wb1=${enc}`);
+      }
+      expect(store['cf-digicard']).toBe(CANONICAL_WB1_PHENOL);
       expect(fetchSpy).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();

@@ -282,9 +282,112 @@ export type VoxelCampSovereignRank =
 export const CANONICAL_VCP01_TOKEN =
   'VC1-AVYLMCAABgsLVkMABhBrwBJrYBRsgBZsYBhsgBpsYBxsYB5sYCBsYBBtYBJtYIQ';
 
+/** Canonical `WB1-` 3D Collaborative Workbench test vectors (`voxelcamp-web/crates/vc-core/src/workbench.rs`). */
+export const CANONICAL_WB1_PHENOL = 'WB1-AQkOUgqTCpQK0grVCxMLFA1VCOML';
+export const CANONICAL_WB1_HALF_ADDER =
+  'WB1-ARQEgQSCBIMEhASFBIYFQQVCBUMFRAVFBUYEiwaMBI0FSwdMBU0IlglWsA';
+
+/** Canonical `WB1` workbench element kinds (`1..=8`). */
+export const VOXELCAMP_WB1_ELEMENTS = [
+  'Empty',
+  'MarbleVoxel',
+  'CopperBus',
+  'LogicGate',
+  'PhotonBeacon',
+  'CarbonAtom',
+  'OxygenAtom',
+  'NitrogenAtom',
+  'SynapseSoma',
+] as const;
+
+export type VoxelCampWb1ElementName = Exclude<(typeof VOXELCAMP_WB1_ELEMENTS)[number], 'Empty'>;
+export type VoxelCampWb1BondKind = 'covalent' | 'neural_axon' | 'circuit_trace';
+
+export interface VoxelCampWb1Cell {
+  x: number;
+  y: number;
+  z: number;
+  kind: number;
+  elementName: VoxelCampWb1ElementName;
+}
+
+export interface VoxelCampWb1Bond {
+  fromIdx: number;
+  toIdx: number;
+  kind: VoxelCampWb1BondKind;
+}
+
+export interface DecodedWb1 {
+  cellCount: number;
+  cells: VoxelCampWb1Cell[];
+  bonds: VoxelCampWb1Bond[];
+  bondCount: number;
+  catalogId: string;
+  domainLabel: string;
+}
+
+export type VoxelCampWb1Summary = DecodedWb1 & { token: string };
+
+export interface VoxelCampWb1ElementSpec {
+  kind: number;
+  name: VoxelCampWb1ElementName;
+  hex: string;
+  shape: 'sphere' | 'box';
+  diffuseRgb: readonly [number, number, number];
+  emissiveRgb: readonly [number, number, number];
+  metalness: number;
+  roughness: number;
+}
+
+const WB1_ELEMENT_PALETTE: Readonly<
+  Record<
+    number,
+    {
+      name: VoxelCampWb1ElementName;
+      hex: string;
+      shape: 'sphere' | 'box';
+      rgb: readonly [number, number, number];
+      emissiveScale: number;
+      metalness: number;
+      roughness: number;
+    }
+  >
+> = {
+  1: { name: 'MarbleVoxel', hex: '#dbd4c4', shape: 'box', rgb: [0.859, 0.831, 0.769], emissiveScale: 0.14, metalness: 0.1, roughness: 0.65 },
+  2: { name: 'CopperBus', hex: '#eb8f3d', shape: 'box', rgb: [0.922, 0.561, 0.239], emissiveScale: 0.28, metalness: 0.78, roughness: 0.28 },
+  3: { name: 'LogicGate', hex: '#2ec7f5', shape: 'box', rgb: [0.18, 0.78, 0.961], emissiveScale: 0.45, metalness: 0.38, roughness: 0.24 },
+  4: { name: 'PhotonBeacon', hex: '#ffd64d', shape: 'box', rgb: [1.0, 0.839, 0.302], emissiveScale: 0.55, metalness: 0.35, roughness: 0.18 },
+  5: { name: 'CarbonAtom', hex: '#3d4557', shape: 'sphere', rgb: [0.239, 0.271, 0.341], emissiveScale: 0.22, metalness: 0.25, roughness: 0.48 },
+  6: { name: 'OxygenAtom', hex: '#f03d52', shape: 'sphere', rgb: [0.941, 0.239, 0.322], emissiveScale: 0.38, metalness: 0.2, roughness: 0.34 },
+  7: { name: 'NitrogenAtom', hex: '#428afa', shape: 'sphere', rgb: [0.259, 0.541, 0.98], emissiveScale: 0.38, metalness: 0.2, roughness: 0.34 },
+  8: { name: 'SynapseSoma', hex: '#c25cfa', shape: 'sphere', rgb: [0.761, 0.361, 0.98], emissiveScale: 0.48, metalness: 0.28, roughness: 0.26 },
+};
+
+/** Return canonical PBR / StandardMaterial RGB, emissive & primitive shape spec for a `WB1` element (`1..8`). */
+export function getWb1ElementSpec(kind: number): VoxelCampWb1ElementSpec {
+  const idx = Number.isFinite(kind) ? Math.max(1, Math.min(8, Math.trunc(kind))) : 1;
+  const entry = WB1_ELEMENT_PALETTE[idx];
+  const [r, g, b] = entry.rgb;
+  const s = entry.emissiveScale;
+  return {
+    kind: idx,
+    name: entry.name,
+    hex: entry.hex,
+    shape: entry.shape,
+    diffuseRgb: [r, g, b],
+    emissiveRgb: [
+      Math.round(r * s * 1000) / 1000,
+      Math.round(g * s * 1000) / 1000,
+      Math.round(b * s * 1000) / 1000,
+    ],
+    metalness: entry.metalness,
+    roughness: entry.roughness,
+  };
+}
+
 export interface SovereignCardSummary {
   token: string;
-  format: 'IM1' | 'IM2' | 'WS1' | 'VC1';
+  format: 'IM1' | 'IM2' | 'WS1' | 'VC1' | 'WB1';
   origin?: 'sonnetman' | 'chessfighter' | 'waysong' | 'voxelcamp';
   uid: string;
   elo: number;
@@ -312,6 +415,9 @@ export interface SovereignCardSummary {
   vcVoxelCount?: number;
   vcDesignSeed?: number;
   vcOps?: VoxelCampVc1Op[];
+  wb1Cells?: VoxelCampWb1Cell[];
+  wb1Bonds?: VoxelCampWb1Bond[];
+  wb1BondCount?: number;
 }
 
 /**
@@ -351,6 +457,7 @@ const DIGICARD_STORAGE_KEYS = [
   'cf-digicard',
   'ws-digicard',
   'vc-digicard',
+  'wb1-digicard',
   'digicard',
   'inspired-mile-digicard',
   'sovereign-card',
@@ -358,6 +465,7 @@ const DIGICARD_STORAGE_KEYS = [
   'im1_token',
   'ws1_token',
   'vc1_token',
+  'wb1_token',
 ] as const;
 
 function decodeBase64UrlBytes(b64url: string): Uint8Array | null {
@@ -565,10 +673,83 @@ function decodeVc1Payload(token: string): DecodedVc1 | null {
   };
 }
 
+function decodeWb1Payload(token: string): DecodedWb1 | null {
+  if (!token.startsWith('WB1-')) return null;
+  const buf = decodeBase64UrlBytes(token.slice(4));
+  if (!buf || buf.length < 3 || buf[0] !== 0x01) return null;
+  const n = buf[1];
+  if (n > 160 || buf.length !== 2 + n * 2 + 1) return null;
+  if (computeWs1Crc8(buf, buf.length - 1) !== buf[buf.length - 1]) return null;
+
+  const cells: VoxelCampWb1Cell[] = [];
+  let hasAtoms = false;
+  let hasSynapses = false;
+  let hasCircuits = false;
+
+  for (let idx = 0; idx < n; idx++) {
+    const off = 2 + idx * 2;
+    const packed = (buf[off] << 8) | buf[off + 1];
+    if ((packed >> 13) !== 0) return null;
+    const x = packed & 0x7;
+    const y = (packed >> 3) & 0x7;
+    if (y >= 6) return null;
+    const z = (packed >> 6) & 0x7;
+    const kind = (packed >> 9) & 0xf;
+    if (kind < 1 || kind > 8) return null;
+    if (kind >= 5 && kind <= 7) hasAtoms = true;
+    else if (kind === 8) hasSynapses = true;
+    else if (kind >= 2 && kind <= 4) hasCircuits = true;
+    cells.push({
+      x,
+      y,
+      z,
+      kind,
+      elementName: VOXELCAMP_WB1_ELEMENTS[kind] as VoxelCampWb1ElementName,
+    });
+  }
+
+  const bonds: VoxelCampWb1Bond[] = [];
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const dx = cells[i].x - cells[j].x;
+      const dy = cells[i].y - cells[j].y;
+      const dz = cells[i].z - cells[j].z;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      const ki = cells[i].kind;
+      const kj = cells[j].kind;
+      if (ki >= 5 && ki <= 7 && kj >= 5 && kj <= 7 && d2 >= 1 && d2 <= 2) {
+        bonds.push({ fromIdx: i, toIdx: j, kind: 'covalent' });
+      } else if (ki === 8 && kj === 8 && d2 >= 1 && d2 <= 6) {
+        bonds.push({ fromIdx: i, toIdx: j, kind: 'neural_axon' });
+      } else if (ki >= 2 && ki <= 4 && kj >= 2 && kj <= 4 && d2 === 1) {
+        bonds.push({ fromIdx: i, toIdx: j, kind: 'circuit_trace' });
+      }
+    }
+  }
+
+  const domainLabel = hasAtoms
+    ? 'Molecular Workbench'
+    : hasSynapses
+      ? 'Neural Workbench'
+      : hasCircuits
+        ? 'Circuit Workbench'
+        : 'Kruzhok Workbench';
+
+  return {
+    cellCount: n,
+    cells,
+    bonds,
+    bondCount: bonds.length,
+    catalogId: `WB-${String(n).padStart(2, '0')}`,
+    domainLabel,
+  };
+}
+
 function isValidCardTokenCandidate(candidate: string): boolean {
   if (DIGICARD_TOKEN_RE.test(candidate)) return true;
   if (candidate.startsWith('WS1-')) return decodeWs1Payload(candidate) !== null;
   if (candidate.startsWith('VC1-')) return decodeVc1Payload(candidate) !== null;
+  if (candidate.startsWith('WB1-')) return decodeWb1Payload(candidate) !== null;
   return false;
 }
 
@@ -595,6 +776,9 @@ export function extractDigiCardToken(raw: string | null | undefined): string | n
         'im1_token',
         'ws1_token',
         'vc1_token',
+        'wb1_token',
+        'wb_code',
+        'wb1',
         'vc_code',
         'vc',
         'ws_code',
@@ -619,6 +803,39 @@ export function extractDigiCardToken(raw: string | null | undefined): string | n
 export function decodeDigiCardSummary(rawToken: string | null | undefined): SovereignCardSummary | null {
   const token = extractDigiCardToken(rawToken);
   if (!token) return null;
+
+  if (token.startsWith('WB1-')) {
+    const wb = decodeWb1Payload(token);
+    if (!wb) return null;
+    const rank: VoxelCampSovereignRank =
+      wb.bondCount >= 6 ? 'Meister Polymath' : wb.cellCount >= 3 ? 'Kruzhok Inventor' : 'Wayfarer Apprentice';
+    return {
+      token,
+      format: 'WB1',
+      origin: 'voxelcamp',
+      uid: token.slice(4, 12),
+      elo: 1200,
+      wins: 0,
+      losses: 0,
+      captures: 0,
+      promotions: 0,
+      verses: Math.max(1, wb.bondCount || wb.cellCount),
+      stage: Math.min(5, Math.max(1, Math.ceil(wb.cellCount / 4))),
+      rarity: rank,
+      hasChessFeats: false,
+      hasVoxelCampFeats: true,
+      vcCatalogId: wb.catalogId,
+      vcBiome: 'Polymath Citadel',
+      vcSovereignRank: rank,
+      vcMasteredCount: Math.min(12, wb.cellCount),
+      vcVivaPassed: wb.bondCount > 0,
+      vcShadowboxPassed: wb.cellCount >= 6,
+      vcVoxelCount: wb.cellCount,
+      wb1Cells: wb.cells,
+      wb1Bonds: wb.bonds,
+      wb1BondCount: wb.bondCount,
+    };
+  }
 
   if (token.startsWith('VC1-')) {
     const vc = decodeVc1Payload(token);
@@ -772,6 +989,16 @@ export function decodeVoxelCampVc1Token(
   return vc ? { token, ...vc } : null;
 }
 
+/** Decode a CRC-8-verified WB1- VoxelCamp 3D Collaborative Workbench token completely offline in browser memory. */
+export function decodeVoxelCampWb1Token(
+  rawToken: string | null | undefined,
+): VoxelCampWb1Summary | null {
+  const token = extractDigiCardToken(rawToken);
+  if (!token || !token.startsWith('WB1-')) return null;
+  const wb = decodeWb1Payload(token);
+  return wb ? { token, ...wb } : null;
+}
+
 function parseCardFromQueryFragment(fragment: string | null | undefined): SovereignCardSummary | null {
   if (!fragment) return null;
   const direct = decodeDigiCardSummary(fragment);
@@ -780,7 +1007,7 @@ function parseCardFromQueryFragment(fragment: string | null | undefined): Sovere
   if (!cleaned.includes('=')) return null;
   try {
     const params = new URLSearchParams(cleaned);
-    for (const key of ['card', 'vc', 'ws', 'token']) {
+    for (const key of ['card', 'vc', 'wb1', 'ws', 'token']) {
       const parsed = decodeDigiCardSummary(params.get(key));
       if (parsed) return parsed;
     }
@@ -823,9 +1050,11 @@ export function getActiveDigiCardToken(
       const fromUrl =
         extractDigiCardToken(searchParams.get('card')) ??
         extractDigiCardToken(searchParams.get('vc')) ??
+        extractDigiCardToken(searchParams.get('wb1')) ??
         extractDigiCardToken(searchParams.get('ws')) ??
         extractDigiCardToken(hashParams.get('card')) ??
         extractDigiCardToken(hashParams.get('vc')) ??
+        extractDigiCardToken(hashParams.get('wb1')) ??
         extractDigiCardToken(hashParams.get('ws'));
       if (fromUrl) {
         try {
@@ -851,7 +1080,7 @@ export function getActiveDigiCardToken(
     }
     for (let i = 0; i < storage.length; i++) {
       const key = storage.key(i);
-      if (key && /digicard|sovereign|(?:im[12]|ws1?|vc1?)[_-]?token/i.test(key)) {
+      if (key && /digicard|sovereign|(?:im[12]|ws1?|vc1?|wb1?)[_-]?token/i.test(key)) {
         const token = extractDigiCardToken(storage.getItem(key));
         if (token) return token;
       }
@@ -890,11 +1119,14 @@ export function getChessFighterWorldTourUrl(tokenOverride?: string | null): stri
 }
 
 /**
- * Build the Chess Fighter 42.3 3D Voxel Sanctum Monument URL (`#vc=<VC1>`) when a `VC1-`
- * VoxelCamp Blueprint token is active, falling back to `getChessFighterWorldTourUrl` otherwise.
+ * Build the Chess Fighter 42.3 3D Voxel Sanctum Monument URL (`#vc=<VC1>` or `#wb1=<WB1>`)
+ * when a `VC1-` or `WB1-` token is active, falling back to `getChessFighterWorldTourUrl` otherwise.
  */
 export function getChessFighterMonumentUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
+  if (token && token.startsWith('WB1-')) {
+    return `https://chessfighter.inspiredmile.com/#wb1=${encodeURIComponent(token)}`;
+  }
   if (token && token.startsWith('VC1-')) {
     return `https://chessfighter.inspiredmile.com/#vc=${encodeURIComponent(token)}`;
   }
@@ -902,12 +1134,15 @@ export function getChessFighterMonumentUrl(tokenOverride?: string | null): strin
 }
 
 /**
- * Build the Fourth-Mile VoxelCamp Kruzhok URL, carrying `#vc=<VC1>` for VC1 Blueprints,
- * `#ws=<WS1>` for WS1 Vinyl LPs, or `#card=<IM>` for DigiCards.
+ * Build the Fourth-Mile VoxelCamp Kruzhok URL, carrying `?wb1=<WB1>` for WB1 Workbenches,
+ * `#vc=<VC1>` for VC1 Blueprints, `#ws=<WS1>` for WS1 Vinyl LPs, or `#card=<IM>` for DigiCards.
  */
 export function getVoxelCampUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (!token) return 'https://voxelcamp.inspiredmile.com/';
+  if (token.startsWith('WB1-')) {
+    return `https://voxelcamp.inspiredmile.com/?wb1=${encodeURIComponent(token)}`;
+  }
   if (token.startsWith('VC1-')) {
     return `https://voxelcamp.inspiredmile.com/#vc=${encodeURIComponent(token)}`;
   }
@@ -919,13 +1154,16 @@ export function getVoxelCampUrl(tokenOverride?: string | null): string {
 
 /**
  * Build the Waysong Ezo Road-Song URL, carrying `#ws=<WS1>` for WS1 Vinyl LPs,
- * `#vc=<VC1>` for VC1 VoxelCamp Blueprints, or `#card=<IM>` for DigiCards.
+ * `#vc=<VC1>` for VC1 Blueprints, `#wb1=<WB1>` for WB1 Workbenches, or `#card=<IM>` for DigiCards.
  */
 export function getWaysongUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (!token) return 'https://waysong.inspiredmile.com/';
   if (token.startsWith('WS1-')) {
     return `https://waysong.inspiredmile.com/#ws=${encodeURIComponent(token)}`;
+  }
+  if (token.startsWith('WB1-')) {
+    return `https://waysong.inspiredmile.com/#wb1=${encodeURIComponent(token)}`;
   }
   if (token.startsWith('VC1-')) {
     return `https://waysong.inspiredmile.com/#vc=${encodeURIComponent(token)}`;
@@ -935,13 +1173,16 @@ export function getWaysongUrl(tokenOverride?: string | null): string {
 
 /**
  * Build the Inspired Mile Card Ledger URL, carrying `#ws=<WS1>` for WS1 Vinyl LPs,
- * `#vc=<VC1>` for VC1 VoxelCamp Blueprints, or `#card=<IM>` for DigiCards.
+ * `#vc=<VC1>` for VC1 Blueprints, `#wb1=<WB1>` for WB1 Workbenches, or `#card=<IM>` for DigiCards.
  */
 export function getInspiredMileCardLedgerUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (!token) return 'https://inspiredmile.com/card';
   if (token.startsWith('WS1-')) {
     return `https://inspiredmile.com/card#ws=${encodeURIComponent(token)}`;
+  }
+  if (token.startsWith('WB1-')) {
+    return `https://inspiredmile.com/card#wb1=${encodeURIComponent(token)}`;
   }
   if (token.startsWith('VC1-')) {
     return `https://inspiredmile.com/card#vc=${encodeURIComponent(token)}`;

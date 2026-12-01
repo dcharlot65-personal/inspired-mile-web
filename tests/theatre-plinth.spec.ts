@@ -627,7 +627,13 @@ test.describe('Theatre IMP1 Smart Plinth: BLE GATT, Quest 3 WebXR & 5-Device Sui
       hasVoxel0: Boolean((window as any).__theatre.theatre.scene.getMeshByName('vc1-voxel-0')),
       hasVoxel10: Boolean((window as any).__theatre.theatre.scene.getMeshByName('vc1-voxel-10')),
     }));
-    expect(urlProp.info).toEqual({ active: true, catalogId: 'VC-06', renderedBlocks: 11 });
+    expect(urlProp.info).toEqual({
+      active: true,
+      protocol: 'VC1',
+      catalogId: 'VC-06',
+      renderedBlocks: 11,
+      bondCount: 0,
+    });
     expect(urlProp.hasNode).toBe(true);
     expect(urlProp.hasVoxel0).toBe(true);
     expect(urlProp.hasVoxel10).toBe(true);
@@ -637,8 +643,10 @@ test.describe('Theatre IMP1 Smart Plinth: BLE GATT, Quest 3 WebXR & 5-Device Sui
     await page.waitForFunction(() => Boolean((window as any).__theatre?.session));
     expect(await page.evaluate(() => (window as any).__theatreVc1Prop)).toEqual({
       active: false,
+      protocol: null,
       catalogId: null,
       renderedBlocks: 0,
+      bondCount: 0,
     });
 
     await page.evaluate(async (tok) => {
@@ -651,8 +659,10 @@ test.describe('Theatre IMP1 Smart Plinth: BLE GATT, Quest 3 WebXR & 5-Device Sui
     await expect(page.locator('#plinth-resonance-code')).toContainText('VC1 · VC-06 · Meister Polymath · 1/12');
     expect(await page.evaluate(() => (window as any).__theatreVc1Prop)).toEqual({
       active: true,
+      protocol: 'VC1',
       catalogId: 'VC-06',
       renderedBlocks: 11,
+      bondCount: 0,
     });
     const d2Led = await page.evaluate(() => (window as any).__theatre.plinth.snapshot().squares.d2.led);
     expect(d2Led).toEqual({ sq: 'd2', rgb: [14, 165, 233], mode: 'breathe' });
@@ -667,10 +677,26 @@ test.describe('Theatre IMP1 Smart Plinth: BLE GATT, Quest 3 WebXR & 5-Device Sui
       hasVoxel0: Boolean((window as any).__theatre.theatre.scene.getMeshByName('vc1-voxel-0')),
     }));
     expect(afterLift).toEqual({
-      info: { active: false, catalogId: null, renderedBlocks: 0 },
+      info: { active: false, protocol: null, catalogId: null, renderedBlocks: 0, bondCount: 0 },
       hasNode: false,
       hasVoxel0: false,
     });
+
+    // 3. Direct URL arrival (/theatre?wb1=WB1-AQkOUgqTCpQK0grVCxMLFA1VCOML) renders 9 molecular cells & >= 6 covalent bond struts
+    const sampleWb1 = 'WB1-AQkOUgqTCpQK0grVCxMLFA1VCOML';
+    await page.goto(`/theatre?wb1=${encodeURIComponent(sampleWb1)}&seed=11`);
+    await page.waitForFunction(() => Boolean((window as any).__theatre?.session));
+    const wb1State = await page.evaluate(() => ({
+      info: (window as any).__theatreVc1Prop,
+      hasVoxel8: Boolean((window as any).__theatre.theatre.scene.getMeshByName('vc1-voxel-8')),
+      hasBond0: Boolean((window as any).__theatre.theatre.scene.getMeshByName('vc1-bond-0')),
+    }));
+    expect(wb1State.info.active).toBe(true);
+    expect(wb1State.info.protocol).toBe('WB1');
+    expect(wb1State.info.renderedBlocks).toBe(9);
+    expect(wb1State.info.bondCount).toBeGreaterThanOrEqual(6);
+    expect(wb1State.hasVoxel8).toBe(true);
+    expect(wb1State.hasBond0).toBe(true);
     expect(foreign).toEqual([]);
     await context.close();
   });

@@ -353,7 +353,11 @@ await loadArea('about');
       plinthConnBadge.textContent = snap.firmware ? `IMP1 · ${modeTag} · ${snap.firmware}` : `IMP1 · ${modeTag}`;
       plinthConnDot.className = `w-2 h-2 rounded-full ${snap.active ? 'bg-emerald-400 animate-pulse' : 'bg-obsidian-500'}`;
 
-      if (snap.resonance.kind === 'vc1' && snap.resonance.vc1) {
+      if (snap.resonance.kind === 'vc1' && snap.resonance.wb1) {
+        plinthResonancePill.classList.remove('hidden');
+        plinthResonancePill.classList.add('inline-flex');
+        plinthResonanceCode.textContent = `WB1 · ${snap.resonance.wb1.catalogId} · ${snap.resonance.wb1.cellCount} cells · ${snap.resonance.wb1.bondCount} bonds`;
+      } else if (snap.resonance.kind === 'vc1' && snap.resonance.vc1) {
         plinthResonancePill.classList.remove('hidden');
         plinthResonancePill.classList.add('inline-flex');
         plinthResonanceCode.textContent = `VC1 · ${snap.resonance.vc1.catalogId} · ${snap.resonance.vc1.sovereignRank} · ${snap.resonance.vc1.masteredCount}/12`;
@@ -566,9 +570,11 @@ await loadArea('about');
     const initialCrossMileToken =
       params.get('card') ??
       params.get('vc') ??
+      params.get('wb1') ??
       params.get('ws') ??
       hashParams.get('card') ??
       hashParams.get('vc') ??
+      hashParams.get('wb1') ??
       hashParams.get('ws');
     if (initialCrossMileToken) {
       plinth.setUrlCrossMileToken(initialCrossMileToken);
@@ -576,7 +582,16 @@ await loadArea('about');
     window.addEventListener('hashchange', () => {
       const hp = new URLSearchParams(window.location.hash.replace(/^#/, ''));
       const sp = new URLSearchParams(window.location.search);
-      plinth.setUrlCrossMileToken(sp.get('card') ?? sp.get('vc') ?? sp.get('ws') ?? hp.get('card') ?? hp.get('vc') ?? hp.get('ws'));
+      plinth.setUrlCrossMileToken(
+        sp.get('card') ??
+          sp.get('vc') ??
+          sp.get('wb1') ??
+          sp.get('ws') ??
+          hp.get('card') ??
+          hp.get('vc') ??
+          hp.get('wb1') ??
+          hp.get('ws'),
+      );
     });
     const wantCfTagDemo = params.get('cftag') === 'demo' || hashParams.get('cftag') === 'demo';
     if (params.get('plinth') === 'virtual' || hashParams.get('plinth') === 'virtual' || wantCfTagDemo) {

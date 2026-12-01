@@ -15,6 +15,7 @@ test.use({ serviceWorkers: 'block' });
 
 const SAMPLE_WS1 = 'WS1-ARkgAGQNXAAwDCooHk5BOmQ4KEE';
 const SAMPLE_VC1 = 'VC1-AVYLMCAABgsLVkMABhBrwBJrYBRsgBZsYBhsgBpsYBxsYB5sYCBsYBBtYBJtYIQ';
+const SAMPLE_WB1 = 'WB1-AQkOUgqTCpQK0grVCxMLFA1VCOML';
 
 interface DeviceProfile {
   name: string;
@@ -264,14 +265,40 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
       if (vc1Snapshot && vc1PropState) {
         expect(vc1PropState).toEqual({
           active: true,
+          protocol: 'VC1',
           catalogId: 'VC-06',
           renderedBlocks: 11,
+          bondCount: 0,
         });
       }
       await expectNoHorizontalOverflow(page, `${device.name} /vr?vc=VC1`);
       if (device.hasTouch) {
         await expectMinTargetHeight(page, '#vr-crossmile-banner a', 44, `${device.name} vr vc1 banner pills`);
       }
+
+      // 5. WB1- 3D Collaborative Workbench on /vr?wb1=... materializes 9 cells + >= 6 covalent bond struts
+      const encWb1 = encodeURIComponent(SAMPLE_WB1);
+      await page.goto(`/vr?wb1=${SAMPLE_WB1}`);
+      await expect(page.locator('#vr-crossmile-banner')).toBeVisible();
+      await expect(page.locator('#vr-crossmile-chip')).toContainText('WB1 · WB-09 · 9 cells · 8 bonds');
+      await expect(page.locator('#vr-link-voxelcamp')).toHaveAttribute(
+        'href',
+        `https://voxelcamp.inspiredmile.com/?wb1=${encWb1}`,
+      );
+      await expect(page.locator('#vr-link-chessfighter')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/#wb1=${encWb1}`,
+      );
+      const wb1PropState = await page.evaluate(
+        () => (window as any).__vrEngine?.getVc1PropState?.() ?? (window as any).__sonnetVrVc1Prop ?? null,
+      );
+      if (vc1Snapshot && wb1PropState) {
+        expect(wb1PropState.active).toBe(true);
+        expect(wb1PropState.protocol).toBe('WB1');
+        expect(wb1PropState.renderedBlocks).toBe(9);
+        expect(wb1PropState.bondCount).toBeGreaterThanOrEqual(6);
+      }
+      await expectNoHorizontalOverflow(page, `${device.name} /vr?wb1=WB1`);
 
       await context.close();
     });
@@ -323,6 +350,11 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     await expect(page.locator('#vr-crossmile-chip')).toHaveText('VC1 · VC-06 · Meister Polymath · 1/12');
     expect(foreign, 'zero foreign requests before age gate on /vr?vc=VC1-...').toEqual([]);
 
+    await page.goto(`/vr?wb1=${SAMPLE_WB1}`);
+    await expect(page.locator('#vr-crossmile-banner')).toHaveClass(/^(?!.*\bhidden\b)/);
+    await expect(page.locator('#vr-crossmile-chip')).toContainText('WB1 · WB-09 · 9 cells · 8 bonds');
+    expect(foreign, 'zero foreign requests before age gate on /vr?wb1=WB1-...').toEqual([]);
+
     // Switch to Arabic (RTL) and verify localized banner + LTR proper-name isolation
     await page.evaluate(() => {
       localStorage.setItem('inspired-mile-age-verified', 'adult');
@@ -351,10 +383,11 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(llmsText).toContain('https://waysong.inspiredmile.com/');
     expect(llmsText).toContain('https://voxelcamp.inspiredmile.com/');
     expect(llmsText).toContain('VC1-');
+    expect(llmsText).toContain('WB1-');
     expect(llmsText).toContain('vc1-stage-prop');
-    expect(llmsText).toContain('cf-relay v3.9.0');
-    expect(llmsText).toContain('/ws/blueprints');
-    expect(llmsText).toContain('@inspiredmile/sdk v1.4.0');
+    expect(llmsText).toContain('cf-relay v3.9.1');
+    expect(llmsText).toContain('/ws/blueprints/glb');
+    expect(llmsText).toContain('@inspiredmile/sdk v1.5.0');
     expect(llmsText).toContain('Chess Fighter 42.3');
     expect(llmsText).toContain('Waysong 11.5');
     expect(llmsText).toContain('VoxelCamp 3.1');
@@ -367,14 +400,15 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(mcpRes.status()).toBe(200);
     const mcpJson = await mcpRes.json();
     expect(mcpJson.mcp?.url).toBe('https://chessfighter.inspiredmile.com/ws/mcp');
-    expect(mcpJson.mcp?.relay_version).toBe('cf-relay v3.9.0');
-    expect(mcpJson.mcp?.tool_count).toBe(12);
+    expect(mcpJson.mcp?.relay_version).toBe('cf-relay v3.9.1');
+    expect(mcpJson.mcp?.tool_count).toBe(13);
     expect(mcpJson.apis?.voxelcamp_blueprints).toBe('https://chessfighter.inspiredmile.com/ws/blueprints');
+    expect(mcpJson.apis?.voxelcamp_blueprints_glb).toBe('https://chessfighter.inspiredmile.com/ws/blueprints/glb');
     expect(mcpJson.sdk?.npm).toBe('@inspiredmile/sdk');
-    expect(mcpJson.sdk?.version).toBe('1.4.0');
+    expect(mcpJson.sdk?.version).toBe('1.5.0');
     expect(mcpJson.versions).toEqual({
-      cf_relay: '3.9.0',
-      sdk: '1.4.0',
+      cf_relay: '3.9.1',
+      sdk: '1.5.0',
       chessfighter: '42.3',
       waysong: '11.5',
       voxelcamp: '3.1',

@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   CANONICAL_VCP01_TOKEN,
+  CANONICAL_WB1_HALF_ADDER,
+  CANONICAL_WB1_PHENOL,
   VOXELCAMP_BIOMES,
   VOXELCAMP_MATERIAL_NAMES,
   decodeDigiCardSummary,
   decodeVoxelCampVc1Token,
+  decodeVoxelCampWb1Token,
   getActiveDigiCardToken,
   getChessFighterMonumentUrl,
   getEffectiveVc1RenderOps,
@@ -12,6 +15,7 @@ import {
   getVc1MaterialSpec,
   getVoxelCampUrl,
   getWaysongUrl,
+  getWb1ElementSpec,
   parseStoryCardContext,
 } from './story-mode';
 
@@ -224,5 +228,81 @@ describe('VC1- VoxelCamp Mastery & Blueprint offline codec & Cross-Mile routing'
     expect(getWaysongUrl(CANONICAL_VCP01_TOKEN)).toBe(`https://waysong.inspiredmile.com/#vc=${enc}`);
     expect(getInspiredMileCardLedgerUrl(CANONICAL_VCP01_TOKEN)).toBe(`https://inspiredmile.com/card#vc=${enc}`);
     expect(getVoxelCampUrl(null)).toBe('https://voxelcamp.inspiredmile.com/');
+  });
+
+  it('decodes CANONICAL_WB1_PHENOL and CANONICAL_WB1_HALF_ADDER, rejects y>=6 & CRC-8 tamper, and builds WB1 Cross-Mile URLs', () => {
+    const phenol = decodeVoxelCampWb1Token(CANONICAL_WB1_PHENOL);
+    expect(phenol).not.toBeNull();
+    expect(phenol?.cellCount).toBe(9);
+    expect(phenol?.cells).toHaveLength(9);
+    expect(phenol?.bondCount).toBeGreaterThanOrEqual(6);
+    expect(phenol?.bonds.every((b) => b.kind === 'covalent')).toBe(true);
+
+    const halfAdder = decodeVoxelCampWb1Token(CANONICAL_WB1_HALF_ADDER);
+    expect(halfAdder).not.toBeNull();
+    expect(halfAdder?.cellCount).toBe(20);
+    expect(halfAdder?.bondCount).toBeGreaterThan(0);
+    expect(halfAdder?.bonds.every((b) => b.kind === 'circuit_trace')).toBe(true);
+
+    // Neural axon bond check (two SynapseSoma kind=8 cells at d2 = 5 <= 6)
+    const mintWb1 = (packedCells: number[], forceVersion = 0x01): string => {
+      const buf = new Uint8Array(2 + packedCells.length * 2 + 1);
+      buf[0] = forceVersion;
+      buf[1] = packedCells.length;
+      packedCells.forEach((p, i) => {
+        buf[2 + i * 2] = (p >> 8) & 0xff;
+        buf[2 + i * 2 + 1] = p & 0xff;
+      });
+      buf[buf.length - 1] = computeCrc8(buf, buf.length - 1);
+      let bin = '';
+      for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+      return `WB1-${btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+    };
+
+    const packCell = (x: number, y: number, z: number, kind: number, rem = 0) =>
+      (x & 0x7) | ((y & 0x7) << 3) | ((z & 0x7) << 6) | ((kind & 0xf) << 9) | (rem << 13);
+
+    const neuralWb1 = decodeVoxelCampWb1Token(
+      mintWb1([packCell(1, 1, 1, 8), packCell(3, 2, 1, 8)]),
+    );
+    expect(neuralWb1?.bondCount).toBe(1);
+    expect(neuralWb1?.bonds[0].kind).toBe('neural_axon');
+
+    // Reject y >= 6, kind === 0, kind === 9, and non-zero upper bits
+    expect(decodeVoxelCampWb1Token(mintWb1([packCell(0, 6, 0, 5)]))).toBeNull();
+    expect(decodeVoxelCampWb1Token(mintWb1([packCell(0, 2, 0, 0)]))).toBeNull();
+    expect(decodeVoxelCampWb1Token(mintWb1([packCell(0, 2, 0, 9)]))).toBeNull();
+    expect(decodeVoxelCampWb1Token(mintWb1([packCell(0, 2, 0, 5, 1)]))).toBeNull();
+    // Reject CRC-8 tamper
+    expect(decodeVoxelCampWb1Token(`${CANONICAL_WB1_PHENOL.slice(0, -1)}A`)).toBeNull();
+
+    // Element spec shapes & signature hexes
+    expect(getWb1ElementSpec(6)).toMatchObject({ name: 'OxygenAtom', hex: '#f03d52', shape: 'sphere' });
+    expect(getWb1ElementSpec(7)).toMatchObject({ name: 'NitrogenAtom', hex: '#428afa', shape: 'sphere' });
+    expect(getWb1ElementSpec(5)).toMatchObject({ name: 'CarbonAtom', hex: '#3d4557', shape: 'sphere' });
+    expect(getWb1ElementSpec(8)).toMatchObject({ name: 'SynapseSoma', hex: '#c25cfa', shape: 'sphere' });
+    expect(getWb1ElementSpec(4)).toMatchObject({ name: 'PhotonBeacon', hex: '#ffd64d', shape: 'box' });
+    expect(getWb1ElementSpec(3)).toMatchObject({ name: 'LogicGate', hex: '#2ec7f5', shape: 'box' });
+    expect(getWb1ElementSpec(2)).toMatchObject({ name: 'CopperBus', hex: '#eb8f3d', shape: 'box' });
+    expect(getWb1ElementSpec(1)).toMatchObject({ name: 'MarbleVoxel', hex: '#dbd4c4', shape: 'box' });
+
+    // Query/hash & Cross-Mile URL builders for WB1-
+    for (const [s, h] of [
+      [`?wb1=${CANONICAL_WB1_PHENOL}`, ''],
+      ['', `#wb1=${CANONICAL_WB1_PHENOL}`],
+      [`?card=${CANONICAL_WB1_PHENOL}`, ''],
+      ['', `#card=${CANONICAL_WB1_PHENOL}`],
+    ] as const) {
+      const ctx = parseStoryCardContext(s, h);
+      expect(ctx?.format).toBe('WB1');
+      expect(ctx?.origin).toBe('voxelcamp');
+      expect(ctx?.wb1BondCount).toBeGreaterThanOrEqual(6);
+    }
+
+    const encWb = encodeURIComponent(CANONICAL_WB1_PHENOL);
+    expect(getVoxelCampUrl(CANONICAL_WB1_PHENOL)).toBe(`https://voxelcamp.inspiredmile.com/?wb1=${encWb}`);
+    expect(getInspiredMileCardLedgerUrl(CANONICAL_WB1_PHENOL)).toBe(`https://inspiredmile.com/card#wb1=${encWb}`);
+    expect(getWaysongUrl(CANONICAL_WB1_PHENOL)).toBe(`https://waysong.inspiredmile.com/#wb1=${encWb}`);
+    expect(getChessFighterMonumentUrl(CANONICAL_WB1_PHENOL)).toBe(`https://chessfighter.inspiredmile.com/#wb1=${encWb}`);
   });
 });

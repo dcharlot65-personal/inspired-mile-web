@@ -18,7 +18,7 @@ import { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -36,8 +36,11 @@ import { TextBlock } from '@babylonjs/gui/2D/controls/textBlock';
 import { getCardById, type Card } from '../cards';
 import {
   type VoxelCampVc1Summary,
+  type VoxelCampWb1BondKind,
+  type VoxelCampWb1Summary,
   getEffectiveVc1RenderOps,
   getVc1MaterialSpec,
+  getWb1ElementSpec,
 } from '../story-mode';
 import { POTION_CURSE, deviceForHouse, deviceInPlay } from '../verse/devices';
 import { JUDGE_POOL, ROUNDS, type RoundResult, type VerseScore } from '../verse/duel';
@@ -105,6 +108,22 @@ const PPM = 700;
 const SEAT_FOV = 0.9;
 const SEAT_ACROSS = 1.1;
 
+function orientYAxisToDir(unitDir: Vector3): Quaternion {
+  if (unitDir.y > 0.9999) return Quaternion.Identity();
+  if (unitDir.y < -0.9999) return new Quaternion(1, 0, 0, 0);
+  const q = new Quaternion(unitDir.z, 0, -unitDir.x, 1 + unitDir.y);
+  q.normalize();
+  return q;
+}
+
+export interface TheatreVc1PropInfo {
+  active: boolean;
+  protocol: 'VC1' | 'WB1' | null;
+  catalogId: string | null;
+  renderedBlocks: number;
+  bondCount: number;
+}
+
 interface Panel {
   mesh: Mesh;
   ui: AdvancedDynamicTexture;
@@ -132,8 +151,10 @@ export class Theatre {
   private vc1PropMeshes: Mesh[] = [];
   private vc1PropMats: StandardMaterial[] = [];
   private vc1PropTokenKey = '';
+  private vc1PropProtocol: 'VC1' | 'WB1' | null = null;
   private vc1PropCatalogId: string | null = null;
   private vc1PropRenderedBlocks = 0;
+  private vc1PropBondCount = 0;
   private seat: FreeCamera;
   private handKey = '';
   mode: 'flat' | 'immersive-ar' | 'immersive-vr' = 'flat';
@@ -303,18 +324,20 @@ export class Theatre {
     this.vc1PropRoot?.dispose();
     this.vc1PropRoot = null;
     this.vc1PropTokenKey = '';
+    this.vc1PropProtocol = null;
     this.vc1PropCatalogId = null;
     this.vc1PropRenderedBlocks = 0;
+    this.vc1PropBondCount = 0;
   }
 
   /**
-   * Materialize (or clear) the 3D Kruzhok Voxel Stage Prop (`vc1-stage-prop`) beside the
-   * poet's lectern (`x = 0.46, y = 0.96, z = 0.72`), visible across flat screen, Quest 3
+   * Materialize (or clear) the 3D Kruzhok Voxel / Workbench Stage Prop (`vc1-stage-prop`) beside
+   * the poet's lectern (`x = 0.46, y = 0.96, z = 0.72`), visible across flat screen, Quest 3
    * `immersive-ar` passthrough, and Vision Pro `immersive-vr` with zero network calls.
    */
   syncVc1StageProp(
-    summary: VoxelCampVc1Summary | null | undefined,
-  ): { active: boolean; catalogId: string | null; renderedBlocks: number } {
+    summary: VoxelCampVc1Summary | VoxelCampWb1Summary | null | undefined,
+  ): TheatreVc1PropInfo {
     if (!summary) {
       this.disposeVc1StageProp();
       return this.getVc1StagePropInfo();
@@ -324,7 +347,6 @@ export class Theatre {
     }
 
     this.disposeVc1StageProp();
-    const ops = getEffectiveVc1RenderOps(summary);
     const root = new TransformNode('vc1-stage-prop', this.scene);
     root.position = new Vector3(0.46, 0.96, 0.72);
     this.vc1PropRoot = root;
@@ -387,6 +409,105 @@ export class Theatre {
     turntable.position = new Vector3(0, 0.012, 0);
     this.vc1PropTurntable = turntable;
 
+    if ('cells' in summary) {
+      const { cells, bonds } = summary;
+      const cellPositions: Vector3[] = [];
+      if (cells.length > 0) {
+        let sumX = 0;
+        let sumZ = 0;
+        let minY = Infinity;
+        for (const c of cells) {
+          sumX += c.x;
+          sumZ += c.z;
+          if (c.y < minY) minY = c.y;
+        }
+        const cx = sumX / cells.length;
+        const cz = sumZ / cells.length;
+        const pitch = 0.026;
+        const matByKind = new Map<number, StandardMaterial>();
+
+        cells.forEach((cell, idx) => {
+          const spec = getWb1ElementSpec(cell.kind);
+          let mat = matByKind.get(spec.kind);
+          if (!mat) {
+            mat = new StandardMaterial(`wb1-theatre-kind-${spec.kind}`, this.scene);
+            mat.diffuseColor = new Color3(spec.diffuseRgb[0], spec.diffuseRgb[1], spec.diffuseRgb[2]);
+            mat.emissiveColor = new Color3(spec.emissiveRgb[0], spec.emissiveRgb[1], spec.emissiveRgb[2]);
+            mat.specularColor = new Color3(0.24, 0.24, 0.28);
+            matByKind.set(spec.kind, mat);
+            this.vc1PropMats.push(mat);
+          }
+          const pos = new Vector3(
+            (cell.x - cx) * pitch,
+            (cell.y - minY) * pitch + pitch * 0.45,
+            (cell.z - cz) * pitch,
+          );
+          cellPositions.push(pos);
+          const mesh =
+            spec.shape === 'sphere'
+              ? MeshBuilder.CreateSphere(
+                  `vc1-voxel-${idx}`,
+                  { diameter: pitch * 0.78, segments: 12 },
+                  this.scene,
+                )
+              : MeshBuilder.CreateBox(`vc1-voxel-${idx}`, { size: pitch * 0.82 }, this.scene);
+          mesh.parent = turntable;
+          mesh.position = pos;
+          mesh.isPickable = false;
+          mesh.material = mat;
+          this.vc1PropMeshes.push(mesh);
+        });
+
+        const bondMats = new Map<VoxelCampWb1BondKind, StandardMaterial>();
+        const getBondMat = (bKind: VoxelCampWb1BondKind): StandardMaterial => {
+          const existing = bondMats.get(bKind);
+          if (existing) return existing;
+          const m = new StandardMaterial(`wb1-theatre-bond-${bKind}`, this.scene);
+          if (bKind === 'covalent') {
+            m.diffuseColor = new Color3(0.82, 0.9, 0.98);
+            m.emissiveColor = new Color3(0.28, 0.44, 0.58);
+          } else if (bKind === 'neural_axon') {
+            m.diffuseColor = new Color3(0.84, 0.46, 0.99);
+            m.emissiveColor = new Color3(0.45, 0.18, 0.68);
+          } else {
+            m.diffuseColor = new Color3(0.96, 0.66, 0.28);
+            m.emissiveColor = new Color3(0.4, 0.24, 0.08);
+          }
+          bondMats.set(bKind, m);
+          this.vc1PropMats.push(m);
+          return m;
+        };
+
+        bonds.forEach((bond, bIdx) => {
+          const pA = cellPositions[bond.fromIdx];
+          const pB = cellPositions[bond.toIdx];
+          if (!pA || !pB) return;
+          const delta = pB.subtract(pA);
+          const len = delta.length();
+          if (len < 1e-5) return;
+          const strut = MeshBuilder.CreateCylinder(
+            `vc1-bond-${bIdx}`,
+            { height: len, diameter: 0.0055, tessellation: 10 },
+            this.scene,
+          );
+          strut.parent = turntable;
+          strut.position = pA.add(pB).scale(0.5);
+          strut.rotationQuaternion = orientYAxisToDir(delta.scale(1 / len));
+          strut.isPickable = false;
+          strut.material = getBondMat(bond.kind);
+          this.vc1PropMeshes.push(strut);
+        });
+      }
+
+      this.vc1PropTokenKey = summary.token;
+      this.vc1PropProtocol = 'WB1';
+      this.vc1PropCatalogId = summary.catalogId;
+      this.vc1PropRenderedBlocks = cells.length;
+      this.vc1PropBondCount = bonds.length;
+      return this.getVc1StagePropInfo();
+    }
+
+    const ops = getEffectiveVc1RenderOps(summary);
     if (ops.length > 0) {
       let sumX = 0;
       let sumZ = 0;
@@ -427,23 +548,29 @@ export class Theatre {
     }
 
     this.vc1PropTokenKey = summary.token;
+    this.vc1PropProtocol = 'VC1';
     this.vc1PropCatalogId = summary.catalogId;
     this.vc1PropRenderedBlocks = ops.length;
+    this.vc1PropBondCount = 0;
     return this.getVc1StagePropInfo();
   }
 
-  getVc1StagePropInfo(): { active: boolean; catalogId: string | null; renderedBlocks: number } {
+  getVc1StagePropInfo(): TheatreVc1PropInfo {
     return {
-      active: Boolean(this.vc1PropRoot && this.vc1PropRenderedBlocks > 0),
+      active: Boolean(this.vc1PropRoot && this.vc1PropProtocol !== null),
+      protocol: this.vc1PropProtocol,
       catalogId: this.vc1PropCatalogId,
       renderedBlocks: this.vc1PropRenderedBlocks,
+      bondCount: this.vc1PropBondCount,
     };
   }
 
-  /** Sync the 3D Smart Plinth Miniature, VC1 Stage Prop, and Cross-Mile curtain tint from `Imp1PlinthController`. */
+  /** Sync the 3D Smart Plinth Miniature, VC1/WB1 Stage Prop, and Cross-Mile curtain tint from `Imp1PlinthController`. */
   updatePlinth(snapshot: Imp1PlinthSnapshot | null) {
     const resonanceKind = snapshot?.resonance.kind ?? 'none';
-    this.syncVc1StageProp(resonanceKind === 'vc1' ? (snapshot?.resonance.vc1 ?? null) : null);
+    this.syncVc1StageProp(
+      resonanceKind === 'vc1' ? (snapshot?.resonance.wb1 ?? snapshot?.resonance.vc1 ?? null) : null,
+    );
     if (this.curtainMat) {
       if (resonanceKind === 'vc1') {
         // VoxelCamp Kruzhok Cobalt-Cyan resonance
