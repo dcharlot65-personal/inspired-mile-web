@@ -277,7 +277,7 @@ function computeWs1Crc8(bytes: Uint8Array, endExclusive: number): number {
   return crc;
 }
 
-interface DecodedWs1 {
+export interface DecodedWs1 {
   transitIdx: number;
   transitLabel: string;
   miles: number;
@@ -442,6 +442,32 @@ export function decodeDigiCardSummary(rawToken: string | null | undefined): Sove
 }
 
 export const decodeSovereignDigiCard = decodeDigiCardSummary;
+
+/** Decode a CRC-8-verified WS1- Waysong Pressed Vinyl LP token completely offline in browser memory. */
+export function decodeWaysongLpToken(
+  rawToken: string | null | undefined,
+): (DecodedWs1 & { token: string }) | null {
+  const token = extractDigiCardToken(rawToken);
+  if (!token || !token.startsWith('WS1-')) return null;
+  const ws = decodeWs1Payload(token);
+  return ws ? { token, ...ws } : null;
+}
+
+/** Pure, zero-network, side-effect-free parser for IM1-, IM2-, or WS1- tokens or URL query/hash strings. */
+export function parseStoryCardContext(raw: string | null | undefined): SovereignCardSummary | null {
+  if (!raw) return null;
+  const direct = decodeDigiCardSummary(raw);
+  if (direct) return direct;
+  const cleaned = raw.trim().replace(/^[?#]/, '');
+  if (!cleaned.includes('=')) return null;
+  try {
+    const params = new URLSearchParams(cleaned);
+    const candidate = params.get('card') ?? params.get('ws') ?? params.get('token');
+    return decodeDigiCardSummary(candidate);
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Read any active IM1-, IM2-, or WS1- Sovereign card token from URL params (?card=, #card=, ?ws=, #ws=)

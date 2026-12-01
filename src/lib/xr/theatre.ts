@@ -41,10 +41,12 @@ import { list, num, t, tm } from '../../i18n';
 import { curseName, curseRule, deviceBrief, deviceName, signatureText } from '../../i18n/duel';
 import { readsRtl, wrapUnits } from './text-wrap';
 import type { DuelSession } from '../verse/session';
+import { IMP1_FILES, IMP1_RANKS, IMP1_SQUARES, type Imp1PlinthSnapshot } from './imp1-plinth';
 
 export type Action =
   | { type: 'character'; id: string }
   | { type: 'item'; id: string }
+  | { type: 'plinth-square'; sq: string }
   | { type: 'mic' }
   | { type: 'clear' }
   | { type: 'submit' }
@@ -109,9 +111,16 @@ export class Theatre {
   readonly scene: Scene;
   private xr: WebXRDefaultExperience | null = null;
   private stage: Mesh[] = [];
+  private curtainMat: StandardMaterial | null = null;
   private panels: Record<string, Panel> = {};
   private buttons: Record<string, Panel> = {};
   private hand: Mesh[] = [];
+  private plinthBase: Mesh | null = null;
+  private plinthBaseMat: StandardMaterial | null = null;
+  private plinthTiles: Record<string, Mesh> = {};
+  private plinthTileMats: Record<string, StandardMaterial> = {};
+  private plinthTokens: Record<string, Mesh> = {};
+  private plinthActive = false;
   private seat: FreeCamera;
   private handKey = '';
   mode: 'flat' | 'immersive-ar' | 'immersive-vr' = 'flat';
@@ -135,6 +144,7 @@ export class Theatre {
 
     this.buildStage();
     this.buildPanels();
+    this.buildPlinth();
 
     // A press and release on the same mesh is a pick. Mouse, touch, controller rays and hand
     // pinches all arrive as pointer down/up with the mesh they hit, so one rule covers them.
@@ -181,9 +191,156 @@ export class Theatre {
     bm.emissiveColor = new Color3(0.08, 0.01, 0.015);
     bm.specularColor = Color3.Black();
     back.material = bm;
+    this.curtainMat = bm;
     back.isPickable = false;
     floor.isPickable = false;
     this.stage = [floor, back];
+  }
+
+  /**
+   * 3D 4×4 IMP1 Smart Plinth Miniature beside/below the lectern.
+   * Stored outside `this.panels` and `this.stage` so it stays live and pickable
+   * inside `immersive-ar` passthrough, `immersive-vr`, and flat-screen play whenever
+   * a BLE, USB, or Virtual Plinth is paired.
+   */
+  private buildPlinth() {
+    const base = MeshBuilder.CreateBox('plinth-base', { width: 0.268, height: 0.268, depth: 0.022 }, this.scene);
+    base.position = new Vector3(0.82, 0.95, 1.2);
+    base.rotation.x = 0.48;
+    base.rotation.y = -0.16;
+    base.isPickable = false;
+    const baseMat = new StandardMaterial('plinth-base-mat', this.scene);
+    baseMat.diffuseColor = new Color3(0.09, 0.075, 0.065);
+    baseMat.emissiveColor = new Color3(0.03, 0.024, 0.018);
+    baseMat.specularColor = new Color3(0.18, 0.14, 0.08);
+    base.material = baseMat;
+    this.plinthBase = base;
+    this.plinthBaseMat = baseMat;
+
+    const tokenMat = new StandardMaterial('plinth-token-mat', this.scene);
+    tokenMat.diffuseColor = new Color3(0.92, 0.84, 0.62);
+    tokenMat.emissiveColor = new Color3(0.26, 0.2, 0.08);
+    tokenMat.specularColor = new Color3(0.3, 0.25, 0.12);
+
+    const step = 0.058;
+    for (let col = 0; col < IMP1_FILES.length; col++) {
+      for (let row = 0; row < IMP1_RANKS.length; row++) {
+        const sq = `${IMP1_FILES[col]}${IMP1_RANKS[row]}`;
+        const tile = MeshBuilder.CreateBox(
+          `plinth-sq-${sq}`,
+          { width: 0.05, height: 0.05, depth: 0.008 },
+          this.scene,
+        );
+        tile.parent = base;
+        tile.position = new Vector3((col - 1.5) * step, (row - 1.5) * step, -0.014);
+        tile.isPickable = true;
+        tile.metadata = { action: { type: 'plinth-square', sq }, sq };
+
+        const mat = new StandardMaterial(`plinth-sq-mat-${sq}`, this.scene);
+        mat.diffuseColor = new Color3(0.12, 0.1, 0.09);
+        mat.emissiveColor = new Color3(0.02, 0.02, 0.02);
+        mat.specularColor = new Color3(0.12, 0.12, 0.12);
+        tile.material = mat;
+
+        const token = MeshBuilder.CreateBox(
+          `plinth-token-${sq}`,
+          { width: 0.03, height: 0.04, depth: 0.005 },
+          this.scene,
+        );
+        token.parent = tile;
+        token.position = new Vector3(0, 0, -0.006);
+        token.isPickable = false;
+        token.material = tokenMat;
+        token.setEnabled(false);
+
+        this.plinthTiles[sq] = tile;
+        this.plinthTileMats[sq] = mat;
+        this.plinthTokens[sq] = token;
+      }
+    }
+
+    this.setPlinthEnabled(false);
+  }
+
+  private setPlinthEnabled(enabled: boolean) {
+    this.plinthActive = enabled;
+    this.plinthBase?.setEnabled(enabled);
+    for (const sq of IMP1_SQUARES) {
+      this.plinthTiles[sq]?.setEnabled(enabled);
+      if (!enabled) this.plinthTokens[sq]?.setEnabled(false);
+    }
+  }
+
+  /** Sync the 3D Smart Plinth Miniature and optional Cross-Mile curtain tint from `Imp1PlinthController`. */
+  updatePlinth(snapshot: Imp1PlinthSnapshot | null) {
+    const resonanceKind = snapshot?.resonance.kind ?? 'none';
+    if (this.curtainMat) {
+      if (resonanceKind === 'ws1') {
+        // Meiji brass-gold resonance
+        this.curtainMat.diffuseColor = new Color3(0.34, 0.24, 0.06);
+        this.curtainMat.emissiveColor = new Color3(0.14, 0.095, 0.02);
+      } else if (resonanceKind === 'im') {
+        // Sovereign Iron-Gold resonance
+        this.curtainMat.diffuseColor = new Color3(0.31, 0.14, 0.05);
+        this.curtainMat.emissiveColor = new Color3(0.11, 0.05, 0.018);
+      } else {
+        this.curtainMat.diffuseColor = new Color3(0.28, 0.04, 0.05);
+        this.curtainMat.emissiveColor = new Color3(0.08, 0.01, 0.015);
+      }
+    }
+
+    if (!snapshot || !snapshot.active) {
+      if (this.plinthActive) this.setPlinthEnabled(false);
+      return;
+    }
+
+    if (!this.plinthActive) this.setPlinthEnabled(true);
+    if (this.plinthBaseMat) {
+      this.plinthBaseMat.emissiveColor =
+        resonanceKind === 'ws1'
+          ? new Color3(0.16, 0.115, 0.03)
+          : resonanceKind === 'im'
+            ? new Color3(0.12, 0.085, 0.025)
+            : new Color3(0.03, 0.024, 0.018);
+    }
+
+    for (const sq of IMP1_SQUARES) {
+      const sqState = snapshot.squares[sq];
+      const mat = this.plinthTileMats[sq];
+      const tile = this.plinthTiles[sq];
+      const token = this.plinthTokens[sq];
+      if (!sqState || !mat || !tile) continue;
+
+      const [r, g, b] = sqState.led.rgb;
+      const nr = r / 255;
+      const ng = g / 255;
+      const nb = b / 255;
+      const gain =
+        sqState.led.mode === 'off'
+          ? 0.12
+          : sqState.led.mode === 'strobe'
+            ? 1.0
+            : sqState.led.mode === 'pulse'
+              ? 0.94
+              : sqState.led.mode === 'breathe'
+                ? 0.8
+                : 0.88;
+      mat.emissiveColor = new Color3(nr * gain, ng * gain, nb * gain);
+      mat.diffuseColor = new Color3(0.08 + nr * 0.45, 0.07 + ng * 0.45, 0.06 + nb * 0.45);
+      tile.metadata = {
+        action: { type: 'plinth-square', sq },
+        sq,
+        occupied: sqState.occupied,
+        rot: sqState.rot,
+        ledMode: sqState.led.mode,
+        rgb: sqState.led.rgb,
+      };
+
+      if (token) {
+        token.setEnabled(sqState.occupied);
+        token.rotation.z = -(sqState.rot * Math.PI) / 180;
+      }
+    }
   }
 
   /** A flat panel of text, sized in metres. */

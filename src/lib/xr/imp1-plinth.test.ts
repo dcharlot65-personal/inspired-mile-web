@@ -1,0 +1,421 @@
+import { describe, expect, it } from 'vitest';
+import { decodeWaysongLpToken, parseStoryCardContext } from '../story-mode';
+import { starterDeck } from '../verse/duel';
+import { DuelSession } from '../verse/session';
+import type { Action } from './theatre';
+import {
+  IMP1_BLE_RX_WRITE_UUID,
+  IMP1_BLE_SERVICE_UUID,
+  IMP1_BLE_TX_NOTIFY_UUID,
+  IMP1_MAX_BLE_CHUNK_BYTES,
+  IMP1_SQUARES,
+  Imp1LineAssembler,
+  Imp1PlinthController,
+  SK6812_COLORS,
+  chunkUtf8Line,
+  parseImp1Event,
+} from './imp1-plinth';
+
+const SAMPLE_WS1 = 'WS1-ARkgAGQNXAAwDCooHk5BOmQ4KEE';
+
+async function makeSession(seed = 11): Promise<DuelSession> {
+  const s = new DuelSession({
+    seed,
+    lang: 'en',
+    deck: starterDeck([]),
+    difficulty: 'player',
+    useModel: false,
+  });
+  await s.beginRound();
+  return s;
+}
+
+describe('IMP1 wire protocol framing & BLE 180B chunk reassembly', () => {
+  it('reassembles chunked <= 180B UTF-8 BLE GATT notifications across boundaries and strips CR', () => {
+    const assembler = new Imp1LineAssembler();
+    const frame1 = JSON.stringify({
+      imp: 1,
+      ev: 'hello',
+      fw: '0.6.0',
+      board: 'esp32s3_imp1_plinth',
+      grid: '4x4',
+    });
+    const frame2 = JSON.stringify({
+      imp: 1,
+      ev: 'place',
+      sq: 'a1',
+      uid: '04A1B2C3D4E580',
+      im: 'IM1-SOVEREIGN-ROMEO-001-' + 'X'.repeat(160),
+      rot: 0,
+    });
+    const combined = new TextEncoder().encode(`${frame1}\r\n${frame2}\r\n`);
+    expect(combined.byteLength).toBeGreaterThan(IMP1_MAX_BLE_CHUNK_BYTES);
+
+    const received: string[] = [];
+    for (let offset = 0; offset < combined.length; offset += 67) {
+      received.push(...assembler.pushBytes(combined.subarray(offset, offset + 67)));
+    }
+    expect(received).toEqual([frame1, frame2]);
+  });
+
+  it('bounds the line buffer to 2048 bytes and recovers cleanly on the next newline', () => {
+    const assembler = new Imp1LineAssembler(2048);
+    const oversized = `{"imp":1,"ev":"place","pad":"${'A'.repeat(2400)}"}\n{"imp":1,"ev":"lift","sq":"b2"}\n`;
+    const lines = assembler.pushText(oversized);
+    expect(lines).toEqual(['{"imp":1,"ev":"lift","sq":"b2"}']);
+  });
+
+  it('chunks outbound JSON-Lines into <= 180-byte UTF-8 packets ending in LF', () => {
+    const longCmd = JSON.stringify({
+      imp: 1,
+      cmd: 'leds',
+      leds: IMP1_SQUARES.map((sq) => ({ sq, rgb: [232, 180, 32], mode: 'solid' })),
+    });
+    const chunks = chunkUtf8Line(longCmd);
+    expect(chunks.length).toBeGreaterThan(3);
+    for (const c of chunks) {
+      expect(c.byteLength).toBeLessThanOrEqual(IMP1_MAX_BLE_CHUNK_BYTES);
+    }
+    const joined = new TextDecoder().decode(
+      chunks.reduce((acc, c) => {
+        const next = new Uint8Array(acc.length + c.length);
+        next.set(acc, 0);
+        next.set(c, acc.length);
+        return next;
+      }, new Uint8Array(0)),
+    );
+    expect(joined).toBe(`${longCmd}\n`);
+  });
+
+  it('parses hello, place, rotate, lift, and write_ndef ack events accurately', () => {
+    expect(parseImp1Event('{"imp":1,"ev":"hello","fw":"0.6.0","grid":"4x4"}')).toEqual({
+      imp: 1,
+      ev: 'hello',
+      fw: '0.6.0',
+      board: undefined,
+      grid: '4x4',
+    });
+    expect(parseImp1Event('{"imp":1,"ev":"place","sq":"B1","uid":"04CAFE","im":"IM1-ABCD1234","rot":90}')).toEqual({
+      imp: 1,
+      ev: 'place',
+      sq: 'b1',
+      uid: '04CAFE',
+      im: 'IM1-ABCD1234',
+      cardId: undefined,
+      rot: 90,
+    });
+    expect(parseImp1Event('{"imp":1,"ev":"rotate","sq":"a1","rot":270}')).toEqual({
+      imp: 1,
+      ev: 'rotate',
+      sq: 'a1',
+      rot: 270,
+      uid: undefined,
+    });
+    expect(parseImp1Event('{"imp":1,"ev":"lift","sq":"d1"}')).toEqual({
+      imp: 1,
+      ev: 'lift',
+      sq: 'd1',
+      uid: undefined,
+    });
+    expect(parseImp1Event('{"imp":1,"ev":"ack","cmd":"write_ndef","sq":"a1","ok":true}')).toEqual({
+      imp: 1,
+      ev: 'ack',
+      cmd: 'write_ndef',
+      sq: 'a1',
+      ok: true,
+      err: undefined,
+    });
+    expect(parseImp1Event('not json')).toBeNull();
+    expect(parseImp1Event('{"imp":1,"ev":"place","sq":"z9"}')).toBeNull();
+  });
+});
+
+describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & write_ndef', () => {
+  it('maps a1..c1 characters, d1/a2 relic, b2 potion, WS1 LP resonance, and 0/90/270/180 stances', async () => {
+    const session = await makeSession(11);
+    const actions: Action[] = [];
+
+    const act = async (a: Action) => {
+      actions.push(a);
+      if (a.type === 'character') session.chooseCharacter(a.id);
+      else if (a.type === 'item') session.toggleItem(a.id);
+      else if (a.type === 'submit') await session.submit();
+      else if (a.type === 'next') await session.next();
+    };
+
+    const plinth = new Imp1PlinthController({
+      getSession: () => session,
+      onAction: act,
+    });
+    plinth.activateVirtualSync();
+
+    // Initial player-turn LED state: a1..c1 ready gold solid, d1/a2 cyan breathe, b2 violet breathe
+    let snap = plinth.snapshot();
+    expect(snap.squares.a1.led).toEqual({ sq: 'a1', rgb: SK6812_COLORS.gold, mode: 'solid' });
+    expect(snap.squares.d1.led).toEqual({ sq: 'd1', rgb: SK6812_COLORS.cyan, mode: 'breathe' });
+    expect(snap.squares.b2.led).toEqual({ sq: 'b2', rgb: SK6812_COLORS.violet, mode: 'breathe' });
+
+    // Place on b1 -> selects character[1]
+    await plinth.tapSquare('b1');
+    expect(session.move.charId).toBe(session.duel.player.characters[1]);
+    snap = plinth.snapshot();
+    expect(snap.squares.b1.led).toEqual({ sq: 'b1', rgb: SK6812_COLORS.emerald, mode: 'pulse' });
+    expect(snap.squares.a1.led).toEqual({ sq: 'a1', rgb: SK6812_COLORS.gold, mode: 'solid' });
+
+    // Place on d1 -> stages relic[0]; lift on d1 -> removes relic[0]
+    const relicId = session.duel.player.relics[0];
+    await plinth.tapSquare('d1');
+    expect(session.move.relicId).toBe(relicId);
+    expect(plinth.snapshot().squares.d1.led).toEqual({ sq: 'd1', rgb: SK6812_COLORS.emerald, mode: 'pulse' });
+    await plinth.liftSquare('d1');
+    expect(session.move.relicId).toBeUndefined();
+
+    // Place on b2 -> stages potion[0]; lift on b2 -> removes potion[0]
+    const potionId = session.duel.player.potions[0];
+    await plinth.tapSquare('b2');
+    expect(session.move.potionId).toBe(potionId);
+    expect(plinth.snapshot().squares.b2.led).toEqual({ sq: 'b2', rgb: SK6812_COLORS.violet, mode: 'pulse' });
+    await plinth.liftSquare('b2');
+    expect(session.move.potionId).toBeUndefined();
+
+    // Place WS1 LP token on c2 -> decodes Waysong LP locally with Meiji brass-gold resonance
+    await plinth.tapSquare('c2', { im: SAMPLE_WS1 });
+    snap = plinth.snapshot();
+    expect(snap.resonance.kind).toBe('ws1');
+    expect(snap.resonance.ws1?.transitLabel).toBe('Meiji Survey Steam-Coupe');
+    expect(snap.resonance.ws1?.score).toBe(3420);
+    expect(snap.squares.c2.led).toEqual({ sq: 'c2', rgb: SK6812_COLORS.meijiBrass, mode: 'breathe' });
+
+    // Rotate 90 on occupied b1 -> toggles relic[0]
+    await plinth.rotateSquare('b1', 90);
+    expect(session.move.relicId).toBe(relicId);
+
+    // Rotate 270 on occupied b1 -> toggles potion[0]
+    await plinth.rotateSquare('b1', 270);
+    expect(session.move.potionId).toBe(potionId);
+    expect(plinth.snapshot().squares.b1.led).toEqual({ sq: 'b1', rgb: SK6812_COLORS.violet, mode: 'pulse' });
+
+    // Rotate 0 on occupied b1 -> Guard stance (gold solid)
+    await plinth.rotateSquare('b1', 0);
+    expect(plinth.snapshot().squares.b1.led).toEqual({ sq: 'b1', rgb: SK6812_COLORS.gold, mode: 'solid' });
+
+    // Rotate 180 while verse is empty (blocked) -> triggers mic
+    await plinth.rotateSquare('b1', 180);
+    expect(actions.at(-1)).toEqual({ type: 'mic' });
+
+    // Fill a valid verse, then rotate 180 -> triggers submit -> phase becomes verdict
+    session.setVerse('Who dares to stand upon my stage?\nI put the question to thy rage');
+    expect(session.blocked()).toBeNull();
+    await plinth.rotateSquare('b1', 180);
+    expect(session.phase).toBe('verdict');
+    await plinth.syncFromSession(session);
+
+    // Verdict LED ring reflects round winner (emerald pulse vs crimson strobe)
+    snap = plinth.snapshot();
+    const wonRound = session.results[0].winner === 'player';
+    expect(snap.squares.a1.led).toEqual({
+      sq: 'a1',
+      rgb: wonRound ? SK6812_COLORS.emerald : SK6812_COLORS.crimson,
+      mode: wonRound ? 'pulse' : 'strobe',
+    });
+
+    // Rotate 180 during verdict -> triggers next round; spent b1 character is dim [45,38,32]
+    await plinth.rotateSquare('b1', 180);
+    expect(session.phase).toBe('player-turn');
+    expect(session.roundIndex).toBe(1);
+    await plinth.syncFromSession(session);
+    expect(plinth.snapshot().squares.b1.led).toEqual({ sq: 'b1', rgb: SK6812_COLORS.spentDim, mode: 'solid' });
+  });
+
+  it('connects over synthetic BLE GATT, sends hello, reassembles chunked TX frames, writes chunked RX LEDs, and stamps NDEF', async () => {
+    const session = await makeSession(11);
+    const rxWrites: Uint8Array[] = [];
+    const txListeners = new Set<(ev: any) => void>();
+
+    const txChar = {
+      value: null as DataView | null,
+      startNotifications: async () => {},
+      addEventListener: (_type: string, fn: (ev: any) => void) => txListeners.add(fn),
+      removeEventListener: (_type: string, fn: (ev: any) => void) => txListeners.delete(fn),
+    };
+    const rxChar = {
+      writeValueWithoutResponse: async (data: BufferSource) => {
+        const view =
+          data instanceof ArrayBuffer
+            ? new Uint8Array(data)
+            : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+        expect(view.byteLength).toBeLessThanOrEqual(IMP1_MAX_BLE_CHUNK_BYTES);
+        rxWrites.push(view.slice());
+      },
+    };
+
+    let requestedOptions: unknown = null;
+    const mockBluetooth = {
+      requestDevice: async (opts: unknown) => {
+        requestedOptions = opts;
+        return {
+          name: 'IMP1-Plinth-01',
+          gatt: {
+            connect: async () => ({
+              getPrimaryService: async (uuid: string) => {
+                expect(uuid).toBe(IMP1_BLE_SERVICE_UUID);
+                return {
+                  getCharacteristic: async (cUuid: string) => {
+                    if (cUuid === IMP1_BLE_TX_NOTIFY_UUID) return txChar;
+                    if (cUuid === IMP1_BLE_RX_WRITE_UUID) return rxChar;
+                    throw new Error(`Unexpected characteristic ${cUuid}`);
+                  },
+                };
+              },
+            }),
+          },
+        };
+      },
+    };
+
+    const plinth = new Imp1PlinthController({
+      getSession: () => session,
+      onAction: async (a) => {
+        if (a.type === 'character') session.chooseCharacter(a.id);
+      },
+    });
+
+    const connected = await plinth.connectBle(mockBluetooth);
+    expect(connected).toBe(true);
+    expect(requestedOptions).toEqual({ filters: [{ services: [IMP1_BLE_SERVICE_UUID] }] });
+
+    const decodeRxLines = () => {
+      const total = rxWrites.reduce((n, b) => n + b.length, 0);
+      const merged = new Uint8Array(total);
+      let off = 0;
+      for (const b of rxWrites) {
+        merged.set(b, off);
+        off += b.length;
+      }
+      return new TextDecoder()
+        .decode(merged)
+        .split('\n')
+        .filter(Boolean)
+        .map((l) => JSON.parse(l));
+    };
+
+    const initialSent = decodeRxLines();
+    expect(initialSent[0]).toEqual({ imp: 1, cmd: 'hello' });
+    expect(initialSent[1].cmd).toBe('leds');
+
+    // Emit chunked TX notification (split mid-JSON) for hello + place on a1
+    const notifyStream = new TextEncoder().encode(
+      '{"imp":1,"ev":"hello","fw":"0.6.0","grid":"4x4"}\n{"imp":1,"ev":"place","sq":"a1","uid":"04AA11","rot":0}\n',
+    );
+    for (let i = 0; i < notifyStream.length; i += 29) {
+      const slice = notifyStream.slice(i, i + 29);
+      const dv = new DataView(slice.buffer, slice.byteOffset, slice.byteLength);
+      txChar.value = dv;
+      for (const fn of txListeners) fn({ target: { value: dv } });
+    }
+    await new Promise((r) => setTimeout(r, 10));
+    expect(session.move.charId).toBe(session.duel.player.characters[0]);
+
+    // Stamp NDEF onto a1 and emit ack over TX notify
+    const ackPromise = plinth.stampSeatedCard('a1', 'IM1-ROMEO-BLE-777');
+    await new Promise((r) => setTimeout(r, 5));
+    const afterStamp = decodeRxLines();
+    expect(afterStamp.at(-1)).toEqual({
+      imp: 1,
+      cmd: 'write_ndef',
+      sq: 'a1',
+      im: 'IM1-ROMEO-BLE-777',
+    });
+
+    const ackBytes = new TextEncoder().encode('{"imp":1,"ev":"ack","cmd":"write_ndef","sq":"a1","ok":true}\n');
+    const ackDv = new DataView(ackBytes.buffer, ackBytes.byteOffset, ackBytes.byteLength);
+    for (const fn of txListeners) fn({ target: { value: ackDv } });
+
+    const ack = await ackPromise;
+    expect(ack).toEqual({ imp: 1, ev: 'ack', cmd: 'write_ndef', sq: 'a1', ok: true, err: undefined });
+  });
+
+  it('connects over WebSerial USB-CDC (115200 8N1, 0x303a), decodes IM2/WS1 offline, and drives 3D tile interactions', async () => {
+    const wsDecoded = decodeWaysongLpToken(SAMPLE_WS1);
+    expect(wsDecoded?.transitLabel).toBe('Meiji Survey Steam-Coupe');
+    expect(parseStoryCardContext(`?card=${SAMPLE_WS1}`)?.format).toBe('WS1');
+
+    const session = await makeSession(11);
+    const serialWrites: string[] = [];
+    let pushSerialChunk: ((chunk: Uint8Array) => void) | null = null;
+
+    const readable = new ReadableStream<Uint8Array>({
+      start(controller) {
+        pushSerialChunk = (chunk) => controller.enqueue(chunk);
+      },
+    });
+    const writable = new WritableStream<Uint8Array>({
+      write(chunk) {
+        serialWrites.push(new TextDecoder().decode(chunk));
+      },
+    });
+
+    let requestedUsbFilter: unknown = null;
+    let openedSerialConfig: unknown = null;
+    const mockSerial = {
+      requestPort: async (opts: unknown) => {
+        requestedUsbFilter = opts;
+        return {
+          open: async (cfg: unknown) => {
+            openedSerialConfig = cfg;
+          },
+          readable,
+          writable,
+          close: async () => {},
+        };
+      },
+    };
+
+    const plinth = new Imp1PlinthController({
+      getSession: () => session,
+      onAction: async (a) => {
+        if (a.type === 'character') session.chooseCharacter(a.id);
+        else if (a.type === 'item') session.toggleItem(a.id);
+      },
+    });
+
+    expect(await plinth.connectUsb(mockSerial)).toBe(true);
+    expect(requestedUsbFilter).toEqual({ filters: [{ usbVendorId: 0x303a }] });
+    expect(openedSerialConfig).toEqual({ baudRate: 115200, dataBits: 8, stopBits: 1, parity: 'none' });
+    expect(JSON.parse(serialWrites[0].trim())).toEqual({ imp: 1, cmd: 'hello' });
+
+    // Build an IM2 token explicitly naming the 3rd character in hand (`characters[2]`)
+    const thirdChar = session.duel.player.characters[2];
+    const im2Payload = btoa(JSON.stringify({ uid: 'CARD-03', card_id: thirdChar, elo: 1420, w: 4 }))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+    const im2Token = `IM2-${im2Payload}.sig_ed25519_placeholder`;
+
+    pushSerialChunk!(
+      new TextEncoder().encode(`{"imp":1,"ev":"place","sq":"a1","im":"${im2Token}","rot":0}\n`),
+    );
+    await new Promise((r) => setTimeout(r, 15));
+    expect(session.move.charId).toBe(thirdChar);
+    expect(plinth.snapshot().resonance.kind).toBe('im');
+
+    // Test 3D stage plinth direct square interaction on a2 (stages relic, second tap lifts it)
+    const relicId = session.duel.player.relics[0];
+    await plinth.interact3DSquare('a2');
+    expect(session.move.relicId).toBe(relicId);
+    await plinth.interact3DSquare('a2');
+    expect(session.move.relicId).toBeUndefined();
+
+    // Check opponent-writing & judging LED ring states
+    session.phase = 'opponent-writing';
+    await plinth.syncFromSession(session);
+    expect(plinth.snapshot().squares.d4.led).toEqual({ sq: 'd4', rgb: SK6812_COLORS.purple, mode: 'breathe' });
+
+    session.phase = 'judging';
+    await plinth.syncFromSession(session);
+    expect(plinth.snapshot().squares.d4.led).toEqual({ sq: 'd4', rgb: SK6812_COLORS.gold, mode: 'pulse' });
+
+    await plinth.disconnect();
+    expect(plinth.active).toBe(false);
+  });
+});

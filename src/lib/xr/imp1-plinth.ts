@@ -1,0 +1,1208 @@
+/**
+ * IMP1 Smart Plinth Wire Protocol v1.0 & Theatre Duel Controller
+ * (`esp32s3_imp1_plinth.ino`, firmware >= 0.6.0).
+ *
+ * Supports three zero-network local transports:
+ *   1. Web Bluetooth GATT (`494d5031-0001-4000-8000-564f59414745`,
+ *      TX Notify `...0002...` <= 180B chunked UTF-8 JSON-Lines,
+ *      RX Write  `...0003...` <= 180B chunked UTF-8 JSON-Lines).
+ *   2. WebSerial USB-CDC (`115200 8N1`, Espressif `usbVendorId: 0x303a`).
+ *   3. Virtual 4x4 Tabletop Simulator (`connectVirtual()`, `injectLine()`,
+ *      `tapSquare()`, `rotateSquare()`, `liftSquare()`).
+ *
+ * Zero HTTP/WebSocket requests are ever made by this module.
+ */
+import {
+  type DecodedWs1,
+  type SovereignCardSummary,
+  decodeDigiCardSummary,
+  decodeWaysongLpToken,
+  extractDigiCardToken,
+} from '../story-mode';
+import type { DuelSession } from '../verse/session';
+import type { Action } from './theatre';
+
+export const IMP1_PROTOCOL_VERSION = 1;
+export const IMP1_BLE_SERVICE_UUID = '494d5031-0001-4000-8000-564f59414745';
+export const IMP1_BLE_TX_NOTIFY_UUID = '494d5031-0002-4000-8000-564f59414745';
+export const IMP1_BLE_RX_WRITE_UUID = '494d5031-0003-4000-8000-564f59414745';
+export const IMP1_USB_VENDOR_ID = 0x303a;
+export const IMP1_USB_BAUD_RATE = 115200;
+export const IMP1_MAX_BLE_CHUNK_BYTES = 180;
+export const IMP1_MAX_LINE_BYTES = 2048;
+
+export const IMP1_FILES = ['a', 'b', 'c', 'd'] as const;
+export const IMP1_RANKS = [1, 2, 3, 4] as const;
+
+export type Imp1File = (typeof IMP1_FILES)[number];
+export type Imp1Rank = (typeof IMP1_RANKS)[number];
+export type Imp1Square = `${Imp1File}${Imp1Rank}`;
+export type Imp1Rotation = 0 | 90 | 180 | 270;
+export type Imp1Transport = 'disconnected' | 'ble' | 'usb' | 'virtual';
+export type Imp1LedMode = 'off' | 'solid' | 'pulse' | 'breathe' | 'strobe';
+export type Imp1Rgb = readonly [number, number, number];
+
+export const IMP1_SQUARES: readonly Imp1Square[] = [
+  'a1', 'b1', 'c1', 'd1',
+  'a2', 'b2', 'c2', 'd2',
+  'a3', 'b3', 'c3', 'd3',
+  'a4', 'b4', 'c4', 'd4',
+] as const;
+
+const SQUARE_SET: ReadonlySet<string> = new Set(IMP1_SQUARES);
+
+/** SK6812 RGB palette matching PROTOCOL_IMP1.md & Sonnet Man stage motifs. */
+export const SK6812_COLORS = {
+  off: [18, 15, 13] as Imp1Rgb,
+  spentDim: [45, 38, 32] as Imp1Rgb,
+  gold: [232, 180, 32] as Imp1Rgb,
+  meijiBrass: [217, 164, 65] as Imp1Rgb,
+  emerald: [52, 211, 153] as Imp1Rgb,
+  purple: [124, 58, 237] as Imp1Rgb,
+  violet: [168, 85, 247] as Imp1Rgb,
+  cyan: [56, 189, 248] as Imp1Rgb,
+  crimson: [248, 113, 113] as Imp1Rgb,
+} as const;
+
+export interface Imp1SquareLed {
+  sq: Imp1Square;
+  rgb: Imp1Rgb;
+  mode: Imp1LedMode;
+}
+
+export interface Imp1SquareState {
+  sq: Imp1Square;
+  occupied: boolean;
+  uid: string | null;
+  im: string | null;
+  rot: Imp1Rotation;
+  stanceOverride: 'guard' | 'relic' | 'potion' | null;
+  led: Imp1SquareLed;
+}
+
+export interface Imp1HelloEvent {
+  imp: 1;
+  ev: 'hello';
+  fw: string;
+  board?: string;
+  grid?: string;
+}
+
+export interface Imp1PlaceEvent {
+  imp: 1;
+  ev: 'place';
+  sq: Imp1Square;
+  uid?: string;
+  im?: string;
+  cardId?: string;
+  rot: Imp1Rotation;
+}
+
+export interface Imp1RotateEvent {
+  imp: 1;
+  ev: 'rotate';
+  sq: Imp1Square;
+  rot: Imp1Rotation;
+  uid?: string;
+}
+
+export interface Imp1LiftEvent {
+  imp: 1;
+  ev: 'lift';
+  sq: Imp1Square;
+  uid?: string;
+}
+
+export interface Imp1AckEvent {
+  imp: 1;
+  ev: 'ack';
+  cmd: string;
+  sq?: Imp1Square;
+  ok: boolean;
+  err?: string;
+}
+
+export type Imp1InboundEvent =
+  | Imp1HelloEvent
+  | Imp1PlaceEvent
+  | Imp1RotateEvent
+  | Imp1LiftEvent
+  | Imp1AckEvent;
+
+export interface Imp1TelemetryEntry {
+  dir: 'rx' | 'tx';
+  line: string;
+  ts: number;
+}
+
+export interface Imp1StageResonance {
+  kind: 'none' | 'ws1' | 'im';
+  token: string | null;
+  ws1: (DecodedWs1 & { token: string }) | null;
+  card: SovereignCardSummary | null;
+}
+
+export interface Imp1PlinthSnapshot {
+  active: boolean;
+  transport: Imp1Transport;
+  firmware: string | null;
+  squares: Record<Imp1Square, Imp1SquareState>;
+  resonance: Imp1StageResonance;
+  telemetry: readonly Imp1TelemetryEntry[];
+  lastAck: Imp1AckEvent | null;
+}
+
+export function isImp1Square(value: unknown): value is Imp1Square {
+  return typeof value === 'string' && SQUARE_SET.has(value.trim().toLowerCase());
+}
+
+export function normalizeImp1Rotation(value: unknown): Imp1Rotation {
+  const n = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : 0;
+  if (!Number.isFinite(n)) return 0;
+  const mod = (((Math.round(n / 90) * 90) % 360) + 360) % 360;
+  if (mod === 90 || mod === 180 || mod === 270) return mod;
+  return 0;
+}
+
+export function squareCoords(sq: Imp1Square): { fileIndex: number; rank: Imp1Rank } {
+  const fileIndex = IMP1_FILES.indexOf(sq[0] as Imp1File);
+  const rank = Number(sq[1]) as Imp1Rank;
+  return { fileIndex, rank };
+}
+
+/** Split a UTF-8 JSON-Line payload into GATT chunks of at most `maxBytes` (default 180B). */
+export function chunkUtf8Line(line: string, maxBytes = IMP1_MAX_BLE_CHUNK_BYTES): Uint8Array[] {
+  const normalized = line.endsWith('\n') ? line : `${line}\n`;
+  const bytes = new TextEncoder().encode(normalized);
+  const chunks: Uint8Array[] = [];
+  const step = Math.max(1, Math.trunc(maxBytes));
+  for (let offset = 0; offset < bytes.length; offset += step) {
+    chunks.push(bytes.slice(offset, offset + step));
+  }
+  return chunks;
+}
+
+/**
+ * Bounded streaming line reassembler (`<= 2048` bytes per line, `\r` stripped).
+ * Handles arbitrary BLE GATT `<= 180B` notification boundaries and USB-CDC serial chunks,
+ * including multi-byte UTF-8 sequences split across packet boundaries.
+ */
+export class Imp1LineAssembler {
+  private readonly maxBytes: number;
+  private buf: Uint8Array;
+  private len = 0;
+  private dropping = false;
+  private readonly decoder = new TextDecoder('utf-8', { fatal: false });
+
+  constructor(maxBytes = IMP1_MAX_LINE_BYTES) {
+    this.maxBytes = maxBytes;
+    this.buf = new Uint8Array(maxBytes);
+  }
+
+  pushBytes(chunk: ArrayBuffer | ArrayBufferView): string[] {
+    const view =
+      chunk instanceof ArrayBuffer
+        ? new Uint8Array(chunk)
+        : new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength);
+    const lines: string[] = [];
+
+    for (let i = 0; i < view.length; i++) {
+      const b = view[i];
+      if (b === 0x0a) {
+        // '\n' terminates current line (or ends overflow drop state)
+        if (!this.dropping && this.len > 0) {
+          const decoded = this.decoder.decode(this.buf.subarray(0, this.len)).trim();
+          if (decoded) lines.push(decoded);
+        }
+        this.len = 0;
+        this.dropping = false;
+        continue;
+      }
+      if (b === 0x0d) {
+        // Strip '\r'
+        continue;
+      }
+      if (this.dropping) continue;
+      if (this.len >= this.maxBytes) {
+        // Line exceeded 2048B ceiling: drop until next '\n'
+        this.len = 0;
+        this.dropping = true;
+        continue;
+      }
+      this.buf[this.len++] = b;
+    }
+
+    return lines;
+  }
+
+  pushText(text: string): string[] {
+    return this.pushBytes(new TextEncoder().encode(text));
+  }
+
+  reset(): void {
+    this.len = 0;
+    this.dropping = false;
+  }
+}
+
+/** Parse a single stripped JSON-Line emitted by an IMP1 Smart Plinth. */
+export function parseImp1Event(line: string): Imp1InboundEvent | null {
+  const trimmed = line.replace(/\r/g, '').trim();
+  if (!trimmed || !trimmed.startsWith('{')) return null;
+  let raw: Record<string, unknown>;
+  try {
+    const parsed = JSON.parse(trimmed) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    raw = parsed as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+
+  if (raw.imp !== undefined && raw.imp !== 1) return null;
+  const ev = typeof raw.ev === 'string' ? raw.ev.trim().toLowerCase() : '';
+
+  if (ev === 'hello') {
+    return {
+      imp: 1,
+      ev: 'hello',
+      fw: typeof raw.fw === 'string' && raw.fw.trim() ? raw.fw.trim() : '0.6.0',
+      board: typeof raw.board === 'string' ? raw.board : undefined,
+      grid: typeof raw.grid === 'string' ? raw.grid : '4x4',
+    };
+  }
+
+  if (ev === 'place' || ev === 'tap') {
+    const sqRaw = typeof raw.sq === 'string' ? raw.sq.trim().toLowerCase() : '';
+    if (!isImp1Square(sqRaw)) return null;
+    const rawIm =
+      typeof raw.im === 'string'
+        ? raw.im.trim()
+        : typeof raw.ws === 'string'
+          ? raw.ws.trim()
+          : typeof raw.ndef === 'string'
+            ? raw.ndef.trim()
+            : typeof raw.token === 'string'
+              ? raw.token.trim()
+              : undefined;
+    return {
+      imp: 1,
+      ev: 'place',
+      sq: sqRaw,
+      uid: typeof raw.uid === 'string' && raw.uid.trim() ? raw.uid.trim() : undefined,
+      im: rawIm || undefined,
+      cardId:
+        typeof raw.cardId === 'string' && raw.cardId.trim()
+          ? raw.cardId.trim()
+          : typeof raw.card_id === 'string' && raw.card_id.trim()
+            ? raw.card_id.trim()
+            : undefined,
+      rot: normalizeImp1Rotation(raw.rot),
+    };
+  }
+
+  if (ev === 'rotate') {
+    const sqRaw = typeof raw.sq === 'string' ? raw.sq.trim().toLowerCase() : '';
+    if (!isImp1Square(sqRaw)) return null;
+    return {
+      imp: 1,
+      ev: 'rotate',
+      sq: sqRaw,
+      rot: normalizeImp1Rotation(raw.rot),
+      uid: typeof raw.uid === 'string' && raw.uid.trim() ? raw.uid.trim() : undefined,
+    };
+  }
+
+  if (ev === 'lift') {
+    const sqRaw = typeof raw.sq === 'string' ? raw.sq.trim().toLowerCase() : '';
+    if (!isImp1Square(sqRaw)) return null;
+    return {
+      imp: 1,
+      ev: 'lift',
+      sq: sqRaw,
+      uid: typeof raw.uid === 'string' && raw.uid.trim() ? raw.uid.trim() : undefined,
+    };
+  }
+
+  if (ev === 'ack') {
+    const sqRaw = typeof raw.sq === 'string' ? raw.sq.trim().toLowerCase() : '';
+    return {
+      imp: 1,
+      ev: 'ack',
+      cmd: typeof raw.cmd === 'string' ? raw.cmd : '',
+      sq: isImp1Square(sqRaw) ? sqRaw : undefined,
+      ok: Boolean(raw.ok),
+      err: typeof raw.err === 'string' ? raw.err : undefined,
+    };
+  }
+
+  return null;
+}
+
+/** Extract an explicit Sonnet Man character card ID (`MO-001`, `DC-001`, etc.) if encoded in an IM2 payload. */
+function extractEmbeddedCardId(imToken: string | undefined, explicitCardId?: string): string | null {
+  if (explicitCardId && /^[A-Z]{2,3}-\d{3}$/.test(explicitCardId)) return explicitCardId;
+  if (!imToken || !imToken.startsWith('IM2-')) return null;
+  const dot = imToken.indexOf('.', 4);
+  if (dot <= 4) return null;
+  const b64 = imToken.slice(4, dot).replace(/-/g, '+').replace(/_/g, '/');
+  const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+  try {
+    if (typeof atob !== 'function') return null;
+    const bin = atob(padded);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
+    for (const k of ['cardId', 'card_id', 'sonnetCardId', 'hero']) {
+      const v = parsed[k];
+      if (typeof v === 'string' && /^[A-Z]{2,3}-\d{3}$/.test(v.trim())) return v.trim();
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/** Compute the 16-square SK6812 LED ring state from the current DuelSession and seated cards. */
+export function computePlinthLeds(
+  session: DuelSession | undefined,
+  squares: Readonly<Record<Imp1Square, Omit<Imp1SquareState, 'led'>>>,
+): Imp1SquareLed[] {
+  if (!session) {
+    return IMP1_SQUARES.map((sq) => ({
+      sq,
+      rgb: squares[sq].occupied ? SK6812_COLORS.gold : SK6812_COLORS.off,
+      mode: squares[sq].occupied ? 'solid' : 'off',
+    }));
+  }
+
+  if (session.phase === 'opponent-writing') {
+    return IMP1_SQUARES.map((sq) => ({
+      sq,
+      rgb: SK6812_COLORS.purple,
+      mode: 'breathe',
+    }));
+  }
+
+  if (session.phase === 'judging') {
+    return IMP1_SQUARES.map((sq) => ({
+      sq,
+      rgb: SK6812_COLORS.gold,
+      mode: 'pulse',
+    }));
+  }
+
+  if (session.phase === 'verdict' || session.phase === 'finished') {
+    const last = session.results.at(-1);
+    const playerWon =
+      session.phase === 'finished' ? session.winner === 'player' : last?.winner === 'player';
+    return IMP1_SQUARES.map((sq) => ({
+      sq,
+      rgb: playerWon ? SK6812_COLORS.emerald : SK6812_COLORS.crimson,
+      mode: playerWon ? 'pulse' : 'strobe',
+    }));
+  }
+
+  // player-turn
+  const chars = session.duel.player.characters;
+  const relicId = session.duel.player.relics[0];
+  const potionId = session.duel.player.potions[0];
+
+  return IMP1_SQUARES.map((sq): Imp1SquareLed => {
+    const st = squares[sq];
+    if (sq === 'a1' || sq === 'b1' || sq === 'c1') {
+      const idx = sq === 'a1' ? 0 : sq === 'b1' ? 1 : 2;
+      const charId = chars[idx];
+      if (!charId || session.characterUsed(charId)) {
+        return { sq, rgb: SK6812_COLORS.spentDim, mode: 'solid' };
+      }
+      if (session.move.charId === charId) {
+        if (st.stanceOverride === 'guard') {
+          return { sq, rgb: SK6812_COLORS.gold, mode: 'solid' };
+        }
+        if (st.stanceOverride === 'potion' && session.move.potionId) {
+          return { sq, rgb: SK6812_COLORS.violet, mode: 'pulse' };
+        }
+        return { sq, rgb: SK6812_COLORS.emerald, mode: 'pulse' };
+      }
+      return { sq, rgb: SK6812_COLORS.gold, mode: 'solid' };
+    }
+
+    if (sq === 'd1' || sq === 'a2') {
+      if (!relicId || session.itemUsed(relicId)) {
+        return { sq, rgb: SK6812_COLORS.spentDim, mode: 'solid' };
+      }
+      if (session.move.relicId === relicId) {
+        return { sq, rgb: SK6812_COLORS.emerald, mode: 'pulse' };
+      }
+      if (session.ink >= 1 && !session.itemRefused(relicId)) {
+        return { sq, rgb: SK6812_COLORS.cyan, mode: 'breathe' };
+      }
+      return { sq, rgb: SK6812_COLORS.spentDim, mode: 'solid' };
+    }
+
+    if (sq === 'b2') {
+      if (!potionId || session.itemUsed(potionId)) {
+        return { sq, rgb: SK6812_COLORS.spentDim, mode: 'solid' };
+      }
+      if (session.move.potionId === potionId) {
+        return { sq, rgb: SK6812_COLORS.violet, mode: 'pulse' };
+      }
+      if (session.ink >= 1 && !session.itemRefused(potionId)) {
+        return { sq, rgb: SK6812_COLORS.violet, mode: 'breathe' };
+      }
+      return { sq, rgb: SK6812_COLORS.spentDim, mode: 'solid' };
+    }
+
+    if (st.occupied && st.im) {
+      const ws = decodeWaysongLpToken(st.im);
+      if (ws) return { sq, rgb: SK6812_COLORS.meijiBrass, mode: 'breathe' };
+      if (decodeDigiCardSummary(st.im)) return { sq, rgb: SK6812_COLORS.gold, mode: 'solid' };
+    }
+
+    return {
+      sq,
+      rgb: st.occupied ? SK6812_COLORS.gold : SK6812_COLORS.off,
+      mode: st.occupied ? 'solid' : 'off',
+    };
+  });
+}
+
+export interface Imp1PlinthOptions {
+  getSession: () => DuelSession | undefined;
+  onAction: (action: Action) => void | Promise<void>;
+  onChange?: (snapshot: Imp1PlinthSnapshot) => void;
+  onAck?: (ack: Imp1AckEvent) => void;
+  maxTelemetry?: number;
+}
+
+interface GattCharacteristicLike {
+  startNotifications?: () => Promise<unknown>;
+  stopNotifications?: () => Promise<unknown>;
+  addEventListener?: (type: string, listener: (ev: any) => void) => void;
+  removeEventListener?: (type: string, listener: (ev: any) => void) => void;
+  writeValueWithoutResponse?: (data: BufferSource) => Promise<void>;
+  writeValue?: (data: BufferSource) => Promise<void>;
+  value?: DataView | null;
+}
+
+interface GattDeviceLike {
+  name?: string;
+  gatt?: {
+    connected?: boolean;
+    connect: () => Promise<{
+      getPrimaryService: (uuid: string) => Promise<{
+        getCharacteristic: (uuid: string) => Promise<GattCharacteristicLike>;
+      }>;
+    }>;
+    disconnect?: () => void;
+  };
+  addEventListener?: (type: string, listener: () => void) => void;
+  removeEventListener?: (type: string, listener: () => void) => void;
+}
+
+interface SerialPortLike {
+  open: (opts: { baudRate: number; dataBits?: number; stopBits?: number; parity?: string }) => Promise<void>;
+  close?: () => Promise<void>;
+  readable?: ReadableStream<Uint8Array> | null;
+  writable?: WritableStream<Uint8Array> | null;
+}
+
+export class Imp1PlinthController {
+  private transportMode: Imp1Transport = 'disconnected';
+  private firmware: string | null = null;
+  private readonly assembler = new Imp1LineAssembler(IMP1_MAX_LINE_BYTES);
+  private readonly squares: Record<Imp1Square, Imp1SquareState>;
+  private readonly telemetryLog: Imp1TelemetryEntry[] = [];
+  private readonly maxTelemetry: number;
+  private lastLedPayload = '';
+  private lastAck: Imp1AckEvent | null = null;
+  private urlTokenResonance: string | null = null;
+
+  private bleDevice: GattDeviceLike | null = null;
+  private bleTxChar: GattCharacteristicLike | null = null;
+  private bleRxChar: GattCharacteristicLike | null = null;
+  private bleNotifyHandler: ((ev: any) => void) | null = null;
+  private bleDisconnectHandler: (() => void) | null = null;
+
+  private usbPort: SerialPortLike | null = null;
+  private usbReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+  private usbWriter: WritableStreamDefaultWriter<Uint8Array> | null = null;
+
+  private writeChain: Promise<void> = Promise.resolve();
+  private readonly pendingAcks = new Map<
+    string,
+    { resolve: (ack: Imp1AckEvent) => void; timer: ReturnType<typeof setTimeout> }
+  >();
+
+  constructor(private readonly opts: Imp1PlinthOptions) {
+    this.maxTelemetry = opts.maxTelemetry ?? 24;
+    const init = {} as Record<Imp1Square, Imp1SquareState>;
+    for (const sq of IMP1_SQUARES) {
+      init[sq] = {
+        sq,
+        occupied: false,
+        uid: null,
+        im: null,
+        rot: 0,
+        stanceOverride: null,
+        led: { sq, rgb: SK6812_COLORS.off, mode: 'off' },
+      };
+    }
+    this.squares = init;
+  }
+
+  get transport(): Imp1Transport {
+    return this.transportMode;
+  }
+
+  get active(): boolean {
+    return this.transportMode !== 'disconnected';
+  }
+
+  /** Optional URL/hash Cross-Mile token (`?card=WS1-...`, `?card=IM2-...`) inspected with zero network calls. */
+  setUrlCrossMileToken(rawToken: string | null | undefined): void {
+    this.urlTokenResonance = extractDigiCardToken(rawToken);
+    this.emitChange();
+  }
+
+  private computeResonance(): Imp1StageResonance {
+    // Prefer any seated WS1 LP on the board first, then any seated IM1/IM2 card, then URL token.
+    for (const sq of IMP1_SQUARES) {
+      const im = this.squares[sq].occupied ? this.squares[sq].im : null;
+      if (!im) continue;
+      const ws1 = decodeWaysongLpToken(im);
+      if (ws1) {
+        return { kind: 'ws1', token: ws1.token, ws1, card: decodeDigiCardSummary(ws1.token) };
+      }
+    }
+    for (const sq of IMP1_SQUARES) {
+      const im = this.squares[sq].occupied ? this.squares[sq].im : null;
+      if (!im) continue;
+      const card = decodeDigiCardSummary(im);
+      if (card) {
+        return { kind: 'im', token: card.token, ws1: null, card };
+      }
+    }
+    if (this.urlTokenResonance) {
+      const ws1 = decodeWaysongLpToken(this.urlTokenResonance);
+      if (ws1) {
+        return { kind: 'ws1', token: ws1.token, ws1, card: decodeDigiCardSummary(ws1.token) };
+      }
+      const card = decodeDigiCardSummary(this.urlTokenResonance);
+      if (card) {
+        return { kind: 'im', token: card.token, ws1: null, card };
+      }
+    }
+    return { kind: 'none', token: null, ws1: null, card: null };
+  }
+
+  snapshot(): Imp1PlinthSnapshot {
+    const squaresCopy = {} as Record<Imp1Square, Imp1SquareState>;
+    for (const sq of IMP1_SQUARES) {
+      squaresCopy[sq] = {
+        ...this.squares[sq],
+        led: { ...this.squares[sq].led, rgb: [...this.squares[sq].led.rgb] as Imp1Rgb },
+      };
+    }
+    return {
+      active: this.active,
+      transport: this.transportMode,
+      firmware: this.firmware,
+      squares: squaresCopy,
+      resonance: this.computeResonance(),
+      telemetry: [...this.telemetryLog],
+      lastAck: this.lastAck ? { ...this.lastAck } : null,
+    };
+  }
+
+  private recordTelemetry(dir: 'rx' | 'tx', line: string): void {
+    const clean = line.replace(/\r?\n$/, '');
+    this.telemetryLog.push({ dir, line: clean, ts: Date.now() });
+    if (this.telemetryLog.length > this.maxTelemetry) {
+      this.telemetryLog.splice(0, this.telemetryLog.length - this.maxTelemetry);
+    }
+  }
+
+  private emitChange(): void {
+    this.opts.onChange?.(this.snapshot());
+  }
+
+  /** Pair with a physical IMP1 Smart Plinth over Web Bluetooth GATT (`494d5031-0001-...`). */
+  async connectBle(bluetoothOverride?: { requestDevice: (opts: unknown) => Promise<GattDeviceLike> }): Promise<boolean> {
+    const bt = bluetoothOverride ?? (typeof navigator !== 'undefined' ? (navigator as any).bluetooth : undefined);
+    if (!bt || typeof bt.requestDevice !== 'function') {
+      return false;
+    }
+
+    await this.disconnect();
+    this.assembler.reset();
+
+    const device = (await bt.requestDevice({
+      filters: [{ services: [IMP1_BLE_SERVICE_UUID] }],
+    })) as GattDeviceLike;
+    if (!device?.gatt) {
+      throw new Error('BLE device lacks GATT server');
+    }
+
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(IMP1_BLE_SERVICE_UUID);
+    const txChar = await service.getCharacteristic(IMP1_BLE_TX_NOTIFY_UUID);
+    const rxChar = await service.getCharacteristic(IMP1_BLE_RX_WRITE_UUID);
+
+    const onNotify = (ev: any) => {
+      const dv: DataView | null | undefined = ev?.target?.value ?? txChar.value;
+      if (!dv) return;
+      const lines = this.assembler.pushBytes(dv);
+      for (const l of lines) {
+        void this.handleInboundLine(l);
+      }
+    };
+    txChar.addEventListener?.('characteristicvaluechanged', onNotify);
+    await txChar.startNotifications?.();
+
+    const onDisconnected = () => {
+      if (this.bleDevice === device) {
+        void this.disconnect();
+      }
+    };
+    device.addEventListener?.('gattserverdisconnected', onDisconnected);
+
+    this.bleDevice = device;
+    this.bleTxChar = txChar;
+    this.bleRxChar = rxChar;
+    this.bleNotifyHandler = onNotify;
+    this.bleDisconnectHandler = onDisconnected;
+    this.transportMode = 'ble';
+    this.firmware = '0.6.0';
+    this.lastLedPayload = '';
+
+    await this.sendCommand({ imp: 1, cmd: 'hello' });
+    await this.syncFromSession(this.opts.getSession(), true);
+    return true;
+  }
+
+  /** Connect to a physical IMP1 Smart Plinth over USB-CDC WebSerial (`115200 8N1`, `0x303a`). */
+  async connectUsb(serialOverride?: { requestPort: (opts: unknown) => Promise<SerialPortLike> }): Promise<boolean> {
+    const serial = serialOverride ?? (typeof navigator !== 'undefined' ? (navigator as any).serial : undefined);
+    if (!serial || typeof serial.requestPort !== 'function') {
+      return false;
+    }
+
+    await this.disconnect();
+    this.assembler.reset();
+
+    const port = (await serial.requestPort({
+      filters: [{ usbVendorId: IMP1_USB_VENDOR_ID }],
+    })) as SerialPortLike;
+    await port.open({
+      baudRate: IMP1_USB_BAUD_RATE,
+      dataBits: 8,
+      stopBits: 1,
+      parity: 'none',
+    });
+
+    this.usbPort = port;
+    this.usbWriter = port.writable ? port.writable.getWriter() : null;
+    this.transportMode = 'usb';
+    this.firmware = '0.6.0';
+    this.lastLedPayload = '';
+
+    if (port.readable) {
+      const reader = port.readable.getReader();
+      this.usbReader = reader;
+      void (async () => {
+        try {
+          for (;;) {
+            const { value, done } = await reader.read();
+            if (done || !value) break;
+            const lines = this.assembler.pushBytes(value);
+            for (const l of lines) {
+              await this.handleInboundLine(l);
+            }
+          }
+        } catch {
+          /* port closed */
+        }
+      })();
+    }
+
+    await this.sendCommand({ imp: 1, cmd: 'hello' });
+    await this.syncFromSession(this.opts.getSession(), true);
+    return true;
+  }
+
+  /** Activate the zero-hardware Virtual 4x4 Tabletop Plinth Simulator. */
+  connectVirtual(): void {
+    if (this.transportMode === 'virtual') {
+      void this.syncFromSession(this.opts.getSession(), true);
+      return;
+    }
+    void this.disconnect().then(async () => {
+      this.assembler.reset();
+      this.transportMode = 'virtual';
+      this.firmware = '0.6.0-virtual';
+      this.lastLedPayload = '';
+      await this.sendCommand({ imp: 1, cmd: 'hello' });
+      await this.handleInboundLine(
+        JSON.stringify({ imp: 1, ev: 'hello', fw: '0.6.0-virtual', board: 'virtual_imp1_plinth', grid: '4x4' }),
+      );
+      await this.syncFromSession(this.opts.getSession(), true);
+    });
+  }
+
+  /** Synchronous virtual activation helper for tests and URL `?plinth=virtual` startup. */
+  activateVirtualSync(): void {
+    this.assembler.reset();
+    this.transportMode = 'virtual';
+    this.firmware = '0.6.0-virtual';
+    this.lastLedPayload = '';
+    this.recordTelemetry('tx', JSON.stringify({ imp: 1, cmd: 'hello' }));
+    this.recordTelemetry(
+      'rx',
+      JSON.stringify({ imp: 1, ev: 'hello', fw: '0.6.0-virtual', board: 'virtual_imp1_plinth', grid: '4x4' }),
+    );
+    this.recomputeLedsOnly(this.opts.getSession());
+    this.emitChange();
+  }
+
+  async disconnect(): Promise<void> {
+    for (const [, pending] of this.pendingAcks) {
+      clearTimeout(pending.timer);
+      pending.resolve({ imp: 1, ev: 'ack', cmd: 'write_ndef', ok: false, err: 'disconnected' });
+    }
+    this.pendingAcks.clear();
+
+    if (this.bleTxChar && this.bleNotifyHandler) {
+      this.bleTxChar.removeEventListener?.('characteristicvaluechanged', this.bleNotifyHandler);
+      try {
+        await this.bleTxChar.stopNotifications?.();
+      } catch {
+        /* ignore */
+      }
+    }
+    if (this.bleDevice && this.bleDisconnectHandler) {
+      this.bleDevice.removeEventListener?.('gattserverdisconnected', this.bleDisconnectHandler);
+    }
+    try {
+      this.bleDevice?.gatt?.disconnect?.();
+    } catch {
+      /* ignore */
+    }
+    this.bleDevice = null;
+    this.bleTxChar = null;
+    this.bleRxChar = null;
+    this.bleNotifyHandler = null;
+    this.bleDisconnectHandler = null;
+
+    try {
+      await this.usbReader?.cancel();
+      this.usbReader?.releaseLock();
+    } catch {
+      /* ignore */
+    }
+    try {
+      this.usbWriter?.releaseLock();
+    } catch {
+      /* ignore */
+    }
+    try {
+      await this.usbPort?.close?.();
+    } catch {
+      /* ignore */
+    }
+    this.usbReader = null;
+    this.usbWriter = null;
+    this.usbPort = null;
+
+    this.transportMode = 'disconnected';
+    this.firmware = null;
+    this.lastLedPayload = '';
+    this.assembler.reset();
+    this.emitChange();
+  }
+
+  /** Write a single JSON-Line command to the active Plinth (`<= 180B` chunked over BLE RX). */
+  async sendCommand(payload: Record<string, unknown>): Promise<void> {
+    if (this.transportMode === 'disconnected') return;
+    const json = JSON.stringify(payload);
+    const lineWithLf = `${json}\n`;
+    this.recordTelemetry('tx', json);
+
+    const run = async () => {
+      if (this.transportMode === 'ble' && this.bleRxChar) {
+        const chunks = chunkUtf8Line(lineWithLf, IMP1_MAX_BLE_CHUNK_BYTES);
+        for (const chunk of chunks) {
+          if (typeof this.bleRxChar.writeValueWithoutResponse === 'function') {
+            await this.bleRxChar.writeValueWithoutResponse(chunk);
+          } else if (typeof this.bleRxChar.writeValue === 'function') {
+            await this.bleRxChar.writeValue(chunk);
+          }
+        }
+      } else if (this.transportMode === 'usb' && this.usbWriter) {
+        await this.usbWriter.write(new TextEncoder().encode(lineWithLf));
+      }
+    };
+
+    const next = this.writeChain.then(run, run);
+    this.writeChain = next.catch(() => {});
+    await next;
+  }
+
+  private recomputeLedsOnly(session: DuelSession | undefined): Imp1SquareLed[] {
+    const leds = computePlinthLeds(session, this.squares);
+    for (const item of leds) {
+      this.squares[item.sq].led = item;
+    }
+    return leds;
+  }
+
+  /** Sync `DuelSession` phase & hand state to all 16 `SK6812` LEDs on the Plinth. */
+  async syncFromSession(session: DuelSession | undefined, force = false): Promise<void> {
+    if (session?.phase !== 'player-turn') {
+      for (const sq of ['a1', 'b1', 'c1'] as const) {
+        this.squares[sq].stanceOverride = null;
+      }
+    }
+    const leds = this.recomputeLedsOnly(session);
+    if (this.transportMode !== 'disconnected') {
+      const cmd = { imp: 1, cmd: 'leds', phase: session?.phase ?? 'idle', leds };
+      const encoded = JSON.stringify(cmd);
+      if (force || encoded !== this.lastLedPayload) {
+        this.lastLedPayload = encoded;
+        await this.sendCommand(cmd);
+      }
+    }
+    this.emitChange();
+  }
+
+  /** Feed a raw JSON-Line (or multi-line string) into the IMP1 protocol parser. */
+  async injectLine(rawLine: string): Promise<Imp1InboundEvent[]> {
+    const lines = this.assembler.pushText(rawLine.endsWith('\n') ? rawLine : `${rawLine}\n`);
+    const events: Imp1InboundEvent[] = [];
+    for (const l of lines) {
+      const ev = await this.handleInboundLine(l);
+      if (ev) events.push(ev);
+    }
+    return events;
+  }
+
+  /** Simulate or trigger a card placement on `sq` (`a1..d4`). */
+  async tapSquare(
+    sq: Imp1Square,
+    opts?: { uid?: string; im?: string; cardId?: string; rot?: Imp1Rotation },
+  ): Promise<Imp1InboundEvent[]> {
+    if (!isImp1Square(sq)) return [];
+    const uid = opts?.uid ?? `04IMP1${sq.toUpperCase()}0080`;
+    const frame: Record<string, unknown> = {
+      imp: 1,
+      ev: 'place',
+      sq,
+      uid,
+      rot: opts?.rot ?? 0,
+    };
+    if (opts?.im) frame.im = opts.im;
+    if (opts?.cardId) frame.cardId = opts.cardId;
+    return this.injectLine(JSON.stringify(frame));
+  }
+
+  /** Simulate or trigger a Hall-sensor rotation (`0 | 90 | 180 | 270`) on `sq`. */
+  async rotateSquare(sq: Imp1Square, rot: Imp1Rotation): Promise<Imp1InboundEvent[]> {
+    if (!isImp1Square(sq)) return [];
+    return this.injectLine(
+      JSON.stringify({
+        imp: 1,
+        ev: 'rotate',
+        sq,
+        rot: normalizeImp1Rotation(rot),
+      }),
+    );
+  }
+
+  /** Simulate or trigger lifting a card off `sq`. */
+  async liftSquare(sq: Imp1Square): Promise<Imp1InboundEvent[]> {
+    if (!isImp1Square(sq)) return [];
+    return this.injectLine(JSON.stringify({ imp: 1, ev: 'lift', sq }));
+  }
+
+  /**
+   * Handle a pointer/pinch tap directly on the 3D Stage Plinth (`plinth-sq-a1`..`plinth-sq-d4`).
+   * Works across BLE, USB, and Virtual tabletop sessions with zero network traffic.
+   */
+  async interact3DSquare(sq: string): Promise<void> {
+    const norm = sq.trim().toLowerCase();
+    if (!isImp1Square(norm)) return;
+    const st = this.squares[norm];
+    const session = this.opts.getSession();
+
+    if (norm === 'a1' || norm === 'b1' || norm === 'c1') {
+      const idx = norm === 'a1' ? 0 : norm === 'b1' ? 1 : 2;
+      const charId = session?.duel.player.characters[idx];
+      if (!st.occupied || (session?.phase === 'player-turn' && charId && session.move.charId !== charId)) {
+        await this.tapSquare(norm);
+        return;
+      }
+      if (session?.phase === 'verdict' || session?.phase === 'finished') {
+        await this.rotateSquare(norm, 180);
+        return;
+      }
+      const cycle: Record<Imp1Rotation, Imp1Rotation> = { 0: 90, 90: 270, 270: 180, 180: 0 };
+      await this.rotateSquare(norm, cycle[st.rot]);
+      return;
+    }
+
+    if (st.occupied) {
+      await this.liftSquare(norm);
+    } else {
+      await this.tapSquare(norm);
+    }
+  }
+
+  /**
+   * Stamp an NDEF Sovereign token (`IM1-` / `IM2-` / `WS1-`) onto a seated card on `sq`
+   * via `{"imp":1,"cmd":"write_ndef","sq":sq,"im":token}` and await the Plinth's `ack`.
+   */
+  async stampSeatedCard(sq?: Imp1Square, tokenOverride?: string, timeoutMs = 4000): Promise<Imp1AckEvent> {
+    const targetSq: Imp1Square =
+      sq && isImp1Square(sq)
+        ? sq
+        : (IMP1_SQUARES.find((s) => this.squares[s].occupied) ?? 'a1');
+
+    const session = this.opts.getSession();
+    const existingIm = extractDigiCardToken(this.squares[targetSq].im);
+    const cleanOverride = extractDigiCardToken(tokenOverride);
+    const fallbackCardId = session?.move.charId || session?.duel.player.characters[0] || 'SM-001';
+    const roundTag = (session?.roundIndex ?? 0) + 1;
+    const winsTag = session?.playerRounds ?? 0;
+    const token =
+      cleanOverride ??
+      existingIm ??
+      `IM1-THEATRE-${fallbackCardId}-R${roundTag}W${winsTag}`;
+
+    if (this.transportMode === 'disconnected') {
+      return { imp: 1, ev: 'ack', cmd: 'write_ndef', sq: targetSq, ok: false, err: 'disconnected' };
+    }
+
+    const ackPromise = new Promise<Imp1AckEvent>((resolve) => {
+      const prev = this.pendingAcks.get(targetSq);
+      if (prev) {
+        clearTimeout(prev.timer);
+        prev.resolve({ imp: 1, ev: 'ack', cmd: 'write_ndef', sq: targetSq, ok: false, err: 'superseded' });
+      }
+      const timer = setTimeout(() => {
+        this.pendingAcks.delete(targetSq);
+        resolve({ imp: 1, ev: 'ack', cmd: 'write_ndef', sq: targetSq, ok: false, err: 'timeout' });
+      }, timeoutMs);
+      this.pendingAcks.set(targetSq, { resolve, timer });
+    });
+
+    await this.sendCommand({ imp: 1, cmd: 'write_ndef', sq: targetSq, im: token });
+
+    if (this.transportMode === 'virtual') {
+      this.squares[targetSq].occupied = true;
+      this.squares[targetSq].im = token;
+      queueMicrotask(() => {
+        void this.handleInboundLine(
+          JSON.stringify({ imp: 1, ev: 'ack', cmd: 'write_ndef', sq: targetSq, ok: true }),
+        );
+      });
+    } else {
+      // Optimistically record token on seated square; rolled back if ack returns ok: false
+      this.squares[targetSq].im = token;
+    }
+
+    return ackPromise;
+  }
+
+  private async handleInboundLine(line: string): Promise<Imp1InboundEvent | null> {
+    this.recordTelemetry('rx', line);
+    const ev = parseImp1Event(line);
+    if (!ev) {
+      this.emitChange();
+      return null;
+    }
+
+    const session = this.opts.getSession();
+
+    switch (ev.ev) {
+      case 'hello': {
+        this.firmware = ev.fw;
+        await this.syncFromSession(session, true);
+        return ev;
+      }
+
+      case 'place': {
+        const st = this.squares[ev.sq];
+        st.occupied = true;
+        st.uid = ev.uid ?? st.uid;
+        st.im = ev.im ?? st.im;
+        st.rot = ev.rot;
+        st.stanceOverride = null;
+
+        await this.applyPlaceToDuel(ev, session);
+        await this.syncFromSession(this.opts.getSession());
+        return ev;
+      }
+
+      case 'rotate': {
+        const st = this.squares[ev.sq];
+        if (ev.uid) {
+          st.occupied = true;
+          st.uid = ev.uid;
+        }
+        st.rot = ev.rot;
+
+        if (st.occupied) {
+          await this.applyRotateToDuel(ev, session);
+        }
+        await this.syncFromSession(this.opts.getSession());
+        return ev;
+      }
+
+      case 'lift': {
+        const st = this.squares[ev.sq];
+        st.occupied = false;
+        st.uid = null;
+        st.im = null;
+        st.rot = 0;
+        st.stanceOverride = null;
+
+        await this.applyLiftToDuel(ev, session);
+        await this.syncFromSession(this.opts.getSession());
+        return ev;
+      }
+
+      case 'ack': {
+        this.lastAck = ev;
+        if (ev.cmd === 'write_ndef') {
+          const key = ev.sq ?? ([...this.pendingAcks.keys()][0] as Imp1Square | undefined);
+          if (key) {
+            const pending = this.pendingAcks.get(key);
+            if (pending) {
+              clearTimeout(pending.timer);
+              this.pendingAcks.delete(key);
+              pending.resolve(ev);
+            }
+          }
+        }
+        this.opts.onAck?.(ev);
+        this.emitChange();
+        return ev;
+      }
+    }
+  }
+
+  private async applyPlaceToDuel(ev: Imp1PlaceEvent, session: DuelSession | undefined): Promise<void> {
+    if (!session || session.phase !== 'player-turn') return;
+
+    if (ev.sq === 'a1' || ev.sq === 'b1' || ev.sq === 'c1') {
+      const slotIdx = ev.sq === 'a1' ? 0 : ev.sq === 'b1' ? 1 : 2;
+      const chars = session.duel.player.characters;
+      const embeddedId = extractEmbeddedCardId(ev.im, ev.cardId);
+      let targetCharId: string | undefined;
+
+      if (embeddedId && chars.includes(embeddedId) && !session.characterUsed(embeddedId)) {
+        targetCharId = embeddedId;
+      } else if (chars[slotIdx] && !session.characterUsed(chars[slotIdx])) {
+        targetCharId = chars[slotIdx];
+      } else if (ev.im && decodeDigiCardSummary(ev.im)) {
+        targetCharId = chars.find((c) => !session.characterUsed(c));
+      } else {
+        targetCharId = chars[slotIdx];
+      }
+
+      if (targetCharId) {
+        await this.opts.onAction({ type: 'character', id: targetCharId });
+      }
+      return;
+    }
+
+    if (ev.sq === 'd1' || ev.sq === 'a2') {
+      const relicId = session.duel.player.relics[0];
+      if (relicId && session.move.relicId !== relicId && !session.itemUsed(relicId)) {
+        await this.opts.onAction({ type: 'item', id: relicId });
+      }
+      return;
+    }
+
+    if (ev.sq === 'b2') {
+      const potionId = session.duel.player.potions[0];
+      if (potionId && session.move.potionId !== potionId && !session.itemUsed(potionId)) {
+        await this.opts.onAction({ type: 'item', id: potionId });
+      }
+    }
+  }
+
+  private async applyLiftToDuel(ev: Imp1LiftEvent, session: DuelSession | undefined): Promise<void> {
+    if (!session || session.phase !== 'player-turn') return;
+
+    if (ev.sq === 'd1' || ev.sq === 'a2') {
+      const stillSeated = this.squares.d1.occupied || this.squares.a2.occupied;
+      const relicId = session.duel.player.relics[0];
+      if (!stillSeated && relicId && session.move.relicId === relicId) {
+        await this.opts.onAction({ type: 'item', id: relicId });
+      }
+      return;
+    }
+
+    if (ev.sq === 'b2') {
+      const potionId = session.duel.player.potions[0];
+      if (potionId && session.move.potionId === potionId) {
+        await this.opts.onAction({ type: 'item', id: potionId });
+      }
+    }
+  }
+
+  private async applyRotateToDuel(ev: Imp1RotateEvent, session: DuelSession | undefined): Promise<void> {
+    if (!session) return;
+    if (ev.sq !== 'a1' && ev.sq !== 'b1' && ev.sq !== 'c1') return;
+
+    const st = this.squares[ev.sq];
+
+    if (ev.rot === 0) {
+      st.stanceOverride = 'guard';
+      if (session.phase === 'player-turn') {
+        const slotIdx = ev.sq === 'a1' ? 0 : ev.sq === 'b1' ? 1 : 2;
+        const charId = session.duel.player.characters[slotIdx];
+        if (charId && !session.characterUsed(charId) && session.move.charId !== charId) {
+          await this.opts.onAction({ type: 'character', id: charId });
+        }
+      }
+      return;
+    }
+
+    if (ev.rot === 90) {
+      st.stanceOverride = 'relic';
+      if (session.phase === 'player-turn') {
+        const relicId = session.duel.player.relics[0];
+        if (relicId) {
+          await this.opts.onAction({ type: 'item', id: relicId });
+        }
+      }
+      return;
+    }
+
+    if (ev.rot === 270) {
+      st.stanceOverride = 'potion';
+      if (session.phase === 'player-turn') {
+        const potionId = session.duel.player.potions[0];
+        if (potionId) {
+          await this.opts.onAction({ type: 'item', id: potionId });
+        }
+      }
+      return;
+    }
+
+    if (ev.rot === 180) {
+      st.stanceOverride = null;
+      if (session.phase === 'player-turn') {
+        if (!session.blocked()) {
+          await this.opts.onAction({ type: 'submit' });
+        } else {
+          await this.opts.onAction({ type: 'mic' });
+        }
+      } else if (session.phase === 'verdict' || session.phase === 'finished') {
+        await this.opts.onAction({ type: 'next' });
+      }
+    }
+  }
+}

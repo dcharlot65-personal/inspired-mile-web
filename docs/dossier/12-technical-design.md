@@ -118,7 +118,7 @@ flowchart LR
 | Accounts, sessions, limits | API, `backend/src/auth/` | tech §3 |
 | Collection, stats, credits, seasons, marketplace, tournaments, classroom, referral | API + Postgres | tech §2.2 |
 | Online duel: pairing, rooms, scoring | API, `backend/src/multiplayer/`, `backend/src/verse/` | tech §2.3, §5 |
-| Cross-Mile Digi-Physical Cards (`IM1-`/`IM2-`), `WS1-` Vinyl LPs, Spoken Sanctuary & Spatial `/vr` Resonance | browser (`src/lib/story-mode.ts`, `src/lib/spoken-portal.ts`, `src/lib/vr-crossmile.ts`) + API (`backend/src/digicard.rs`, `/api/v1/digicards`); bridges `inspiredmile.com` (`/card`, `/developers`, `@inspiredmile/sdk`), `sonnetman.inspiredmile.com`, `chessfighter.inspiredmile.com` (including `/ws/mcp`), and `waysong.inspiredmile.com`, with static discovery at `public/llms.txt` and `public/.well-known/mcp.json` | **As built**, `backend/src/digicard.rs:1-20`, `src/lib/vr-crossmile.ts:1-60` |
+| Cross-Mile Digi-Physical Cards (`IM1-`/`IM2-`), `WS1-` Vinyl LPs, `IMP1` BLE/USB/Virtual Smart Plinth, Spoken Sanctuary & Spatial `/vr` + `/theatre` Resonance | browser (`src/lib/story-mode.ts`, `src/lib/spoken-portal.ts`, `src/lib/vr-crossmile.ts`, `src/lib/xr/imp1-plinth.ts`) + API (`backend/src/digicard.rs`, `/api/v1/digicards`); bridges `inspiredmile.com` (`/card`, `/developers`, `@inspiredmile/sdk`), `sonnetman.inspiredmile.com`, `chessfighter.inspiredmile.com` (including `/ws/mcp`), and `waysong.inspiredmile.com`, with static discovery at `public/llms.txt` and `public/.well-known/mcp.json` | **As built**, `backend/src/digicard.rs:1-20`, `src/lib/vr-crossmile.ts:1-60`, `src/lib/xr/imp1-plinth.ts:1-60` |
 
 ---
 
@@ -203,7 +203,7 @@ The page may contact exactly: Plausible (after the age gate), the sibling Second
 
 **4-Way Inspired Mile Cross-Mile Architecture (as built, 2026-11):**
 - **Properties:** `inspiredmile.com` (ecosystem hub, `/card` ledger, `/developers` `@inspiredmile/sdk` docs), `sonnetman.inspiredmile.com` (First Mile), `chessfighter.inspiredmile.com` (Second Mile + live MCP WebSocket server at `https://chessfighter.inspiredmile.com/ws/mcp`), and `waysong.inspiredmile.com` (Third Mile).
-- **Zero-Network Token Carry:** `src/lib/story-mode.ts` and `src/lib/vr-crossmile.ts` verify `IM1-`, Ed25519-signed `IM2-` (`/api/v1/digicards` in `backend/src/digicard.rs`), CRC-8 `WS1-` Pressed Vinyl LP tokens, and `#tale=<motif>&seed=<N>` links 100% locally in browser memory across `/`, `/story`, and `/vr` (`VRCardEngine.applyCrossMileStageMotif`), preserving zero pre-age-gate foreign requests.
+- **Zero-Network Token Carry & `IMP1` Smart Plinth Hardware Pairing:** `src/lib/story-mode.ts`, `src/lib/vr-crossmile.ts`, and `src/lib/xr/imp1-plinth.ts` verify `IM1-`, Ed25519-signed `IM2-` (`/api/v1/digicards` in `backend/src/digicard.rs`), CRC-8 `WS1-` Pressed Vinyl LP tokens, and `#tale=<motif>&seed=<N>` links 100% locally in browser memory across `/`, `/story`, `/vr` (`VRCardEngine.applyCrossMileStageMotif`), and `/theatre` (`IMP1` v1.0 BLE GATT `494d5031-0001-4000-8000-564f59414745`, USB-CDC `115200 8N1` `0x303a`, and `?plinth=virtual` `4×4` `SK6812` LED & `write_ndef` sync), preserving zero pre-age-gate foreign requests.
 - **Discovery Manifests:** Static machine-readable manifests ship at `/llms.txt` and `/.well-known/mcp.json`.
 
 ---

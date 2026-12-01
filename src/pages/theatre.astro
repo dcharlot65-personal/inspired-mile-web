@@ -21,10 +21,20 @@ await loadArea('about');
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center justify-center gap-3 mb-4">
-        <button id="enter-xr" class="btn-primary px-6 py-2 text-sm hidden"></button>
-        <button id="restart" class="btn-secondary px-6 py-2 text-sm" data-i18n="theatre.newDuel">New duel</button>
-        <a href="/battle" class="text-xs text-obsidian-400 hover:text-gold-400 underline" data-i18n="theatre.flat">Play the flat version</a>
+      <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 mb-4">
+        <button id="enter-xr" type="button" class="btn-primary min-h-[44px] px-5 py-2.5 text-sm hidden"></button>
+        <button id="pair-ble-plinth" type="button" class="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-amber-500/45 bg-amber-500/10 px-4 py-2 text-xs sm:text-sm font-medium text-amber-200 hover:bg-amber-500/20 hover:border-amber-400 transition-colors">
+          <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0" aria-hidden="true"></span>
+          <span data-i18n="about.plinth.pairBle">Pair BLE Plinth</span>
+        </button>
+        <button id="pair-usb-plinth" type="button" class="hidden min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-4 py-2 text-xs sm:text-sm font-medium text-cyan-200 hover:bg-cyan-500/20 transition-colors">
+          <span data-i18n="about.plinth.pairUsb">Pair USB Plinth</span>
+        </button>
+        <button id="toggle-virtual-plinth" type="button" aria-expanded="false" aria-controls="plinth-drawer" class="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-obsidian-700 bg-obsidian-900/85 px-4 py-2 text-xs sm:text-sm font-medium text-obsidian-200 hover:border-gold-500/50 hover:text-gold-300 transition-colors">
+          <span data-i18n="about.plinth.tabletop">4×4 Tabletop Plinth</span>
+        </button>
+        <button id="restart" type="button" class="btn-secondary min-h-[44px] px-5 py-2.5 text-sm" data-i18n="theatre.newDuel">New duel</button>
+        <a href="/battle" class="min-h-[44px] inline-flex items-center px-2 text-xs text-obsidian-400 hover:text-gold-400 underline" data-i18n="theatre.flat">Play the flat version</a>
       </div>
       <p id="theatre-status" class="text-center text-xs font-mono rtl:font-sans text-obsidian-500 mb-4">Raising the curtain…</p>
       <!-- Who plays and who judges, said before the duel (EU AI Act Article 50; src/lib/ai-notice.ts). Shown once the
@@ -43,6 +53,108 @@ await loadArea('about');
         <blockquote id="theatre-opponent-verse" dir="auto"></blockquote>
       </div>
 
+      <!-- Live 4×4 IMP1 Smart Plinth Tabletop Drawer (auto-hidden inside immersive XR where the 3D stage plinth takes over). -->
+      <div id="plinth-drawer" class="hidden mt-4 card-glass p-4 sm:p-5 border border-gold-500/30">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <span data-proper-name translate="no" lang="en" dir="ltr" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono border border-gold-500/40 bg-gold-500/10 text-gold-300">
+              <span id="plinth-conn-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span id="plinth-conn-badge">IMP1 · SK6812</span>
+            </span>
+            <span id="plinth-resonance-pill" class="hidden flex-wrap max-w-full items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] border border-amber-500/45 bg-amber-500/15 text-amber-200">
+              <span data-i18n="about.plinth.resonanceWs1">Waysong LP brass-gold resonance</span>
+              <code id="plinth-resonance-code" data-proper-name translate="no" lang="en" dir="ltr" class="font-mono text-[10px] text-amber-300"></code>
+            </span>
+          </div>
+          <button id="plinth-disconnect" type="button" class="min-h-[44px] px-3.5 py-2 rounded-lg border border-obsidian-700 bg-obsidian-900 text-xs text-obsidian-300 hover:border-crimson-400/60 hover:text-crimson-300 transition-colors" data-i18n="about.plinth.disconnect">
+            Disconnect
+          </button>
+        </div>
+
+        <p id="plinth-status" role="status" aria-live="polite" class="text-xs text-gold-300 mb-2" data-i18n="about.plinth.statusVirtual">
+          Virtual 4×4 Tabletop Plinth ready on stage.
+        </p>
+        <p class="text-xs text-obsidian-400 mb-4 leading-relaxed" data-i18n="about.plinth.guide">
+          Squares a1–c1 choose your character, d1 or a2 stages a relic, and b2 stages a potion. Turn 90° for a relic, 270° for a potion, or 180° to speak or submit.
+        </p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-6">
+            <div id="plinth-grid" class="grid grid-cols-4 gap-2 max-w-sm mx-auto" role="group" aria-label="IMP1 4x4">
+              {
+                (['4', '3', '2', '1'] as const).flatMap((rank) =>
+                  (['a', 'b', 'c', 'd'] as const).map((file) => {
+                    const sq = `${file}${rank}`;
+                    return (
+                      <button
+                        type="button"
+                        data-plinth-sq={sq}
+                        aria-pressed={sq === 'a1' ? 'true' : 'false'}
+                        class="min-h-[52px] min-w-[44px] flex flex-col items-center justify-center rounded-lg border border-obsidian-700 bg-obsidian-950/90 px-1.5 py-1.5 text-xs transition-all hover:border-gold-400/60"
+                      >
+                        <span data-proper-name translate="no" lang="en" dir="ltr" class="font-mono font-semibold text-obsidian-200 text-[11px]">
+                          {sq}
+                        </span>
+                        <span data-plinth-sq-meta={sq} data-proper-name translate="no" lang="en" dir="ltr" class="font-mono text-[10px] text-obsidian-500 mt-0.5">
+                          —
+                        </span>
+                      </button>
+                    );
+                  }),
+                )
+              }
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 space-y-3 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="plinth-seat-card" type="button" class="min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-semibold bg-gold-500 text-obsidian-950 hover:bg-gold-400 transition-colors" data-i18n="about.plinth.seatCard">
+                Seat card
+              </button>
+              <button id="plinth-seat-ws1" type="button" class="min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-semibold border border-amber-500/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 transition-colors" data-i18n="about.plinth.seatLp">
+                Seat Waysong LP
+              </button>
+              <button id="plinth-lift-card" type="button" class="min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-medium border border-obsidian-700 bg-obsidian-900 text-obsidian-200 hover:border-obsidian-500 transition-colors" data-i18n="about.plinth.lift">
+                Lift card
+              </button>
+              <button id="plinth-stamp-ndef" type="button" class="min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-medium border border-emerald-500/45 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 transition-colors" data-i18n="about.plinth.stampNdef">
+                Stamp NDEF
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs text-obsidian-400 me-1" data-i18n="about.plinth.stanceLabel">Stance</span>
+              {
+                (['0', '90', '270', '180'] as const).map((deg) => (
+                  <button
+                    type="button"
+                    data-plinth-rot={deg}
+                    class="min-h-[44px] min-w-[48px] px-3 py-2 rounded-lg border border-obsidian-700 bg-obsidian-900 text-xs font-mono text-obsidian-200 hover:border-gold-400/60 hover:text-gold-300 transition-colors"
+                  >
+                    <span data-proper-name translate="no" lang="en" dir="ltr">{deg}°</span>
+                  </button>
+                ))
+              }
+            </div>
+
+            <div class="min-w-0">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-[11px] uppercase tracking-wider rtl:tracking-normal text-obsidian-400" data-i18n="about.plinth.telemetryLabel">Live IMP1 frames</span>
+                <span id="plinth-selected-label" data-proper-name translate="no" lang="en" dir="ltr" class="font-mono text-[11px] text-gold-400">a1</span>
+              </div>
+              <pre
+                id="plinth-telemetry"
+                data-proper-name
+                translate="no"
+                lang="en"
+                dir="ltr"
+                class="max-h-28 w-full max-w-full overflow-x-auto overflow-y-auto whitespace-pre-wrap break-all rounded-lg border border-obsidian-800 bg-obsidian-950/95 p-2.5 font-mono text-[11px] leading-relaxed text-obsidian-300"
+              ></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- On a flat screen a keyboard is to hand, so typing is offered as well as speaking. -->
       <div id="typed" class="mt-4 card-glass p-4">
         <label for="typed-verse" class="text-xs uppercase tracking-wider text-obsidian-500" data-i18n="theatre.typeLabel">Or type your verse</label>
@@ -53,11 +165,11 @@ await loadArea('about');
 
       <div class="mt-6 grid sm:grid-cols-3 gap-4 text-center">
         <div class="card-glass p-4">
-          <h2 class="text-sm font-display font-bold text-obsidian-200 mb-1">Quest 3</h2>
+          <h2 class="text-sm font-display font-bold text-obsidian-200 mb-1" data-proper-name translate="no" lang="en" dir="ltr">Quest 3</h2>
           <p class="text-xs text-obsidian-400" data-i18n="theatre.questBody">Opens in passthrough, so the stage sits in your room. Point a controller or pinch with a hand.</p>
         </div>
         <div class="card-glass p-4">
-          <h2 class="text-sm font-display font-bold text-obsidian-200 mb-1">Vision Pro</h2>
+          <h2 class="text-sm font-display font-bold text-obsidian-200 mb-1" data-proper-name translate="no" lang="en" dir="ltr">Vision Pro</h2>
           <p class="text-xs text-obsidian-400" data-i18n="theatre.visionBody">Opens as a full stage. Look at a card and pinch. Safari on visionOS does not offer passthrough to web pages.</p>
         </div>
         <div class="card-glass p-4">
@@ -81,16 +193,101 @@ await loadArea('about');
     import { loadSound } from '../lib/verse/sound';
     import { DuelSession } from '../lib/verse/session';
     import { Theatre, type Action } from '../lib/xr/theatre';
+    import {
+      IMP1_SQUARES,
+      Imp1PlinthController,
+      type Imp1PlinthSnapshot,
+      type Imp1Rotation,
+      type Imp1Square,
+      isImp1Square,
+      normalizeImp1Rotation,
+    } from '../lib/xr/imp1-plinth';
     import { markAiText } from '../lib/ai-marking';
-    import { initI18n, languageName, onLocaleChange, t } from '../i18n';
+    import { applyTranslations, initI18n, languageName, loadArea, locale, onLocaleChange, t } from '../i18n';
     import type { Msg } from '../lib/verse/msg';
 
+    const SAMPLE_WAYS0NG_WS1 = 'WS1-ARkgAGQNXAAwDCooHk5BOmQ4KEE';
     const statusEl = document.getElementById('theatre-status')!;
     const typed = document.getElementById('typed-verse') as HTMLTextAreaElement;
     const enterBtn = document.getElementById('enter-xr') as HTMLButtonElement;
+    const pairBleBtn = document.getElementById('pair-ble-plinth') as HTMLButtonElement;
+    const pairUsbBtn = document.getElementById('pair-usb-plinth') as HTMLButtonElement;
+    const toggleVirtualBtn = document.getElementById('toggle-virtual-plinth') as HTMLButtonElement;
+    const plinthDrawer = document.getElementById('plinth-drawer') as HTMLElement;
+    const plinthStatusEl = document.getElementById('plinth-status') as HTMLElement;
+    const plinthConnBadge = document.getElementById('plinth-conn-badge') as HTMLElement;
+    const plinthConnDot = document.getElementById('plinth-conn-dot') as HTMLElement;
+    const plinthResonancePill = document.getElementById('plinth-resonance-pill') as HTMLElement;
+    const plinthResonanceCode = document.getElementById('plinth-resonance-code') as HTMLElement;
+    const plinthSelectedLabel = document.getElementById('plinth-selected-label') as HTMLElement;
+    const plinthTelemetryEl = document.getElementById('plinth-telemetry') as HTMLElement;
     const params = new URLSearchParams(location.search);
+    const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''));
+
+    if ('serial' in navigator) {
+      pairUsbBtn.classList.remove('hidden');
+      pairUsbBtn.classList.add('inline-flex');
+    }
 
     let session: DuelSession | undefined;
+    let plinthDrawerOpen = false;
+    let selectedPlinthSq: Imp1Square = 'a1';
+    let plinthStatusMsg: Msg = { key: 'about.plinth.statusVirtual' };
+
+    function setPlinthStatus(key: string, vars?: Msg['vars'], alsoMainStatus = false) {
+      plinthStatusMsg = { key, vars };
+      plinthStatusEl.removeAttribute('data-i18n');
+      plinthStatusEl.textContent = t(key, vars);
+      if (alsoMainStatus) status(key, vars);
+    }
+
+    function syncPlinthDrawerVisibility() {
+      const visible = plinthDrawerOpen && theatre.mode === 'flat';
+      plinthDrawer.classList.toggle('hidden', !visible);
+      toggleVirtualBtn.setAttribute('aria-expanded', visible ? 'true' : 'false');
+    }
+
+    function renderPlinthUi(snap: Imp1PlinthSnapshot) {
+      theatre.updatePlinth(snap);
+      syncPlinthDrawerVisibility();
+
+      const modeTag = snap.transport === 'disconnected' ? 'OFFLINE' : snap.transport.toUpperCase();
+      plinthConnBadge.textContent = snap.firmware ? `IMP1 · ${modeTag} · ${snap.firmware}` : `IMP1 · ${modeTag}`;
+      plinthConnDot.className = `w-2 h-2 rounded-full ${snap.active ? 'bg-emerald-400 animate-pulse' : 'bg-obsidian-500'}`;
+
+      if (snap.resonance.kind === 'ws1' && snap.resonance.ws1) {
+        plinthResonancePill.classList.remove('hidden');
+        plinthResonancePill.classList.add('inline-flex');
+        plinthResonanceCode.textContent = `${snap.resonance.ws1.transitLabel} · ${snap.resonance.ws1.score}`;
+      } else {
+        plinthResonancePill.classList.add('hidden');
+        plinthResonancePill.classList.remove('inline-flex');
+      }
+
+      plinthSelectedLabel.textContent = selectedPlinthSq;
+
+      for (const sq of IMP1_SQUARES) {
+        const btn = plinthDrawer.querySelector<HTMLButtonElement>(`[data-plinth-sq="${sq}"]`);
+        const meta = plinthDrawer.querySelector<HTMLElement>(`[data-plinth-sq-meta="${sq}"]`);
+        const sqState = snap.squares[sq];
+        if (!btn || !sqState) continue;
+        const [r, g, b] = sqState.led.rgb;
+        const isSel = sq === selectedPlinthSq;
+        btn.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+        btn.style.borderColor = sqState.led.mode === 'off' && !isSel ? '' : `rgba(${r}, ${g}, ${b}, ${isSel ? 0.95 : 0.65})`;
+        btn.style.boxShadow =
+          sqState.led.mode === 'off' ? 'none' : `inset 0 0 12px rgba(${r}, ${g}, ${b}, 0.25)`;
+        if (meta) {
+          meta.textContent = sqState.occupied ? `${sqState.rot}°` : sqState.led.mode === 'off' ? '—' : '·';
+          meta.style.color = sqState.occupied ? `rgb(${r}, ${g}, ${b})` : '';
+        }
+      }
+
+      plinthTelemetryEl.textContent = snap.telemetry
+        .slice(-8)
+        .map((entry) => `${entry.dir.toUpperCase()} ${entry.line}`)
+        .join('\n');
+    }
     let useModel = false;
     // The model being loaded for this duel, while it loads: the duel waits for it, and is played with it
     // unless it fails, so the notice names it meanwhile rather than saying that no model plays.
@@ -130,6 +327,8 @@ await loadArea('about');
       });
       if (document.activeElement !== typed) typed.value = session.verse;
       (document.getElementById('typed') as HTMLElement).classList.toggle('hidden', theatre.mode !== 'flat');
+      syncPlinthDrawerVisibility();
+      void plinth.syncFromSession(session);
       // The verse on stage, as text: set only when it changes, so the live region speaks it once.
       const verse = session.phase === 'opponent-writing' ? '' : session.opponentVerse;
       const verseEl = document.getElementById('theatre-opponent-verse')!;
@@ -160,6 +359,9 @@ await loadArea('about');
     async function act(a: Action) {
       if (!session) return;
       switch (a.type) {
+        case 'plinth-square':
+          await plinth.interact3DSquare(a.sq);
+          return;
         case 'character':
           session.chooseCharacter(a.id);
           break;
@@ -208,6 +410,27 @@ await loadArea('about');
     }
 
     const theatre = new Theatre(document.getElementById('theatre-canvas') as HTMLCanvasElement, act);
+    const plinth = new Imp1PlinthController({
+      getSession: () => session,
+      onAction: act,
+      onChange: renderPlinthUi,
+      onAck: (ack) => {
+        if (ack.cmd === 'write_ndef' && ack.ok && ack.sq) {
+          setPlinthStatus('about.plinth.statusStamped', { sq: ack.sq }, true);
+        }
+      },
+    });
+    (window as any).__theatre = { theatre, act, plinth, get session() { return session; } };
+
+    const initialCrossMileToken =
+      params.get('card') ?? params.get('ws') ?? hashParams.get('card') ?? hashParams.get('ws');
+    if (initialCrossMileToken) {
+      plinth.setUrlCrossMileToken(initialCrossMileToken);
+    }
+    if (params.get('plinth') === 'virtual' || hashParams.get('plinth') === 'virtual') {
+      plinthDrawerOpen = true;
+      plinth.activateVirtualSync();
+    }
 
     /** The duel is fought in the language chosen on the battle page. */
     function duelLang(): string {
@@ -242,7 +465,7 @@ await loadArea('about');
       });
       holdWakeLock('theatre');
       session.beginRound();
-      (window as any).__theatre = { theatre, act, get session() { return session; } };
+      (window as any).__theatre = { theatre, act, plinth, get session() { return session; } };
     }
 
     let xrMode: 'immersive-ar' | 'immersive-vr' | null = null;
@@ -252,6 +475,98 @@ await loadArea('about');
 
     typed.addEventListener('input', () => session?.setVerse(typed.value));
     document.getElementById('restart')!.addEventListener('click', () => start(Math.floor(Math.random() * 2 ** 31)));
+
+    pairBleBtn.addEventListener('click', async () => {
+      if (!(navigator as any).bluetooth?.requestDevice) {
+        plinthDrawerOpen = true;
+        if (!plinth.active) plinth.activateVirtualSync();
+        syncPlinthDrawerVisibility();
+        setPlinthStatus('about.plinth.statusUnavailable', undefined, true);
+        return;
+      }
+      try {
+        const ok = await plinth.connectBle();
+        if (ok) {
+          setPlinthStatus('about.plinth.statusBle', { fw: plinth.snapshot().firmware ?? '0.6.0' }, true);
+        }
+      } catch (err) {
+        console.error('[theatre ble]', err);
+      }
+    });
+
+    pairUsbBtn.addEventListener('click', async () => {
+      try {
+        const ok = await plinth.connectUsb();
+        if (ok) {
+          setPlinthStatus('about.plinth.statusUsb', { fw: plinth.snapshot().firmware ?? '0.6.0' }, true);
+        }
+      } catch (err) {
+        console.error('[theatre usb]', err);
+      }
+    });
+
+    toggleVirtualBtn.addEventListener('click', () => {
+      if (!plinth.active) {
+        plinth.activateVirtualSync();
+        void plinth.syncFromSession(session, true);
+        plinthDrawerOpen = true;
+      } else {
+        plinthDrawerOpen = !plinthDrawerOpen;
+      }
+      syncPlinthDrawerVisibility();
+      if (plinthDrawerOpen && plinth.transport === 'virtual') {
+        setPlinthStatus('about.plinth.statusVirtual', undefined, true);
+      }
+    });
+
+    document.getElementById('plinth-disconnect')!.addEventListener('click', async () => {
+      plinthDrawerOpen = false;
+      await plinth.disconnect();
+      syncPlinthDrawerVisibility();
+      setPlinthStatus('about.plinth.statusDisconnected', undefined, true);
+    });
+
+    plinthDrawer.querySelectorAll<HTMLButtonElement>('[data-plinth-sq]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const sq = btn.dataset.plinthSq;
+        if (!isImp1Square(sq)) return;
+        selectedPlinthSq = sq;
+        if (!plinth.active) plinth.activateVirtualSync();
+        await plinth.tapSquare(sq);
+      });
+    });
+
+    document.getElementById('plinth-seat-card')!.addEventListener('click', async () => {
+      if (!plinth.active) plinth.activateVirtualSync();
+      await plinth.tapSquare(selectedPlinthSq);
+    });
+
+    document.getElementById('plinth-seat-ws1')!.addEventListener('click', async () => {
+      if (!plinth.active) plinth.activateVirtualSync();
+      const wsSq: Imp1Square = ['a1', 'b1', 'c1', 'd1', 'a2', 'b2'].includes(selectedPlinthSq)
+        ? 'c2'
+        : selectedPlinthSq;
+      selectedPlinthSq = wsSq;
+      await plinth.tapSquare(wsSq, { im: SAMPLE_WAYS0NG_WS1 });
+    });
+
+    document.getElementById('plinth-lift-card')!.addEventListener('click', async () => {
+      if (!plinth.active) return;
+      await plinth.liftSquare(selectedPlinthSq);
+    });
+
+    document.getElementById('plinth-stamp-ndef')!.addEventListener('click', async () => {
+      if (!plinth.active) plinth.activateVirtualSync();
+      await plinth.stampSeatedCard(selectedPlinthSq);
+    });
+
+    plinthDrawer.querySelectorAll<HTMLButtonElement>('[data-plinth-rot]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const rot = normalizeImp1Rotation(btn.dataset.plinthRot) as Imp1Rotation;
+        if (!plinth.active) plinth.activateVirtualSync();
+        await plinth.rotateSquare(selectedPlinthSq, rot);
+      });
+    });
 
     async function init() {
       // A model is used only if the player has already chosen one on the battle page; the
@@ -288,7 +603,11 @@ await loadArea('about');
         labelEnter();
         enterBtn.classList.remove('hidden');
         enterBtn.addEventListener('click', async () => {
-          if (theatre.mode !== 'flat') return theatre.exitXR();
+          if (theatre.mode !== 'flat') {
+            await theatre.exitXR();
+            redraw();
+            return;
+          }
           try {
             const entered = await theatre.enterXR();
             status(entered ? (entered === 'immersive-ar' ? 'theatre.inPassthrough' : 'theatre.inFullStage') : 'theatre.declined');
@@ -303,14 +622,22 @@ await loadArea('about');
       const s = normalizeSeed(Number(params.get('seed')));
       start(s > 0 ? s : Math.floor(Math.random() * 2 ** 31));
     }
-    initI18n().then(() => {
+    initI18n().then(async () => {
+      await loadArea('about', locale());
+      applyTranslations();
+      plinthStatusEl.textContent = t(plinthStatusMsg.key, plinthStatusMsg.vars);
       status('theatre.raising');
       renderNotice();
-      onLocaleChange(() => {
-        if (statusMsg) statusEl.textContent = t(statusMsg.key, statusMsg.vars);
-        renderNotice();
-        labelEnter();
-        redraw();
+      onLocaleChange((l) => {
+        void loadArea('about', l).then(() => {
+          if (locale() !== l) return;
+          applyTranslations();
+          plinthStatusEl.textContent = t(plinthStatusMsg.key, plinthStatusMsg.vars);
+          if (statusMsg) statusEl.textContent = t(statusMsg.key, statusMsg.vars);
+          renderNotice();
+          labelEnter();
+          redraw();
+        });
       });
       init();
     });
