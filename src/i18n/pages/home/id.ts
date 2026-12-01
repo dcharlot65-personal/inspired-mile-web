@@ -61,6 +61,9 @@ const messages: Record<string, string> = {
   'home.spoken.chronicleWaysong': '1001 MALAM · WAYSONG',
   'home.spoken.chronicleChess': '1001 MALAM · CHESS FIGHTER',
   'home.spoken.weaveTale': 'Tenun Bait →',
+  'home.spoken.bannerVc1Kicker': 'Cetak Biru VoxelCamp Terikat · Kemahiran Kruzhok',
+  'home.spoken.linkVoxelCamp': 'Buka di VoxelCamp ↗',
+  'home.spoken.linkCarryWaysong': 'Bawa ke Waysong ↗',
 };
 
 export default messages;

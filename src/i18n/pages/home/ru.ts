@@ -61,6 +61,9 @@ const messages: Record<string, string> = {
   'home.spoken.chronicleWaysong': '1001 НОЧЬ · WAYSONG',
   'home.spoken.chronicleChess': '1001 НОЧЬ · CHESS FIGHTER',
   'home.spoken.weaveTale': 'Вплести строфу →',
+  'home.spoken.bannerVc1Kicker': 'Чертёж VoxelCamp привязан · Мастерство кружка',
+  'home.spoken.linkVoxelCamp': 'Открыть в VoxelCamp ↗',
+  'home.spoken.linkCarryWaysong': 'Перенести в Waysong ↗',
 };
 
 export default messages;

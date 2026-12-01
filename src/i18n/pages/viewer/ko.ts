@@ -66,6 +66,8 @@ const messages: Record<string, string> = {
   'vr.crossmile.linkStory': '스토리 모드',
   'vr.crossmile.linkWaysong': 'Waysong에서 재생 ↗',
   'vr.crossmile.linkLedger': '카드 원장 ↗',
+  'vr.crossmile.vc1Kicker': 'VoxelCamp 설계도 · 크루조크 무대',
+  'vr.crossmile.linkVoxelCamp': 'VoxelCamp에서 열기 ↗',
 };
 
 export default messages;

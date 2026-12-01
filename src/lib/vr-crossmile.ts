@@ -17,6 +17,7 @@ import {
   decodeSovereignDigiCard,
   extractDigiCardToken,
   getInspiredMileCardLedgerUrl,
+  getVoxelCampUrl,
   getWaysongUrl,
 } from './story-mode';
 
@@ -30,7 +31,8 @@ export type CrossMileStageMotif =
   | 'lute'
   | 'mask'
   | 'banner'
-  | 'ws1';
+  | 'ws1'
+  | 'vc1';
 
 export const QUICK_STAGE_MOTIFS = ['lantern', 'lute', 'tempest', 'crown'] as const;
 export type QuickStageMotif = (typeof QUICK_STAGE_MOTIFS)[number];
@@ -202,9 +204,24 @@ export const STAGE_MOTIF_PALETTES: Readonly<Record<CrossMileStageMotif, CrossMil
     floorEmissive: [0.052, 0.035, 0.014],
     floorSpecular: [0.22, 0.16, 0.07],
   },
+  vc1: {
+    motif: 'vc1',
+    accentHex: '#0ea5e9',
+    clearColor: [0.014, 0.04, 0.076, 1],
+    hemiDiffuse: [0.76, 0.93, 1.0],
+    hemiGround: [0.05, 0.19, 0.28],
+    hemiIntensity: 0.97,
+    rimDiffuse: [0.12, 0.75, 0.98],
+    rimIntensity: 0.6,
+    ringEmissive: [0.08, 0.72, 0.98],
+    ringDiffuse: [0.18, 0.82, 1.0],
+    pedestalEmissive: [0.04, 0.18, 0.27],
+    floorEmissive: [0.014, 0.042, 0.068],
+    floorSpecular: [0.08, 0.22, 0.29],
+  },
 };
 
-const TALE_HASH_CYCLE: readonly Exclude<CrossMileStageMotif, 'default' | 'ws1'>[] = [
+const TALE_HASH_CYCLE: readonly Exclude<CrossMileStageMotif, 'default' | 'ws1' | 'vc1'>[] = [
   'lantern',
   'crown',
   'rose',
@@ -230,6 +247,15 @@ const KEYWORD_ALIASES: Readonly<Record<string, CrossMileStageMotif>> = {
   mask: 'mask',
   banner: 'banner',
   ws1: 'ws1',
+  vc1: 'vc1',
+  // VoxelCamp Fourth-Mile Kruzhok & Blueprint keywords
+  voxelcamp: 'vc1',
+  kruzhok: 'vc1',
+  polymath: 'vc1',
+  shadowbox: 'vc1',
+  dynamo: 'vc1',
+  prism: 'vc1',
+  atelier: 'vc1',
   // Waysong Ezo Road-Song transits & LP keywords
   waysong: 'ws1',
   vinyl: 'ws1',
@@ -354,7 +380,7 @@ export function getCrossMileStagePalette(motif: string | null | undefined): Cros
 }
 
 export interface VrCrossMileContext {
-  kind: 'ws1' | 'im' | 'tale';
+  kind: 'vc1' | 'ws1' | 'im' | 'tale';
   stageMotif: Exclude<CrossMileStageMotif, 'default'>;
   palette: CrossMileStagePalette;
   token?: string;
@@ -364,6 +390,7 @@ export interface VrCrossMileContext {
   chipText: string;
   theatreHref: string;
   storyHref: string;
+  voxelcampHref?: string;
   waysongHref: string;
   ledgerHref: string;
 }
@@ -372,6 +399,7 @@ export interface VrCrossMileContext {
  * Parse incoming Cross-Mile deep-links in `/vr` purely locally (zero network calls!).
  *
  * Supported URL / hash forms:
+ * - `?vc=VC1-...`, `#vc=VC1-...`, `?card=VC1-...`, `#card=VC1-...`
  * - `?card=WS1-...`, `#card=WS1-...`, `?ws=WS1-...`, `#ws=WS1-...`
  * - `?card=IM1-...`, `#card=IM1-...`, `?card=IM2-...`, `#card=IM2-...`
  * - `#tale=<motif>&seed=<N>`, `?tale=<motif>&seed=<N>`
@@ -390,8 +418,10 @@ export function parseVrCrossMileContext(
 
     const cardToken =
       extractDigiCardToken(searchParams.get('card')) ??
+      extractDigiCardToken(searchParams.get('vc')) ??
       extractDigiCardToken(searchParams.get('ws')) ??
       extractDigiCardToken(hashParams.get('card')) ??
+      extractDigiCardToken(hashParams.get('vc')) ??
       extractDigiCardToken(hashParams.get('ws'));
 
     const rawTale = hashParams.get('tale') ?? searchParams.get('tale');
@@ -410,27 +440,33 @@ export function parseVrCrossMileContext(
         /* ignore quota / private mode */
       }
       const summary = decodeSovereignDigiCard(cardToken);
-      const isWs1 = summary?.format === 'WS1' || cardToken.startsWith('WS1-');
+      const isVc1 = summary?.format === 'VC1' || cardToken.startsWith('VC1-');
+      const isWs1 = !isVc1 && (summary?.format === 'WS1' || cardToken.startsWith('WS1-'));
       const explicitMotif = cleanKeyword ? resolveCrossMileStageMotif(cleanKeyword) : 'default';
-      const defaultCardMotif: Exclude<CrossMileStageMotif, 'default'> = isWs1
-        ? 'ws1'
-        : (summary?.stage ?? 1) >= 4
-          ? 'crown'
-          : 'dagger';
+      const defaultCardMotif: Exclude<CrossMileStageMotif, 'default'> = isVc1
+        ? 'vc1'
+        : isWs1
+          ? 'ws1'
+          : (summary?.stage ?? 1) >= 4
+            ? 'crown'
+            : 'dagger';
       const stageMotif: Exclude<CrossMileStageMotif, 'default'> =
         explicitMotif !== 'default' ? explicitMotif : defaultCardMotif;
 
       const baseChip =
-        isWs1 && summary
-          ? `WS1 · ${summary.waysongTransit ?? 'Footpath'} · ${(summary.waysongMiles ?? 0).toFixed(2)} mi · ${summary.waysongScore ?? 0} pts · #${summary.uid}`
-          : summary
-            ? `${summary.format} · #${summary.uid} · ${summary.elo} ELO · ${summary.rarity}`
-            : cardToken.slice(0, 20);
+        isVc1 && summary
+          ? `VC1 · ${summary.vcCatalogId ?? 'VC-01'} · ${summary.vcSovereignRank ?? 'Wayfarer Apprentice'} · ${summary.vcMasteredCount ?? 0}/12`
+          : isWs1 && summary
+            ? `WS1 · ${summary.waysongTransit ?? 'Footpath'} · ${(summary.waysongMiles ?? 0).toFixed(2)} mi · ${summary.waysongScore ?? 0} pts · #${summary.uid}`
+            : summary
+              ? `${summary.format} · #${summary.uid} · ${summary.elo} ELO · ${summary.rarity}`
+              : cardToken.slice(0, 20);
       const chipText = cleanKeyword ? `${baseChip} · [${cleanKeyword}]` : baseChip;
 
       const storyHash = cleanKeyword ? `#tale=${encodeURIComponent(cleanKeyword)}${seedSuffix}` : '';
+      const paramName = isVc1 ? 'vc' : 'card';
       return {
-        kind: isWs1 ? 'ws1' : 'im',
+        kind: isVc1 ? 'vc1' : isWs1 ? 'ws1' : 'im',
         stageMotif,
         palette: STAGE_MOTIF_PALETTES[stageMotif],
         token: cardToken,
@@ -438,8 +474,9 @@ export function parseVrCrossMileContext(
         keyword: cleanKeyword || undefined,
         seed: seedNum,
         chipText,
-        theatreHref: `/theatre?card=${encodeURIComponent(cardToken)}`,
-        storyHref: `/story?card=${encodeURIComponent(cardToken)}${storyHash}`,
+        theatreHref: `/theatre?${paramName}=${encodeURIComponent(cardToken)}`,
+        storyHref: `/story?${paramName}=${encodeURIComponent(cardToken)}${storyHash}`,
+        voxelcampHref: getVoxelCampUrl(cardToken),
         waysongHref: getWaysongUrl(cardToken),
         ledgerHref: getInspiredMileCardLedgerUrl(cardToken),
       };

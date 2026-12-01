@@ -66,6 +66,8 @@ const messages: Record<string, string> = {
   'vr.crossmile.linkStory': 'Chế độ Cốt truyện',
   'vr.crossmile.linkWaysong': 'Quay đĩa trên Waysong ↗',
   'vr.crossmile.linkLedger': 'Sổ cái thẻ bài ↗',
+  'vr.crossmile.vc1Kicker': 'Bản vẽ VoxelCamp · Sân khấu Kruzhok',
+  'vr.crossmile.linkVoxelCamp': 'Mở trong VoxelCamp ↗',
 };
 
 export default messages;

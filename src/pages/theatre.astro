@@ -352,7 +352,11 @@ await loadArea('about');
       plinthConnBadge.textContent = snap.firmware ? `IMP1 · ${modeTag} · ${snap.firmware}` : `IMP1 · ${modeTag}`;
       plinthConnDot.className = `w-2 h-2 rounded-full ${snap.active ? 'bg-emerald-400 animate-pulse' : 'bg-obsidian-500'}`;
 
-      if (snap.resonance.kind === 'ws1' && snap.resonance.ws1) {
+      if (snap.resonance.kind === 'vc1' && snap.resonance.vc1) {
+        plinthResonancePill.classList.remove('hidden');
+        plinthResonancePill.classList.add('inline-flex');
+        plinthResonanceCode.textContent = `VC1 · ${snap.resonance.vc1.catalogId} · ${snap.resonance.vc1.sovereignRank} · ${snap.resonance.vc1.masteredCount}/12`;
+      } else if (snap.resonance.kind === 'ws1' && snap.resonance.ws1) {
         plinthResonancePill.classList.remove('hidden');
         plinthResonancePill.classList.add('inline-flex');
         plinthResonanceCode.textContent = `${snap.resonance.ws1.transitLabel} · ${snap.resonance.ws1.score}`;
@@ -547,7 +551,12 @@ await loadArea('about');
     }
 
     const initialCrossMileToken =
-      params.get('card') ?? params.get('ws') ?? hashParams.get('card') ?? hashParams.get('ws');
+      params.get('card') ??
+      params.get('vc') ??
+      params.get('ws') ??
+      hashParams.get('card') ??
+      hashParams.get('vc') ??
+      hashParams.get('ws');
     if (initialCrossMileToken) {
       plinth.setUrlCrossMileToken(initialCrossMileToken);
     }

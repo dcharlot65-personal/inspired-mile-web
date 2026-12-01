@@ -14,6 +14,7 @@ import { E2E } from './e2e-env';
 test.use({ serviceWorkers: 'block' });
 
 const SAMPLE_WS1 = 'WS1-ARkgAGQNXAAwDCooHk5BOmQ4KEE';
+const SAMPLE_VC1 = 'VC1-AVYLMCAABgsLVkMABhBrwBJrYBRsgBZsYBhsgBpsYBxsYB5sYCBsYBBtYBJtYIQ';
 
 interface DeviceProfile {
   name: string;
@@ -165,6 +166,88 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
         await expectMinTargetHeight(page, '[data-vr-motif], #reset-camera-btn', 44, `${device.name} vr controls & motif pills`);
       }
 
+      // 4. Fourth-Mile VoxelCamp VC1 Mastery & Blueprint carry across /?vc=, /story?vc=, and /vr?vc=
+      const encVc1 = encodeURIComponent(SAMPLE_VC1);
+      await page.goto(`/?vc=${SAMPLE_VC1}`);
+      await expect(page.locator('#sonnet-crossmile-banner')).toBeVisible();
+      await expect(page.locator('[data-crossmile-banner-summary]')).toHaveText(
+        'VC1 · VC-06 · Meister Polymath · 1/12',
+      );
+      await expect(page.locator('[data-crossmile-link-story]')).toHaveAttribute('href', `/story?vc=${encVc1}`);
+      await expect(page.locator('[data-crossmile-link-voxelcamp]')).toBeVisible();
+      await expect(page.locator('[data-crossmile-link-voxelcamp]')).toHaveAttribute(
+        'href',
+        `https://voxelcamp.inspiredmile.com/#vc=${encVc1}`,
+      );
+      await expect(page.locator('[data-crossmile-link-waysong]')).toHaveAttribute(
+        'href',
+        `https://waysong.inspiredmile.com/#vc=${encVc1}`,
+      );
+      await expect(page.locator('[data-crossmile-link-ledger]')).toHaveAttribute(
+        'href',
+        `https://inspiredmile.com/card#vc=${encVc1}`,
+      );
+      await expectNoHorizontalOverflow(page, `${device.name} /?vc=VC1`);
+      if (device.hasTouch) {
+        await expectMinTargetHeight(page, '#sonnet-crossmile-banner a', 44, `${device.name} home vc1 banner pills`);
+      }
+
+      await page.goto(`/story?vc=${SAMPLE_VC1}`);
+      await expect(page.locator('#voxelcamp-resonance-card')).toBeVisible();
+      await expect(page.locator('#vc-stat-rank')).toHaveText('Meister Polymath');
+      await expect(page.locator('#vc-stat-expedition')).toContainText('VC-06');
+      await expect(page.locator('#vc-stat-mastery')).toHaveText('1/12');
+      await expect(page.locator('#vc-stat-viva')).toContainText('Viva');
+      await expect(page.locator('#vc-voxelcamp-link')).toHaveAttribute(
+        'href',
+        `https://voxelcamp.inspiredmile.com/#vc=${encVc1}`,
+      );
+      await expect(page.locator('#vc-waysong-link')).toHaveAttribute(
+        'href',
+        `https://waysong.inspiredmile.com/#vc=${encVc1}`,
+      );
+      await expect(page.locator('#vc-ledger-link')).toHaveAttribute(
+        'href',
+        `https://inspiredmile.com/card#vc=${encVc1}`,
+      );
+      await expectNoHorizontalOverflow(page, `${device.name} /story?vc=VC1`);
+      if (device.hasTouch) {
+        await expectMinTargetHeight(
+          page,
+          '#vc-voxelcamp-link, #vc-waysong-link, #vc-ledger-link',
+          44,
+          `${device.name} story vc1 links`,
+        );
+      }
+
+      await page.goto(`/vr?vc=${SAMPLE_VC1}`);
+      await expect(page.locator('#vr-crossmile-banner')).toBeVisible();
+      await expect(page.locator('#vr-crossmile-chip')).toHaveText('VC1 · VC-06 · Meister Polymath · 1/12');
+      await expect(page.locator('#vr-link-story')).toHaveAttribute('href', `/story?vc=${encVc1}`);
+      await expect(page.locator('#vr-link-theatre')).toHaveAttribute('href', `/theatre?vc=${encVc1}`);
+      await expect(page.locator('#vr-link-voxelcamp')).toBeVisible();
+      await expect(page.locator('#vr-link-voxelcamp')).toHaveAttribute(
+        'href',
+        `https://voxelcamp.inspiredmile.com/#vc=${encVc1}`,
+      );
+      await expect(page.locator('#vr-link-waysong')).toHaveAttribute(
+        'href',
+        `https://waysong.inspiredmile.com/#vc=${encVc1}`,
+      );
+      await expect(page.locator('#vr-link-ledger')).toHaveAttribute(
+        'href',
+        `https://inspiredmile.com/card#vc=${encVc1}`,
+      );
+      const vc1Snapshot = await page.evaluate(() => (window as any).__vrEngine?.getStageLightingSnapshot?.() ?? null);
+      if (vc1Snapshot) {
+        expect(vc1Snapshot.motif).toBe('vc1');
+        expect(vc1Snapshot.ringEmissive[2]).toBeGreaterThan(0.9);
+      }
+      await expectNoHorizontalOverflow(page, `${device.name} /vr?vc=VC1`);
+      if (device.hasTouch) {
+        await expectMinTargetHeight(page, '#vr-crossmile-banner a', 44, `${device.name} vr vc1 banner pills`);
+      }
+
       await context.close();
     });
   }
@@ -200,6 +283,21 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     await expect(page.locator('#vr-crossmile-chip')).toContainText('WS1 · Meiji Survey Steam-Coupe');
     expect(foreign, 'zero foreign requests before age gate on /vr?card=WS1-...').toEqual([]);
 
+    // /?vc=VC1-..., /story?vc=VC1-..., and /vr?vc=VC1-... before age gate: zero foreign requests!
+    await page.goto(`/?vc=${SAMPLE_VC1}`);
+    await expect(page.locator('#sonnet-crossmile-banner')).toHaveClass(/^(?!.*\bhidden\b)/);
+    await expect(page.locator('[data-crossmile-banner-summary]')).toHaveText('VC1 · VC-06 · Meister Polymath · 1/12');
+    expect(foreign, 'zero foreign requests before age gate on /?vc=VC1-...').toEqual([]);
+
+    await page.goto(`/story?vc=${SAMPLE_VC1}`);
+    await expect(page.locator('#voxelcamp-resonance-card')).toHaveClass(/^(?!.*\bhidden\b)/);
+    expect(foreign, 'zero foreign requests before age gate on /story?vc=VC1-...').toEqual([]);
+
+    await page.goto(`/vr?vc=${SAMPLE_VC1}`);
+    await expect(page.locator('#vr-crossmile-banner')).toHaveClass(/^(?!.*\bhidden\b)/);
+    await expect(page.locator('#vr-crossmile-chip')).toHaveText('VC1 · VC-06 · Meister Polymath · 1/12');
+    expect(foreign, 'zero foreign requests before age gate on /vr?vc=VC1-...').toEqual([]);
+
     // Switch to Arabic (RTL) and verify localized banner + LTR proper-name isolation
     await page.evaluate(() => {
       localStorage.setItem('inspired-mile-age-verified', 'adult');
@@ -226,6 +324,8 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(llmsText).toContain('https://sonnetman.inspiredmile.com/');
     expect(llmsText).toContain('https://chessfighter.inspiredmile.com/');
     expect(llmsText).toContain('https://waysong.inspiredmile.com/');
+    expect(llmsText).toContain('https://voxelcamp.inspiredmile.com/');
+    expect(llmsText).toContain('VC1-');
     expect(llmsText).toContain('https://chessfighter.inspiredmile.com/ws/mcp');
     expect(llmsText).toContain('https://inspiredmile.com/developers');
     expect(llmsText).toContain('@inspiredmile/sdk');
@@ -236,8 +336,9 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(mcpJson.mcp?.url).toBe('https://chessfighter.inspiredmile.com/ws/mcp');
     expect(mcpJson.sdk?.npm).toBe('@inspiredmile/sdk');
     expect(mcpJson.ecosystem?.third_mile_waysong).toBe('https://waysong.inspiredmile.com/');
+    expect(mcpJson.ecosystem?.fourth_mile_voxelcamp).toBe('https://voxelcamp.inspiredmile.com/');
     expect(mcpJson.stage_motifs).toEqual(
-      expect.arrayContaining(['lantern', 'crown', 'rose', 'dagger', 'tempest', 'lute', 'mask', 'banner', 'ws1']),
+      expect.arrayContaining(['lantern', 'crown', 'rose', 'dagger', 'tempest', 'lute', 'mask', 'banner', 'ws1', 'vc1']),
     );
   });
 });

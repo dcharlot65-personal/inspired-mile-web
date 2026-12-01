@@ -119,6 +119,16 @@ const messages: Record<string, string> = {
   'story.road.stat.miles': "マイル",
   'story.road.stat.score': "道中スコア",
   'story.road.stat.verses': "詩節",
+  'story.crossmile.voxelcampCta': "VoxelCampで開く",
+  'story.crossmile.cardVoxelCamp': "VoxelCamp設計図を同期済み—クルジョーク熟達の共鳴が解放されました：",
+  'story.vc.kicker': "帰還ポータル—VoxelCampクルジョーク設計図",
+  'story.vc.badge': "クルジョーク熟達の共鳴が有効（+1ボーナス桂冠スター）",
+  'story.vc.title': "VoxelCampの博学者があなたのクルジョーク設計図を讃えています",
+  'story.vc.desc': "検証済みのVoxelCamp設計図がクルジョーク工房からマイルを越えて届きました。開いたすべての場面に博学の共鳴（+1ボーナス桂冠スター）が宿ります。",
+  'story.vc.stat.rank': "ソブリン称号",
+  'story.vc.stat.expedition': "遠征課題",
+  'story.vc.stat.mastery': "習得数",
+  'story.vc.stat.viva': "口頭試問バッジ",
 };
 
 export default messages;

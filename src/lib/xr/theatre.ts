@@ -275,7 +275,11 @@ export class Theatre {
   updatePlinth(snapshot: Imp1PlinthSnapshot | null) {
     const resonanceKind = snapshot?.resonance.kind ?? 'none';
     if (this.curtainMat) {
-      if (resonanceKind === 'ws1') {
+      if (resonanceKind === 'vc1') {
+        // VoxelCamp Kruzhok Cobalt-Cyan resonance
+        this.curtainMat.diffuseColor = new Color3(0.05, 0.24, 0.36);
+        this.curtainMat.emissiveColor = new Color3(0.02, 0.11, 0.18);
+      } else if (resonanceKind === 'ws1') {
         // Meiji brass-gold resonance
         this.curtainMat.diffuseColor = new Color3(0.34, 0.24, 0.06);
         this.curtainMat.emissiveColor = new Color3(0.14, 0.095, 0.02);
@@ -297,11 +301,13 @@ export class Theatre {
     if (!this.plinthActive) this.setPlinthEnabled(true);
     if (this.plinthBaseMat) {
       this.plinthBaseMat.emissiveColor =
-        resonanceKind === 'ws1'
-          ? new Color3(0.16, 0.115, 0.03)
-          : resonanceKind === 'im'
-            ? new Color3(0.12, 0.085, 0.025)
-            : new Color3(0.03, 0.024, 0.018);
+        resonanceKind === 'vc1'
+          ? new Color3(0.025, 0.12, 0.18)
+          : resonanceKind === 'ws1'
+            ? new Color3(0.16, 0.115, 0.03)
+            : resonanceKind === 'im'
+              ? new Color3(0.12, 0.085, 0.025)
+              : new Color3(0.03, 0.024, 0.018);
     }
 
     for (const sq of IMP1_SQUARES) {

@@ -119,6 +119,16 @@ const messages: Record<string, string> = {
   'story.road.stat.miles': "마일",
   'story.road.stat.score': "여정 점수",
   'story.road.stat.verses': "시구",
+  'story.crossmile.voxelcampCta': "VoxelCamp에서 열기",
+  'story.crossmile.cardVoxelCamp': "VoxelCamp 설계도 동기화 완료 — 크루조크 숙련 공명이 열렸어요:",
+  'story.vc.kicker': "귀환 포털 — VoxelCamp 크루조크 설계도",
+  'story.vc.badge': "크루조크 숙련 공명 활성화 (+1 보너스 계관 별 크레딧)",
+  'story.vc.title': "VoxelCamp 박학자가 당신의 크루조크 설계도를 알아봅니다",
+  'story.vc.desc': "검증된 VoxelCamp 설계도가 크루조크 공방에서 한 마일을 건너왔어요. 이제 여는 모든 장면에 박학 공명(+1 보너스 계관 별 크레딧)이 깃들어요.",
+  'story.vc.stat.rank': "소버린 등급",
+  'story.vc.stat.expedition': "탐구 과제",
+  'story.vc.stat.mastery': "숙련 달성",
+  'story.vc.stat.viva': "구술 인증 배지",
 };
 
 export default messages;

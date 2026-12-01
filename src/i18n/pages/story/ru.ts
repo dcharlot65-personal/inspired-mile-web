@@ -119,6 +119,16 @@ const messages: Record<string, string> = {
   'story.road.stat.miles': "Мили",
   'story.road.stat.score': "Счёт пути",
   'story.road.stat.verses': "Строфы",
+  'story.crossmile.voxelcampCta': "Открыть в VoxelCamp",
+  'story.crossmile.cardVoxelCamp': "Чертёж VoxelCamp синхронизирован — Резонанс мастерства кружка открыт:",
+  'story.vc.kicker': "Портал возвращения — чертёж кружка VoxelCamp",
+  'story.vc.badge': "Резонанс мастерства кружка активен (+1 бонусная звезда лауреата)",
+  'story.vc.title': "Эрудит VoxelCamp признаёт твой чертёж кружка",
+  'story.vc.desc': "Твой проверенный чертёж VoxelCamp пересёк милю из мастерских кружка. Каждая открытая сцена теперь несёт Резонанс эрудита (+1 бонусная звезда лауреата).",
+  'story.vc.stat.rank': "Суверенный ранг",
+  'story.vc.stat.expedition': "Экспедиция",
+  'story.vc.stat.mastery': "Освоено",
+  'story.vc.stat.viva': "Знак защиты",
 };
 
 export default messages;

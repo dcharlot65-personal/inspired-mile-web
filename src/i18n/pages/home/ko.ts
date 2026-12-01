@@ -61,6 +61,9 @@ const messages: Record<string, string> = {
   'home.spoken.chronicleWaysong': '천일야화 · WAYSONG',
   'home.spoken.chronicleChess': '천일야화 · CHESS FIGHTER',
   'home.spoken.weaveTale': '시구 엮기 →',
+  'home.spoken.bannerVc1Kicker': 'VoxelCamp 설계도 연결됨 · 크루조크 숙련',
+  'home.spoken.linkVoxelCamp': 'VoxelCamp에서 열기 ↗',
+  'home.spoken.linkCarryWaysong': 'Waysong으로 가져가기 ↗',
 };
 
 export default messages;

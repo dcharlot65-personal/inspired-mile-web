@@ -20,7 +20,7 @@ import {
 
 export interface VREngineOptions {
   canvas: HTMLCanvasElement;
-  /** Optional Cross-Mile stage motif ('lantern', 'crown', 'rose', 'dagger', 'tempest', 'lute', 'mask', 'banner', 'ws1', or keyword). */
+  /** Optional Cross-Mile stage motif ('lantern', 'crown', 'rose', 'dagger', 'tempest', 'lute', 'mask', 'banner', 'ws1', 'vc1', or keyword). */
   initialMotif?: string | null;
   /**
    * What the gallery is doing, as a message key and its variables (src/i18n/pages/viewer),

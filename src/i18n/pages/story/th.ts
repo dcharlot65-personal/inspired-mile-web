@@ -119,6 +119,16 @@ const messages: Record<string, string> = {
   'story.road.stat.miles': "ไมล์",
   'story.road.stat.score': "คะแนนเส้นทาง",
   'story.road.stat.verses': "บทกวี",
+  'story.crossmile.voxelcampCta': "เปิดใน VoxelCamp",
+  'story.crossmile.cardVoxelCamp': "ซิงก์พิมพ์เขียว VoxelCamp แล้ว — ปลดล็อกกังวานความชำนาญ Kruzhok:",
+  'story.vc.kicker': "ประตูหวนคืน — พิมพ์เขียว Kruzhok จาก VoxelCamp",
+  'story.vc.badge': "กังวานความชำนาญ Kruzhok ทำงาน (+1 เครดิตดาวกวีเกียรติยศโบนัส)",
+  'story.vc.title': "ปราชญ์พหุวิทยาแห่ง VoxelCamp รับรองพิมพ์เขียว Kruzhok ของคุณ",
+  'story.vc.desc': "พิมพ์เขียว VoxelCamp ที่ผ่านการตรวจสอบของคุณข้ามไมล์มาจากห้องปฏิบัติการ Kruzhok ทุกฉากที่เปิดขึ้นจะเปี่ยมด้วยกังวานพหุวิทยา (+1 เครดิตดาวกวีเกียรติยศโบนัส)",
+  'story.vc.stat.rank': "ยศอธิปไตย",
+  'story.vc.stat.expedition': "ภารกิจสำรวจ",
+  'story.vc.stat.mastery': "เชี่ยวชาญ",
+  'story.vc.stat.viva': "ตราผ่านสอบปากเปล่า",
 };
 
 export default messages;

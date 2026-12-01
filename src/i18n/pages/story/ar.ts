@@ -119,6 +119,16 @@ const messages: Record<string, string> = {
   'story.road.stat.miles': "الأميال",
   'story.road.stat.score': "نقاط الطريق",
   'story.road.stat.verses': "الأبيات",
+  'story.crossmile.voxelcampCta': "افتحها في \u2068VoxelCamp\u2069",
+  'story.crossmile.cardVoxelCamp': "تمت مزامنة مخطط \u2068VoxelCamp\u2069، وفُتح رنين إتقان \u2068Kruzhok\u2069:",
+  'story.vc.kicker': "بوابة العودة — مخطط \u2068VoxelCamp Kruzhok\u2069",
+  'story.vc.badge': "رنين إتقان \u2068Kruzhok\u2069 نشط (+1 رصيد نجمة شاعر متوّج)",
+  'story.vc.title': "علّامة \u2068VoxelCamp\u2069 يشهد لمخطط \u2068Kruzhok\u2069 الخاص بك",
+  'story.vc.desc': "عبر مخطط \u2068VoxelCamp\u2069 الموثّق الخاص بك الميل من مشاغل \u2068Kruzhok\u2069. كل مشهد تفتحه الآن يحمل رنين الموسوعيين (+1 رصيد نجمة شاعر متوّج).",
+  'story.vc.stat.rank': "الرتبة السيادية",
+  'story.vc.stat.expedition': "البعثة",
+  'story.vc.stat.mastery': "الإتقان",
+  'story.vc.stat.viva': "وسام المناقشة",
 };
 
 export default messages;

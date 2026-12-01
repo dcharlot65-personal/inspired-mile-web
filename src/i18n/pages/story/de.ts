@@ -119,6 +119,16 @@ const messages: Record<string, string> = {
   'story.road.stat.miles': "Meilen",
   'story.road.stat.score': "Wegpunkte",
   'story.road.stat.verses': "Strophen",
+  'story.crossmile.voxelcampCta': "In VoxelCamp öffnen",
+  'story.crossmile.cardVoxelCamp': "VoxelCamp-Bauplan synchronisiert — Kruzhok-Meisterschaftsresonanz freigeschaltet:",
+  'story.vc.kicker': "Rückkehrportal — VoxelCamp-Kruzhok-Bauplan",
+  'story.vc.badge': "Kruzhok-Meisterschaftsresonanz aktiv (+1 Bonus-Laureatenstern)",
+  'story.vc.title': "Der VoxelCamp-Universalgelehrte erkennt deinen Kruzhok-Bauplan",
+  'story.vc.desc': "Dein geprüfter VoxelCamp-Bauplan hat die Meile aus den Kruzhok-Ateliers überquert. Jede geöffnete Szene trägt nun Universalgelehrten-Resonanz (+1 Bonus-Laureatenstern).",
+  'story.vc.stat.rank': "Souveräner Rang",
+  'story.vc.stat.expedition': "Erkundung",
+  'story.vc.stat.mastery': "Gemeistert",
+  'story.vc.stat.viva': "Viva-Abzeichen",
 };
 
 export default messages;

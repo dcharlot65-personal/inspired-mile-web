@@ -63,6 +63,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
               <span data-i18n="vr.crossmile.linkStory">Story Mode</span>
             </a>
             <a
+              id="vr-link-voxelcamp"
+              href="https://voxelcamp.inspiredmile.com/"
+              target="_blank"
+              rel="noopener"
+              class="hidden min-h-[44px] inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-xs font-semibold border border-cyan-500/55 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25 transition-colors whitespace-nowrap"
+            >
+              <span data-i18n="vr.crossmile.linkVoxelCamp">Open in VoxelCamp ↗</span>
+            </a>
+            <a
               id="vr-link-waysong"
               href="https://waysong.inspiredmile.com/"
               target="_blank"
@@ -194,6 +203,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     const crossmileChip = document.getElementById('vr-crossmile-chip');
     const linkTheatre = document.getElementById('vr-link-theatre') as HTMLAnchorElement | null;
     const linkStory = document.getElementById('vr-link-story') as HTMLAnchorElement | null;
+    const linkVoxelCamp = document.getElementById('vr-link-voxelcamp') as HTMLAnchorElement | null;
     const linkWaysong = document.getElementById('vr-link-waysong') as HTMLAnchorElement | null;
     const linkLedger = document.getElementById('vr-link-ledger') as HTMLAnchorElement | null;
     const motifButtons = document.querySelectorAll<HTMLButtonElement>('[data-vr-motif]');
@@ -244,12 +254,20 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       }
 
       crossmileBanner?.classList.remove('hidden');
+      const isVc1 = ctx.kind === 'vc1';
+      if (crossmileBanner) {
+        crossmileBanner.className = isVc1
+          ? 'mb-5 rounded-2xl border border-cyan-500/50 bg-linear-to-r from-cyan-950/50 via-obsidian-950/85 to-emerald-950/45 p-4 sm:p-5'
+          : 'mb-5 rounded-2xl border border-amber-500/45 bg-linear-to-r from-amber-950/45 via-obsidian-950/85 to-emerald-950/40 p-4 sm:p-5';
+      }
       const kickerKey =
-        ctx.kind === 'ws1'
-          ? 'vr.crossmile.ws1Kicker'
-          : ctx.kind === 'im'
-            ? 'vr.crossmile.imKicker'
-            : 'vr.crossmile.taleKicker';
+        ctx.kind === 'vc1'
+          ? 'vr.crossmile.vc1Kicker'
+          : ctx.kind === 'ws1'
+            ? 'vr.crossmile.ws1Kicker'
+            : ctx.kind === 'im'
+              ? 'vr.crossmile.imKicker'
+              : 'vr.crossmile.taleKicker';
       if (crossmileKicker) {
         crossmileKicker.setAttribute('data-i18n', kickerKey);
         if (ready) crossmileKicker.textContent = t(kickerKey);
@@ -262,6 +280,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       }
       if (linkTheatre) linkTheatre.href = ctx.theatreHref;
       if (linkStory) linkStory.href = ctx.storyHref;
+      if (linkVoxelCamp) {
+        linkVoxelCamp.href = ctx.voxelcampHref ?? 'https://voxelcamp.inspiredmile.com/';
+        linkVoxelCamp.classList.toggle('hidden', !isVc1);
+      }
       if (linkWaysong) linkWaysong.href = ctx.waysongHref;
       if (linkLedger) linkLedger.href = ctx.ledgerHref;
 

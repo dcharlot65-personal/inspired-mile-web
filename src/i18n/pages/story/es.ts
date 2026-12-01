@@ -119,6 +119,16 @@ const messages: Record<string, string> = {
   'story.road.stat.miles': "Millas",
   'story.road.stat.score': "Puntaje vial",
   'story.road.stat.verses': "Versos",
+  'story.crossmile.voxelcampCta': "Abrir en VoxelCamp",
+  'story.crossmile.cardVoxelCamp': "Plano de VoxelCamp sincronizado — Resonancia de maestría Kruzhok desbloqueada:",
+  'story.vc.kicker': "Portal de retorno — Plano Kruzhok de VoxelCamp",
+  'story.vc.badge': "Resonancia de maestría Kruzhok activa (+1 crédito extra de estrella laureada)",
+  'story.vc.title': "El polímata de VoxelCamp reconoce tu plano Kruzhok",
+  'story.vc.desc': "Tu plano verificado de VoxelCamp cruzó la milla desde los talleres Kruzhok. Cada escena abierta porta ahora la Resonancia polímata (+1 crédito extra de estrella laureada).",
+  'story.vc.stat.rank': "Rango soberano",
+  'story.vc.stat.expedition': "Expedición",
+  'story.vc.stat.mastery': "Dominados",
+  'story.vc.stat.viva': "Insignia Viva",
 };
 
 export default messages;

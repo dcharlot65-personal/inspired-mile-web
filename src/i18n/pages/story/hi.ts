@@ -119,6 +119,16 @@ const messages: Record<string, string> = {
   'story.road.stat.miles': "मील",
   'story.road.stat.score': "पथ अंक",
   'story.road.stat.verses': "पद्य",
+  'story.crossmile.voxelcampCta': "VoxelCamp में खोलें",
+  'story.crossmile.cardVoxelCamp': "VoxelCamp ब्लूप्रिंट सिंक हुआ — Kruzhok निपुणता अनुनाद खुल गया:",
+  'story.vc.kicker': "वापसी द्वार — VoxelCamp Kruzhok ब्लूप्रिंट",
+  'story.vc.badge': "Kruzhok निपुणता अनुनाद सक्रिय (+1 बोनस लॉरिएट तारा क्रेडिट)",
+  'story.vc.title': "VoxelCamp के बहुश्रुत आचार्य आपके Kruzhok ब्लूप्रिंट को मान्यता देते हैं",
+  'story.vc.desc': "आपका सत्यापित VoxelCamp ब्लूप्रिंट Kruzhok कार्यशालाओं से मील पार कर आया है। अब खुलने वाला हर दृश्य बहुश्रुत अनुनाद (+1 बोनस लॉरिएट तारा क्रेडिट) से युक्त है।",
+  'story.vc.stat.rank': "संप्रभु पद",
+  'story.vc.stat.expedition': "अभियान",
+  'story.vc.stat.mastery': "सिद्ध",
+  'story.vc.stat.viva': "विवा पदक",
 };
 
 export default messages;

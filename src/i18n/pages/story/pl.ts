@@ -119,6 +119,16 @@ const messages: Record<string, string> = {
   'story.road.stat.miles': "Mile",
   'story.road.stat.score': "Wynik trasy",
   'story.road.stat.verses': "Zwrotki",
+  'story.crossmile.voxelcampCta': "Otwórz w VoxelCamp",
+  'story.crossmile.cardVoxelCamp': "Projekt VoxelCamp zsynchronizowany — Rezonans Mistrzostwa Kruzhok odblokowany:",
+  'story.vc.kicker': "Portal powrotu — projekt Kruzhok z VoxelCamp",
+  'story.vc.badge': "Rezonans Mistrzostwa Kruzhok aktywny (+1 dodatkowa gwiazdka laureata)",
+  'story.vc.title': "Polihistor VoxelCamp rozpoznaje twój projekt Kruzhok",
+  'story.vc.desc': "Twój zweryfikowany projekt VoxelCamp przebył milę z pracowni Kruzhok. Każda otwarta scena niesie teraz Rezonans Polihistora (+1 dodatkowa gwiazdka laureata).",
+  'story.vc.stat.rank': "Ranga suwerenna",
+  'story.vc.stat.expedition': "Wyprawa",
+  'story.vc.stat.mastery': "Opanowano",
+  'story.vc.stat.viva': "Odznaka Viva",
 };
 
 export default messages;

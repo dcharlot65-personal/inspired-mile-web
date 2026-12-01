@@ -119,6 +119,16 @@ const messages: Record<string, string> = {
   'story.road.stat.miles': "Milles",
   'story.road.stat.score': "Score de route",
   'story.road.stat.verses': "Strophes",
+  'story.crossmile.voxelcampCta': "Ouvrir dans VoxelCamp",
+  'story.crossmile.cardVoxelCamp': "Plan VoxelCamp synchronisé — Résonance de maîtrise Kruzhok débloquée :",
+  'story.vc.kicker': "Portail de retour — Plan Kruzhok de VoxelCamp",
+  'story.vc.badge': "Résonance de maîtrise Kruzhok active (+1 crédit d’étoile lauréate en bonus)",
+  'story.vc.title': "Le polymathe de VoxelCamp reconnaît votre plan Kruzhok",
+  'story.vc.desc': "Votre plan VoxelCamp vérifié a franchi le mile depuis les ateliers Kruzhok. Chaque scène ouverte porte désormais la Résonance polymathe (+1 crédit d’étoile lauréate en bonus).",
+  'story.vc.stat.rank': "Rang souverain",
+  'story.vc.stat.expedition': "Expédition",
+  'story.vc.stat.mastery': "Maîtrisés",
+  'story.vc.stat.viva': "Insigne Viva",
 };
 
 export default messages;

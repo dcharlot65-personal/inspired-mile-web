@@ -595,4 +595,42 @@ test.describe('Theatre IMP1 Smart Plinth: BLE GATT, Quest 3 WebXR & 5-Device Sui
       await context.close();
     });
   }
+
+  test('VC1- VoxelCamp Blueprint on /theatre?vc=...&plinth=virtual activates Kruzhok Cobalt-Cyan vc1 resonance with zero foreign requests', async ({ browser }) => {
+    const sampleVc1 = 'VC1-AVYLMCAABgsLVkMABhBrwBJrYBRsgBZsYBhsgBpsYBxsYB5sYCBsYBBtYBJtYIQ';
+    const foreign: string[] = [];
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 720 },
+      hasTouch: true,
+      storageState: { cookies: [], origins: [] },
+      serviceWorkers: 'block',
+    });
+    const ownOrigins = [E2E.webOrigin, E2E.webNoEmailOrigin];
+    await context.route(
+      (url) => !ownOrigins.some((o) => url.href === o || url.href.startsWith(`${o}/`)),
+      async (route) => {
+        if (!/^(data|blob|about):/.test(route.request().url())) {
+          foreign.push(route.request().url());
+        }
+        await route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
+      },
+    );
+    const page = await context.newPage();
+    await page.goto(`/theatre?vc=${encodeURIComponent(sampleVc1)}&plinth=virtual&seed=11`);
+    await page.waitForFunction(() => Boolean((window as any).__theatre?.session));
+
+    await expect(page.locator('#plinth-resonance-pill')).toBeVisible();
+    await expect(page.locator('#plinth-resonance-code')).toContainText('VC1 · VC-06 · Meister Polymath · 1/12');
+
+    // Injecting im: "VC1-..." onto d2 lights SK6812 Kruzhok Cobalt-Cyan breathe LEDs
+    await page.evaluate(async (tok) => {
+      await (window as any).__theatre.plinth.injectLine(
+        JSON.stringify({ imp: 1, ev: 'place', sq: 'd2', im: tok, rot: 0 }),
+      );
+    }, sampleVc1);
+    const d2Led = await page.evaluate(() => (window as any).__theatre.plinth.snapshot().squares.d2.led);
+    expect(d2Led).toEqual({ sq: 'd2', rgb: [14, 165, 233], mode: 'breathe' });
+    expect(foreign).toEqual([]);
+    await context.close();
+  });
 });

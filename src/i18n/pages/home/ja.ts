@@ -61,6 +61,9 @@ const messages: Record<string, string> = {
   'home.spoken.chronicleWaysong': '千夜一夜・WAYSONG',
   'home.spoken.chronicleChess': '千夜一夜・CHESS FIGHTER',
   'home.spoken.weaveTale': '詩節を紡ぐ →',
+  'home.spoken.bannerVc1Kicker': 'VoxelCamp設計図連携・クルジョーク熟達',
+  'home.spoken.linkVoxelCamp': 'VoxelCampで開く ↗',
+  'home.spoken.linkCarryWaysong': 'Waysongへ携える ↗',
 };
 
 export default messages;

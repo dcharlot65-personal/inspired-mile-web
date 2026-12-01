@@ -119,6 +119,16 @@ const messages: Record<string, string> = {
   'story.road.stat.miles': "Mil",
   'story.road.stat.score': "Skor Jalan",
   'story.road.stat.verses': "Bait",
+  'story.crossmile.voxelcampCta': "Buka di VoxelCamp",
+  'story.crossmile.cardVoxelCamp': "Cetak Biru VoxelCamp tersinkron — Resonansi Kemahiran Kruzhok terbuka:",
+  'story.vc.kicker': "Portal Kembali — Cetak Biru Kruzhok VoxelCamp",
+  'story.vc.badge': "Resonansi Kemahiran Kruzhok Aktif (+1 Bonus Kredit Bintang Laureate)",
+  'story.vc.title': "Polimatik VoxelCamp Mengakui Cetak Biru Kruzhok Milikmu",
+  'story.vc.desc': "Cetak biru VoxelCamp terverifikasi milikmu menyeberangi mil dari bengkel Kruzhok. Setiap adegan yang dibuka kini membawa Resonansi Polimatik (+1 Bonus Kredit Bintang Laureate).",
+  'story.vc.stat.rank': "Peringkat Berdaulat",
+  'story.vc.stat.expedition': "Ekspedisi",
+  'story.vc.stat.mastery': "Tuntas",
+  'story.vc.stat.viva': "Lencana Viva",
 };
 
 export default messages;

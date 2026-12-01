@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CURATED_WAYSONG_LP } from './spoken-portal';
+import { CANONICAL_VCP01_TOKEN } from './story-mode';
 import {
   QUICK_STAGE_MOTIFS,
   STAGE_MOTIF_PALETTES,
@@ -14,8 +15,19 @@ const SAMPLE_IM2_STAGE5 =
   'IM2-eyJ1aWQiOiJBTlBFUkUtNSIsImVsbyI6MTYyMCwidyI6MTIsImNhcHR1cmVzIjo5LCJwcm9tb3Rpb25zIjoyLCJzdGFnZSI6NSwicmFyaXR5IjoiU292ZXJlaWduIn0.sig_ed25519';
 
 describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
-  it('maps all 9 canonical Cross-Mile stage motifs to distinct palettes', () => {
-    const motifs = ['lantern', 'crown', 'rose', 'dagger', 'tempest', 'lute', 'mask', 'banner', 'ws1'] as const;
+  it('maps all 10 canonical Cross-Mile stage motifs (including ws1 & vc1) to distinct palettes', () => {
+    const motifs = [
+      'lantern',
+      'crown',
+      'rose',
+      'dagger',
+      'tempest',
+      'lute',
+      'mask',
+      'banner',
+      'ws1',
+      'vc1',
+    ] as const;
     const hexes = new Set<string>();
     for (const m of motifs) {
       expect(resolveCrossMileStageMotif(m)).toBe(m);
@@ -117,6 +129,38 @@ describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
     expect(fromSearch?.kind).toBe('tale');
     expect(fromSearch?.stageMotif).toBe('lute');
     expect(fromSearch?.chipText).toBe('[omnibus] · seed 778899');
+  });
+
+  it('parses ?vc=VC1-..., #vc=VC1-..., ?card=VC1-..., and #card=VC1-... into Kruzhok Cobalt-Cyan vc1 stage lighting with zero fetch calls', () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    try {
+      const store: Record<string, string> = {};
+      const mockStorage = { setItem: (k: string, v: string) => { store[k] = v; } };
+      const enc = encodeURIComponent(CANONICAL_VCP01_TOKEN);
+
+      for (const loc of [
+        { search: `?vc=${CANONICAL_VCP01_TOKEN}`, hash: '' },
+        { search: '', hash: `#vc=${CANONICAL_VCP01_TOKEN}` },
+        { search: `?card=${CANONICAL_VCP01_TOKEN}`, hash: '' },
+        { search: '', hash: `#card=${CANONICAL_VCP01_TOKEN}` },
+      ]) {
+        const ctx = parseVrCrossMileContext(loc, mockStorage);
+        expect(ctx).not.toBeNull();
+        expect(ctx?.kind).toBe('vc1');
+        expect(ctx?.stageMotif).toBe('vc1');
+        expect(ctx?.chipText).toBe('VC1 · VC-06 · Meister Polymath · 1/12');
+        expect(ctx?.storyHref).toBe(`/story?vc=${enc}`);
+        expect(ctx?.theatreHref).toBe(`/theatre?vc=${enc}`);
+        expect(ctx?.voxelcampHref).toBe(`https://voxelcamp.inspiredmile.com/#vc=${enc}`);
+        expect(ctx?.waysongHref).toBe(`https://waysong.inspiredmile.com/#vc=${enc}`);
+        expect(ctx?.ledgerHref).toBe(`https://inspiredmile.com/card#vc=${enc}`);
+      }
+      expect(store['cf-digicard']).toBe(CANONICAL_VCP01_TOKEN);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('rejects tampered WS1 tokens whose CRC-8 checksum fails', () => {

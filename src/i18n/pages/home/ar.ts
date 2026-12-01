@@ -61,6 +61,9 @@ const messages: Record<string, string> = {
   'home.spoken.chronicleWaysong': 'ألف ليلة وليلة · WAYSONG',
   'home.spoken.chronicleChess': 'ألف ليلة وليلة · CHESS FIGHTER',
   'home.spoken.weaveTale': 'انسج البيت ←',
+  'home.spoken.bannerVc1Kicker': 'مخطط VoxelCamp مربوط · إتقان Kruzhok',
+  'home.spoken.linkVoxelCamp': 'افتحها في VoxelCamp ↖',
+  'home.spoken.linkCarryWaysong': 'احملها إلى Waysong ↖',
 };
 
 export default messages;

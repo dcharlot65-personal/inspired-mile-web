@@ -54,6 +54,16 @@ const messages: Record<string, string> = {
   'story.road.stat.miles': 'Miles',
   'story.road.stat.score': 'Road Score',
   'story.road.stat.verses': 'Verses',
+  'story.crossmile.voxelcampCta': 'Open in VoxelCamp',
+  'story.crossmile.cardVoxelCamp': 'VoxelCamp Blueprint synced — Kruzhok Mastery Resonance unlocked:',
+  'story.vc.kicker': 'Return Portal — VoxelCamp Kruzhok Blueprint',
+  'story.vc.badge': 'Kruzhok Mastery Resonance Active (+1 Bonus Laureate Star Credit)',
+  'story.vc.title': 'The VoxelCamp Polymath Recognizes Your Kruzhok Blueprint',
+  'story.vc.desc': 'Your verified VoxelCamp blueprint crossed the mile from the Kruzhok ateliers. Every opened scene now carries Polymath Resonance (+1 Bonus Laureate Star Credit).',
+  'story.vc.stat.rank': 'Sovereign Rank',
+  'story.vc.stat.expedition': 'Expedition',
+  'story.vc.stat.mastery': 'Mastered',
+  'story.vc.stat.viva': 'Viva Badge',
 };
 
 for (const act of ACTS) {

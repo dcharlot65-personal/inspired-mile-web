@@ -418,4 +418,25 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
     await plinth.disconnect();
     expect(plinth.active).toBe(false);
   });
+
+  it('activates Kruzhok Cobalt-Cyan vc1 resonance and SK6812 breathe LEDs when a VC1- token is seated on the IMP1 plinth', async () => {
+    const vcToken = 'VC1-AVYLMCAABgsLVkMABhBrwBJrYBRsgBZsYBhsgBpsYBxsYB5sYCBsYBBtYBJtYIQ';
+    const session = await makeSession(11);
+    const plinth = new Imp1PlinthController({
+      getSession: () => session,
+      onAction: async () => {},
+    });
+    plinth.activateVirtualSync();
+    await plinth.injectLine(JSON.stringify({ imp: 1, ev: 'place', sq: 'd2', im: vcToken, rot: 0 }));
+
+    const snap = plinth.snapshot();
+    expect(snap.resonance.kind).toBe('vc1');
+    expect(snap.resonance.vc1?.catalogId).toBe('VC-06');
+    expect(snap.resonance.vc1?.sovereignRank).toBe('Meister Polymath');
+    expect(snap.squares.d2.led).toEqual({
+      sq: 'd2',
+      rgb: SK6812_COLORS.kruzhokCyan,
+      mode: 'breathe',
+    });
+  });
 });

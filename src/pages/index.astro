@@ -195,8 +195,8 @@ const houseCount = new Set(CARD_CATALOG.filter((c) => c.type === 'Character').ma
           <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
             <div class="min-w-0 space-y-1">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider rtl:tracking-normal px-2.5 py-0.5 rounded-full border border-amber-500/40 bg-amber-500/15 text-amber-300">
-                  <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                <span data-crossmile-banner-pill class="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider rtl:tracking-normal px-2.5 py-0.5 rounded-full border border-amber-500/40 bg-amber-500/15 text-amber-300">
+                  <span data-crossmile-banner-dot class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
                   <span data-crossmile-banner-kicker>{t('home.spoken.bannerWs1Kicker')}</span>
                 </span>
                 <code
@@ -219,6 +219,13 @@ const houseCount = new Set(CARD_CATALOG.filter((c) => c.type === 'Character').ma
                 class="min-h-[44px] inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-xs font-semibold bg-gold-500 text-obsidian-950 hover:bg-gold-400 transition-colors whitespace-nowrap"
               >
                 <span data-crossmile-label>{t('home.spoken.linkStory')}</span>
+              </a>
+              <a
+                data-crossmile-link-voxelcamp
+                href="https://voxelcamp.inspiredmile.com/"
+                class="hidden min-h-[44px] inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-xs font-semibold border border-cyan-500/55 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25 transition-colors whitespace-nowrap"
+              >
+                <span data-crossmile-label>{t('home.spoken.linkVoxelCamp')}</span>
               </a>
               <a
                 data-crossmile-link-waysong

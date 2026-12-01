@@ -66,6 +66,8 @@ const messages: Record<string, string> = {
   'vr.crossmile.linkStory': 'Mode Cerita',
   'vr.crossmile.linkWaysong': 'Putar di Waysong ↗',
   'vr.crossmile.linkLedger': 'Buku Besar Kartu ↗',
+  'vr.crossmile.vc1Kicker': 'Cetak Biru VoxelCamp · Panggung Kruzhok',
+  'vr.crossmile.linkVoxelCamp': 'Buka di VoxelCamp ↗',
 };
 
 export default messages;

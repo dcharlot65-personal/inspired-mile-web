@@ -66,6 +66,8 @@ const messages: Record<string, string> = {
   'vr.crossmile.linkStory': 'Mode Histoire',
   'vr.crossmile.linkWaysong': 'Écouter dans Waysong ↗',
   'vr.crossmile.linkLedger': 'Registre des cartes ↗',
+  'vr.crossmile.vc1Kicker': 'Plan VoxelCamp · Scène Kruzhok',
+  'vr.crossmile.linkVoxelCamp': 'Ouvrir dans VoxelCamp ↗',
 };
 
 export default messages;

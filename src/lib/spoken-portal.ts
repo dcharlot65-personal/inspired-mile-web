@@ -21,6 +21,7 @@ import {
   getActiveDigiCardToken,
   getChessFighterStoryUrl,
   getInspiredMileCardLedgerUrl,
+  getVoxelCampUrl,
   getWaysongUrl,
 } from './story-mode';
 
@@ -58,13 +59,14 @@ export interface SonnetChronicleVerse {
 }
 
 export interface InboundCrossMileCarry {
-  kind: 'ws1' | 'im' | 'tale';
+  kind: 'vc1' | 'ws1' | 'im' | 'tale';
   token?: string;
   summary?: SovereignCardSummary | null;
   keyword?: string;
   seed?: number;
   chipText: string;
   storyHref: string;
+  voxelcampHref?: string;
   waysongHref: string;
   chessHref: string;
   ledgerHref: string;
@@ -213,25 +215,33 @@ export function parseInboundCrossMileCarry(
     const hashParams = new URLSearchParams((loc.hash ?? '').replace(/^#/, ''));
     const cardToken =
       extractDigiCardToken(searchParams.get('card')) ??
+      extractDigiCardToken(searchParams.get('vc')) ??
       extractDigiCardToken(searchParams.get('ws')) ??
       extractDigiCardToken(hashParams.get('card')) ??
+      extractDigiCardToken(hashParams.get('vc')) ??
       extractDigiCardToken(hashParams.get('ws'));
 
     if (cardToken) {
       const summary = decodeSovereignDigiCard(cardToken);
-      const isWs1 = summary?.format === 'WS1' || cardToken.startsWith('WS1-');
+      const isVc1 = summary?.format === 'VC1' || cardToken.startsWith('VC1-');
+      const isWs1 = !isVc1 && (summary?.format === 'WS1' || cardToken.startsWith('WS1-'));
       const chipText =
-        isWs1 && summary
-          ? `WS1 · ${summary.waysongTransit ?? 'Footpath'} · ${(summary.waysongMiles ?? 0).toFixed(2)} mi · ${summary.waysongScore ?? 0} pts · #${summary.uid}`
-          : summary
-            ? `${summary.format} · #${summary.uid} · ${summary.elo} ELO · ${summary.rarity}`
-            : cardToken.slice(0, 20);
+        isVc1 && summary
+          ? `VC1 · ${summary.vcCatalogId ?? 'VC-01'} · ${summary.vcSovereignRank ?? 'Wayfarer Apprentice'} · ${summary.vcMasteredCount ?? 0}/12`
+          : isWs1 && summary
+            ? `WS1 · ${summary.waysongTransit ?? 'Footpath'} · ${(summary.waysongMiles ?? 0).toFixed(2)} mi · ${summary.waysongScore ?? 0} pts · #${summary.uid}`
+            : summary
+              ? `${summary.format} · #${summary.uid} · ${summary.elo} ELO · ${summary.rarity}`
+              : cardToken.slice(0, 20);
       return {
-        kind: isWs1 ? 'ws1' : 'im',
+        kind: isVc1 ? 'vc1' : isWs1 ? 'ws1' : 'im',
         token: cardToken,
         summary,
         chipText,
-        storyHref: `/story?card=${encodeURIComponent(cardToken)}`,
+        storyHref: isVc1
+          ? `/story?vc=${encodeURIComponent(cardToken)}`
+          : `/story?card=${encodeURIComponent(cardToken)}`,
+        voxelcampHref: getVoxelCampUrl(cardToken),
         waysongHref: getWaysongUrl(cardToken),
         chessHref: getChessFighterStoryUrl(1, cardToken),
         ledgerHref: getInspiredMileCardLedgerUrl(cardToken),
@@ -290,10 +300,13 @@ export function initSonnetSpokenPortal(): SpokenPortalHandle {
   const copyBtn = root.querySelector<HTMLButtonElement>('[data-spoken-copy]');
 
   const bannerEl = document.getElementById('sonnet-crossmile-banner');
+  const bannerPillEl = bannerEl?.querySelector<HTMLElement>('[data-crossmile-banner-pill]');
+  const bannerDotEl = bannerEl?.querySelector<HTMLElement>('[data-crossmile-banner-dot]');
   const bannerKickerEl = bannerEl?.querySelector<HTMLElement>('[data-crossmile-banner-kicker]');
   const bannerChipEl = bannerEl?.querySelector<HTMLElement>('[data-crossmile-banner-summary]');
   const bannerBodyEl = bannerEl?.querySelector<HTMLElement>('[data-crossmile-banner-body]');
   const bannerStoryLink = bannerEl?.querySelector<HTMLAnchorElement>('[data-crossmile-link-story]');
+  const bannerVoxelCampLink = bannerEl?.querySelector<HTMLAnchorElement>('[data-crossmile-link-voxelcamp]');
   const bannerWaysongLink = bannerEl?.querySelector<HTMLAnchorElement>('[data-crossmile-link-waysong]');
   const bannerChessLink = bannerEl?.querySelector<HTMLAnchorElement>('[data-crossmile-link-chessfighter]');
   const bannerLedgerLink = bannerEl?.querySelector<HTMLAnchorElement>('[data-crossmile-link-ledger]');
@@ -332,30 +345,64 @@ export function initSonnetSpokenPortal(): SpokenPortalHandle {
     const inbound = parseInboundCrossMileCarry(window.location);
 
     if (bannerEl) {
+      const isVc1 = inbound?.kind === 'vc1';
       if (inbound) {
         bannerEl.classList.remove('hidden');
+        bannerEl.className = isVc1
+          ? 'mb-4 rounded-xl border border-cyan-500/50 bg-linear-to-r from-cyan-950/50 via-obsidian-950/85 to-emerald-950/45 p-3 sm:p-3.5'
+          : 'mb-4 rounded-xl border border-amber-500/45 bg-linear-to-r from-amber-950/45 via-obsidian-950/85 to-emerald-950/40 p-3 sm:p-3.5';
+        if (bannerPillEl) {
+          bannerPillEl.className = isVc1
+            ? 'inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider rtl:tracking-normal px-2.5 py-0.5 rounded-full border border-cyan-500/45 bg-cyan-500/15 text-cyan-300'
+            : 'inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider rtl:tracking-normal px-2.5 py-0.5 rounded-full border border-amber-500/40 bg-amber-500/15 text-amber-300';
+        }
+        if (bannerDotEl) {
+          bannerDotEl.className = isVc1
+            ? 'w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse'
+            : 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+        }
+        if (bannerChipEl) {
+          bannerChipEl.className = isVc1
+            ? 'max-w-full text-[11px] font-mono px-2 py-0.5 rounded bg-obsidian-950/90 border border-cyan-500/40 text-cyan-200 break-all'
+            : 'max-w-full text-[11px] font-mono px-2 py-0.5 rounded bg-obsidian-950/90 border border-gold-500/35 text-gold-300 break-all';
+          bannerChipEl.textContent = inbound.chipText;
+        }
         if (bannerKickerEl) {
           bannerKickerEl.textContent =
-            inbound.kind === 'ws1'
-              ? t('home.spoken.bannerWs1Kicker')
-              : inbound.kind === 'im'
-                ? t('home.spoken.bannerImKicker')
-                : t('home.spoken.bannerTaleKicker');
+            inbound.kind === 'vc1'
+              ? t('home.spoken.bannerVc1Kicker')
+              : inbound.kind === 'ws1'
+                ? t('home.spoken.bannerWs1Kicker')
+                : inbound.kind === 'im'
+                  ? t('home.spoken.bannerImKicker')
+                  : t('home.spoken.bannerTaleKicker');
         }
-        if (bannerChipEl) bannerChipEl.textContent = inbound.chipText;
         if (bannerStoryLink) bannerStoryLink.href = inbound.storyHref;
+        if (bannerVoxelCampLink) {
+          bannerVoxelCampLink.href = inbound.voxelcampHref ?? getVoxelCampUrl(inbound.token ?? null);
+          bannerVoxelCampLink.classList.toggle('hidden', !isVc1);
+        }
         if (bannerWaysongLink) bannerWaysongLink.href = inbound.waysongHref;
-        if (bannerChessLink) bannerChessLink.href = inbound.chessHref;
+        if (bannerChessLink) {
+          bannerChessLink.href = inbound.chessHref;
+          bannerChessLink.classList.toggle('hidden', isVc1);
+        }
         if (bannerLedgerLink) bannerLedgerLink.href = inbound.ledgerHref;
       } else {
         bannerEl.classList.add('hidden');
         if (bannerKickerEl) bannerKickerEl.textContent = t('home.spoken.bannerWs1Kicker');
+        bannerVoxelCampLink?.classList.add('hidden');
+        bannerChessLink?.classList.remove('hidden');
       }
       if (bannerBodyEl) bannerBodyEl.textContent = t('home.spoken.bannerBody');
       const storyLabel = bannerStoryLink?.querySelector<HTMLElement>('[data-crossmile-label]');
       if (storyLabel) storyLabel.textContent = t('home.spoken.linkStory');
+      const vcLabel = bannerVoxelCampLink?.querySelector<HTMLElement>('[data-crossmile-label]');
+      if (vcLabel) vcLabel.textContent = t('home.spoken.linkVoxelCamp');
       const waysongLabel = bannerWaysongLink?.querySelector<HTMLElement>('[data-crossmile-label]');
-      if (waysongLabel) waysongLabel.textContent = t('home.spoken.linkWaysong');
+      if (waysongLabel) {
+        waysongLabel.textContent = isVc1 ? t('home.spoken.linkCarryWaysong') : t('home.spoken.linkWaysong');
+      }
       const chessLabel = bannerChessLink?.querySelector<HTMLElement>('[data-crossmile-label]');
       if (chessLabel) chessLabel.textContent = t('home.spoken.linkChessFighter');
       const ledgerLabel = bannerLedgerLink?.querySelector<HTMLElement>('[data-crossmile-label]');

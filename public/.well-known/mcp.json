@@ -21,7 +21,8 @@
     "developers": "https://inspiredmile.com/developers",
     "first_mile_sonnetman": "https://sonnetman.inspiredmile.com/",
     "second_mile_chessfighter": "https://chessfighter.inspiredmile.com/",
-    "third_mile_waysong": "https://waysong.inspiredmile.com/"
+    "third_mile_waysong": "https://waysong.inspiredmile.com/",
+    "fourth_mile_voxelcamp": "https://voxelcamp.inspiredmile.com/"
   },
   "apis": {
     "digicard_state": "https://sonnetman.inspiredmile.com/api/v1/digicards/{card_uid}",
@@ -31,9 +32,11 @@
     "waysong_records": "https://chessfighter.inspiredmile.com/ws/waysong/records"
   },
   "deep_links": {
+    "vr_vc1_card": "https://sonnetman.inspiredmile.com/vr?vc={VC1_TOKEN}",
     "vr_ws1_card": "https://sonnetman.inspiredmile.com/vr?card={WS1_TOKEN}",
     "vr_sovereign_card": "https://sonnetman.inspiredmile.com/vr?card={IM2_TOKEN}",
     "vr_stage_motif": "https://sonnetman.inspiredmile.com/vr#tale={motif}&seed={seed}",
+    "story_vc1": "https://sonnetman.inspiredmile.com/story?vc={VC1_TOKEN}",
     "story_card": "https://sonnetman.inspiredmile.com/story?card={TOKEN}",
     "story_tale": "https://sonnetman.inspiredmile.com/story#tale={motif}&seed={seed}",
     "theatre_xr": "https://sonnetman.inspiredmile.com/theatre"
@@ -47,6 +50,7 @@
     "lute",
     "mask",
     "banner",
-    "ws1"
+    "ws1",
+    "vc1"
   ]
 }

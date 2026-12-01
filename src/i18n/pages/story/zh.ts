@@ -119,6 +119,16 @@ const messages: Record<string, string> = {
   'story.road.stat.miles': "英里",
   'story.road.stat.score': "旅途得分",
   'story.road.stat.verses': "诗节",
+  'story.crossmile.voxelcampCta': "在 VoxelCamp 打开",
+  'story.crossmile.cardVoxelCamp': "VoxelCamp蓝图已同步——发明学社精通共鸣已解锁：",
+  'story.vc.kicker': "归途传送门——VoxelCamp发明学社蓝图",
+  'story.vc.badge': "发明学社精通共鸣已激活（+1额外桂冠星积分）",
+  'story.vc.title': "VoxelCamp博学者认可你的发明学社蓝图",
+  'story.vc.desc': "你经校验的VoxelCamp蓝图自发明学社工坊跨越英里而来。如今打开的每一幕都将承载博学共鸣（+1额外桂冠星积分）。",
+  'story.vc.stat.rank': "主权阶位",
+  'story.vc.stat.expedition': "远征课题",
+  'story.vc.stat.mastery': "已精通",
+  'story.vc.stat.viva': "答辩徽章",
 };
 
 export default messages;

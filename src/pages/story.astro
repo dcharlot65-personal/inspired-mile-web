@@ -164,6 +164,85 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
         </div>
       </div>
 
+      <!-- Bi-Directional Return Portal: VC1 VoxelCamp Kruzhok Mastery & Blueprint Resonance -->
+      <div
+        id="voxelcamp-resonance-card"
+        class="card-glass p-5 sm:p-6 rounded-2xl mb-6 border border-cyan-500/45 bg-linear-to-r from-cyan-950/50 via-obsidian-900/85 to-emerald-950/40 hidden"
+        aria-live="polite"
+      >
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
+          <div class="space-y-1.5 min-w-0">
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/40">
+              <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+              <span class="text-[11px] font-mono rtl:font-sans uppercase tracking-wider rtl:tracking-normal text-cyan-300" data-i18n="story.vc.kicker">Return Portal — VoxelCamp Kruzhok Blueprint</span>
+            </div>
+            <h2 class="text-base sm:text-lg font-display font-bold text-obsidian-100" data-i18n="story.vc.title">The VoxelCamp Polymath Recognizes Your Kruzhok Blueprint</h2>
+            <p class="text-xs sm:text-sm text-obsidian-300 leading-relaxed" data-i18n="story.vc.desc">Your verified VoxelCamp blueprint crossed the mile from the Kruzhok ateliers. Every opened scene now carries Polymath Resonance (+1 Bonus Laureate Star Credit).</p>
+          </div>
+          <code id="vc-card-uid" lang="en" dir="ltr" data-proper-name translate="no" class="self-start shrink-0 max-w-full break-all px-2.5 py-1 rounded-lg bg-obsidian-950/80 border border-cyan-500/40 text-[11px] font-mono text-cyan-200">VC1 · VC-06</code>
+        </div>
+
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-500/35 mb-4">
+          <span aria-hidden="true" class="text-cyan-300">&#x1F9CA;</span>
+          <span class="text-xs font-semibold text-cyan-100" data-i18n="story.vc.badge">Kruzhok Mastery Resonance Active (+1 Bonus Laureate Star Credit)</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3 min-w-0">
+            <span class="block text-[11px] text-obsidian-400" data-i18n="story.vc.stat.rank">Sovereign Rank</span>
+            <span id="vc-stat-rank" lang="en" dir="ltr" data-proper-name translate="no" class="block text-sm sm:text-base font-display font-bold text-cyan-300 truncate">Meister Polymath</span>
+          </div>
+          <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3 min-w-0">
+            <span class="block text-[11px] text-obsidian-400" data-i18n="story.vc.stat.expedition">Expedition</span>
+            <span id="vc-stat-expedition" lang="en" dir="ltr" data-proper-name translate="no" class="block text-sm sm:text-base font-display font-bold text-emerald-300 truncate">VC-06 · Signal Foundry</span>
+          </div>
+          <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3">
+            <span class="block text-[11px] text-obsidian-400" data-i18n="story.vc.stat.mastery">Mastered</span>
+            <span id="vc-stat-mastery" lang="en" dir="ltr" data-proper-name translate="no" class="text-base sm:text-lg font-display font-bold text-gold-300">1/12</span>
+          </div>
+          <div class="rounded-xl bg-obsidian-950/60 border border-obsidian-700/60 p-3 min-w-0">
+            <span class="block text-[11px] text-obsidian-400" data-i18n="story.vc.stat.viva">Viva Badge</span>
+            <span id="vc-stat-viva" lang="en" dir="ltr" data-proper-name translate="no" class="block text-sm sm:text-base font-display font-bold text-cyan-200 truncate">&#x2713; Viva</span>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-obsidian-700/50 flex flex-wrap items-center gap-2.5">
+          <a
+            id="vc-voxelcamp-link"
+            href="https://voxelcamp.inspiredmile.com/"
+            target="_blank"
+            rel="noopener"
+            class="btn-secondary min-h-[44px] text-xs px-3.5 py-2 gap-1.5 border-cyan-500/55 text-cyan-200 hover:bg-cyan-500/15"
+          >
+            <span aria-hidden="true">&#x1F9CA;</span>
+            <span data-i18n="story.crossmile.voxelcampCta">Open in VoxelCamp</span>
+            <span aria-hidden="true">&#x2197;</span>
+          </a>
+          <a
+            id="vc-waysong-link"
+            href="https://waysong.inspiredmile.com/"
+            target="_blank"
+            rel="noopener"
+            class="btn-secondary min-h-[44px] text-xs px-3.5 py-2 gap-1.5 border-amber-500/55 text-amber-300 hover:bg-amber-500/10"
+          >
+            <span aria-hidden="true">&#x1F4BF;</span>
+            <span data-i18n="story.crossmile.waysongCta">Carry to Waysong</span>
+            <span aria-hidden="true">&#x2197;</span>
+          </a>
+          <a
+            id="vc-ledger-link"
+            href="https://inspiredmile.com/card"
+            target="_blank"
+            rel="noopener"
+            class="btn-secondary min-h-[44px] text-xs px-3.5 py-2 gap-1.5 border-gold-500/40 text-gold-300 hover:bg-gold-500/10"
+          >
+            <span aria-hidden="true">&#x1F0CF;</span>
+            <span data-i18n="story.crossmile.ledgerCta">Card Ledger</span>
+            <span aria-hidden="true">&#x2197;</span>
+          </a>
+        </div>
+      </div>
+
       <!-- Progress Overview -->
       <div class="card-glass p-6 rounded-2xl mb-8">
         <div class="flex items-center justify-between">
@@ -322,6 +401,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
       getInspiredMileCardLedgerUrl,
       getStoryProgress,
       getTotalEncounters,
+      getVoxelCampUrl,
       getWaysongUrl,
       isEncounterUnlocked,
     } from '../lib/story-mode';
@@ -355,6 +435,15 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
     const roadStatMiles = document.getElementById('road-stat-miles');
     const roadStatScore = document.getElementById('road-stat-score');
     const roadStatVerses = document.getElementById('road-stat-verses');
+    const vcCardBanner = document.getElementById('voxelcamp-resonance-card');
+    const vcUid = document.getElementById('vc-card-uid');
+    const vcStatRank = document.getElementById('vc-stat-rank');
+    const vcStatExpedition = document.getElementById('vc-stat-expedition');
+    const vcStatMastery = document.getElementById('vc-stat-mastery');
+    const vcStatViva = document.getElementById('vc-stat-viva');
+    const vcVoxelCampLink = document.getElementById('vc-voxelcamp-link') as HTMLAnchorElement | null;
+    const vcWaysongLink = document.getElementById('vc-waysong-link') as HTMLAnchorElement | null;
+    const vcLedgerLink = document.getElementById('vc-ledger-link') as HTMLAnchorElement | null;
     const sceneIronStanza = document.getElementById('scene-iron-stanza');
     const sceneIronTitle = document.getElementById('scene-iron-title');
     const sceneIronCouplet = document.getElementById('scene-iron-couplet');
@@ -370,22 +459,27 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
       const summary = decodeDigiCardSummary(activeToken);
       const hasIron = Boolean(summary?.hasChessFeats);
       const hasWaysong = Boolean(summary?.hasWaysongFeats);
+      const hasVoxelCamp = Boolean(summary?.hasVoxelCampFeats);
 
+      const voxelcampHref = getVoxelCampUrl(activeToken);
       const waysongHref = getWaysongUrl(activeToken);
       const ledgerHref = getInspiredMileCardLedgerUrl(activeToken);
 
       if (bannerLink) bannerLink.href = getChessFighterStoryUrl(1, activeToken);
       if (sceneLink) sceneLink.href = getChessFighterStoryUrl(openEncounter ?? 1, activeToken);
       if (worldTourLink) worldTourLink.href = getChessFighterWorldTourUrl(activeToken);
-      for (const a of [crossmileWaysongLink, ironWaysongLink, roadWaysongLink]) {
+      if (vcVoxelCampLink) vcVoxelCampLink.href = voxelcampHref;
+      for (const a of [crossmileWaysongLink, ironWaysongLink, roadWaysongLink, vcWaysongLink]) {
         if (a) a.href = waysongHref;
       }
-      for (const a of [crossmileLedgerLink, ironLedgerLink, roadLedgerLink]) {
+      for (const a of [crossmileLedgerLink, ironLedgerLink, roadLedgerLink, vcLedgerLink]) {
         if (a) a.href = ledgerHref;
       }
 
       if (totalStars) {
-        totalStars.textContent = String(progress.totalStars + (hasIron ? 1 : 0) + (hasWaysong ? 1 : 0));
+        totalStars.textContent = String(
+          progress.totalStars + (hasIron ? 1 : 0) + (hasWaysong ? 1 : 0) + (hasVoxelCamp ? 1 : 0),
+        );
       }
 
       if (hasIron && summary) {
@@ -410,8 +504,33 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
         roadCardBanner?.classList.add('hidden');
       }
 
+      if (hasVoxelCamp && summary) {
+        vcCardBanner?.classList.remove('hidden');
+        const catalogId = summary.vcCatalogId ?? 'VC-01';
+        const rank = summary.vcSovereignRank ?? 'Wayfarer Apprentice';
+        const mastered = summary.vcMasteredCount ?? 0;
+        const vivaBadges: string[] = [];
+        if (summary.vcVivaPassed) vivaBadges.push('✓ Viva');
+        if (summary.vcShadowboxPassed) vivaBadges.push('✓ Shadowbox');
+        if (vcUid) vcUid.textContent = `VC1 · ${catalogId} · #${summary.uid}`;
+        if (vcStatRank) vcStatRank.textContent = rank;
+        if (vcStatExpedition) {
+          vcStatExpedition.textContent = summary.vcBiome ? `${catalogId} · ${summary.vcBiome}` : catalogId;
+        }
+        if (vcStatMastery) vcStatMastery.textContent = `${mastered}/12`;
+        if (vcStatViva) vcStatViva.textContent = vivaBadges.length > 0 ? vivaBadges.join(' · ') : 'Kruzhok';
+      } else {
+        vcCardBanner?.classList.add('hidden');
+      }
+
       if (cardDot && cardStatusLabel && cardChip) {
-        if (summary && hasWaysong) {
+        if (summary && hasVoxelCamp) {
+          cardDot.className = 'w-2 h-2 rounded-full bg-cyan-400 animate-pulse shrink-0';
+          cardStatusLabel.setAttribute('data-i18n', 'story.crossmile.cardVoxelCamp');
+          cardStatusLabel.textContent = t('story.crossmile.cardVoxelCamp');
+          cardChip.textContent = `VC1 · ${summary.vcCatalogId ?? 'VC-01'} · ${summary.vcSovereignRank ?? 'Wayfarer Apprentice'} · ${summary.vcMasteredCount ?? 0}/12`;
+          cardChip.classList.remove('hidden');
+        } else if (summary && hasWaysong) {
           cardDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
           cardStatusLabel.setAttribute('data-i18n', 'story.crossmile.cardWaysong');
           cardStatusLabel.textContent = t('story.crossmile.cardWaysong');
@@ -463,7 +582,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
     }
 
     refreshCrossMileState();
-    for (const a of [sceneLink, bannerLink, worldTourLink, crossmileWaysongLink, crossmileLedgerLink, ironWaysongLink, ironLedgerLink, roadWaysongLink, roadLedgerLink]) {
+    for (const a of [sceneLink, bannerLink, worldTourLink, crossmileWaysongLink, crossmileLedgerLink, ironWaysongLink, ironLedgerLink, roadWaysongLink, roadLedgerLink, vcVoxelCampLink, vcWaysongLink, vcLedgerLink]) {
       a?.addEventListener('pointerenter', refreshCrossMileState);
       a?.addEventListener('focus', refreshCrossMileState);
     }

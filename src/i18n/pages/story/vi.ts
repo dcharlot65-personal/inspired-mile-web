@@ -119,6 +119,16 @@ const messages: Record<string, string> = {
   'story.road.stat.miles': "Dặm",
   'story.road.stat.score': "Điểm hành trình",
   'story.road.stat.verses': "Khổ thơ",
+  'story.crossmile.voxelcampCta': "Mở trong VoxelCamp",
+  'story.crossmile.cardVoxelCamp': "Đã đồng bộ bản vẽ VoxelCamp — Mở khoá Cộng hưởng Tinh thông Kruzhok:",
+  'story.vc.kicker': "Cổng Trở Về — Bản vẽ Kruzhok từ VoxelCamp",
+  'story.vc.badge': "Cộng hưởng Tinh thông Kruzhok đang bật (+1 tín chỉ sao Thi hào thưởng)",
+  'story.vc.title': "Học giả Bác học VoxelCamp ghi nhận bản vẽ Kruzhok của bạn",
+  'story.vc.desc': "Bản vẽ VoxelCamp đã xác thực của bạn vượt dặm từ xưởng Kruzhok. Mỗi cảnh mở ra nay mang Cộng hưởng Bác học (+1 tín chỉ sao Thi hào thưởng).",
+  'story.vc.stat.rank': "Bậc Chủ quyền",
+  'story.vc.stat.expedition': "Chuyên khảo",
+  'story.vc.stat.mastery': "Tinh thông",
+  'story.vc.stat.viva': "Huy hiệu Vấn đáp",
 };
 
 export default messages;
