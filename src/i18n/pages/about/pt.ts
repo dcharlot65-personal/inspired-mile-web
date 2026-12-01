@@ -88,6 +88,16 @@ const messages: Record<string, string> = {
   'about.plinth.statusStamped': 'Carta gravada na casa {sq}.',
   'about.plinth.statusDisconnected': 'Plinto inteligente desconectado.',
   'about.plinth.resonanceWs1': 'Ressonância latão dourado do LP Waysong',
+  'about.plinth.scanCam': 'Ler carta CF-TAG',
+  'about.plinth.stopCam': 'Parar câmera',
+  'about.plinth.cftagTitle': 'Leitor óptico 6×6 CF-TAG para cartas em papel',
+  'about.plinth.cftagGuide': 'Mostre uma carta impressa 6×6 CF-TAG para a câmera ou teste uma carta abaixo. Dois quadros estáveis posicionam ou giram a carta no palco sem Bluetooth.',
+  'about.plinth.synthChar': 'Testar personagem',
+  'about.plinth.synthRelic': 'Testar relíquia',
+  'about.plinth.statusCamLive': 'A câmera está lendo cartas 6×6 CF-TAG localmente.',
+  'about.plinth.statusCamStopped': 'Leitor da câmera parado.',
+  'about.plinth.statusCamUnavailable': 'O acesso à câmera não está disponível aqui. Teste abaixo uma carta 6×6 CF-TAG.',
+  'about.plinth.statusCfTagHit': 'CF-TAG confirmado na casa {sq} ({rot}°).',
 };
 
 export default messages;

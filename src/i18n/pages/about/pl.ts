@@ -88,6 +88,16 @@ const messages: Record<string, string> = {
   'about.plinth.statusStamped': 'Karta zapisana na polu {sq}.',
   'about.plinth.statusDisconnected': 'Inteligentny cokół rozłączony.',
   'about.plinth.resonanceWs1': 'Mosiężno-złoty rezonans płyty Waysong',
+  'about.plinth.scanCam': 'Skanuj kartę CF-TAG',
+  'about.plinth.stopCam': 'Zatrzymaj kamerę',
+  'about.plinth.cftagTitle': 'Optyczny skaner papierowych kart 6×6 CF-TAG',
+  'about.plinth.cftagGuide': 'Pokaż wydrukowaną kartę 6×6 CF-TAG do kamery albo przetestuj kartę poniżej. Dwie stabilne klatki układają lub obracają ją na scenie bez Bluetooth.',
+  'about.plinth.synthChar': 'Testuj postać',
+  'about.plinth.synthRelic': 'Testuj relikt',
+  'about.plinth.statusCamLive': 'Kamera skanuje lokalnie papierowe karty 6×6 CF-TAG.',
+  'about.plinth.statusCamStopped': 'Skaner kamery zatrzymany.',
+  'about.plinth.statusCamUnavailable': 'Dostęp do kamery jest tu niedostępny. Zamiast tego przetestuj poniżej kartę 6×6 CF-TAG.',
+  'about.plinth.statusCfTagHit': 'Wykryto CF-TAG na polu {sq} ({rot}°).',
 };
 
 export default messages;

@@ -374,6 +374,125 @@ test.describe('Theatre IMP1 Smart Plinth: BLE GATT, Quest 3 WebXR & 5-Device Sui
     expect(curtainColor.g).toBeGreaterThan(0.2);
   });
 
+  test('scans live 6×6 CF-TAG paper cards from offscreen <canvas>.captureStream(30) getUserMedia feed with 0 foreign requests', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const foreign: string[] = [];
+    const ownOrigins = [E2E.webOrigin, E2E.webNoEmailOrigin];
+    page.on('request', (r) => {
+      const u = r.url();
+      if (/^(data|blob|about):/.test(u)) return;
+      if (!ownOrigins.some((o) => u === o || u.startsWith(`${o}/`))) foreign.push(u);
+    });
+
+    await page.goto('/theatre?seed=11&brain=rules');
+    await page.waitForFunction(() => (window as any).__theatre?.session?.phase === 'player-turn');
+    foreign.length = 0;
+
+    // Install offscreen <canvas>.captureStream(30) getUserMedia source driven by renderSyntheticCfTagCardFrame
+    await page.evaluate(async () => {
+      const { renderSyntheticCfTagCardFrame } = await import('/src/lib/xr/cftag-vision.ts');
+      const srcCanvas = document.createElement('canvas');
+      srcCanvas.width = 640;
+      srcCanvas.height = 480;
+      const srcCtx = srcCanvas.getContext('2d')!;
+      let cardOpts = { team: 0 as 0 | 1, pieceKind: 0, cardSlot: 0, rotationDeg: 0 as 0 | 90 | 180 | 270 };
+      renderSyntheticCfTagCardFrame(srcCtx, cardOpts);
+      const drawInterval = setInterval(() => {
+        renderSyntheticCfTagCardFrame(srcCtx, cardOpts);
+      }, 33);
+
+      let activeStream: MediaStream | null = null;
+      const md = navigator.mediaDevices ?? ({} as MediaDevices);
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        value: {
+          ...md,
+          async getUserMedia() {
+            activeStream = srcCanvas.captureStream(30);
+            return activeStream;
+          },
+        },
+      });
+
+      (window as any).__mockCfTagStream = {
+        setCard(next: { team: 0 | 1; pieceKind: number; cardSlot: number; rotationDeg: 0 | 90 | 180 | 270 }) {
+          cardOpts = next;
+          renderSyntheticCfTagCardFrame(srcCtx, cardOpts);
+        },
+        getTrackStates() {
+          return activeStream ? activeStream.getTracks().map((t) => t.readyState) : [];
+        },
+        dispose() {
+          clearInterval(drawInterval);
+        },
+      };
+    });
+
+    // 1. Click #scan-cftag-cam -> opens drawer, reads 0° cardSlot=0 over live <video>, chooses Character 0 (`a1`)
+    await page.click('#scan-cftag-cam');
+    await expect(page.locator('#plinth-drawer')).toBeVisible();
+    await expect(page.locator('#scan-cftag-cam')).toHaveAttribute('aria-pressed', 'true');
+
+    const firstChar = await page.evaluate(() => (window as any).__theatre.session.duel.player.characters[0]);
+    await expect
+      .poll(() => page.evaluate(() => (window as any).__theatre.session.move.charId), { timeout: 10_000 })
+      .toBe(firstChar);
+    await expect(page.locator('#cftag-readout')).toContainText('CF-TAG · a1 · 0° · #0');
+
+    // 2. Rotate held paper card on live stream to 90° -> stages Relic 0
+    const firstRelic = await page.evaluate(() => (window as any).__theatre.session.duel.player.relics[0]);
+    await page.evaluate(() => {
+      (window as any).__mockCfTagStream.setCard({ team: 0, pieceKind: 0, cardSlot: 0, rotationDeg: 90 });
+    });
+    await expect
+      .poll(() => page.evaluate(() => (window as any).__theatre.session.move.relicId), { timeout: 10_000 })
+      .toBe(firstRelic);
+    await expect(page.locator('#cftag-readout')).toContainText('90°');
+
+    // 3. Fill verse and rotate held paper card on live stream to 180° -> submits round & reaches verdict!
+    await page.fill('#typed-verse', 'Who dares to stand upon my stage?\nI put the question to thy rage');
+    expect(await page.evaluate(() => (window as any).__theatre.session.blocked())).toBeNull();
+    await page.evaluate(() => {
+      (window as any).__mockCfTagStream.setCard({ team: 0, pieceKind: 0, cardSlot: 0, rotationDeg: 180 });
+    });
+    await page.waitForFunction(() => (window as any).__theatre.session.phase === 'verdict', undefined, {
+      timeout: 15_000,
+    });
+
+    // 4. Stop camera -> stops all MediaStreamTracks cleanly
+    await page.click('#scan-cftag-cam');
+    await expect(page.locator('#scan-cftag-cam')).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => (window as any).__mockCfTagStream.getTrackStates())).toEqual(['ended']);
+    await page.evaluate(() => (window as any).__mockCfTagStream.dispose());
+
+    expect(foreign, 'zero foreign network requests during live CF-TAG optical scan').toEqual([]);
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+
+  test('?cftag=demo opens Paper-Deck Scanner preview and synthetic paper-card buttons drive DuelSession optically', async ({ page }) => {
+    await page.goto('/theatre?cftag=demo&seed=11&brain=rules');
+    await page.waitForFunction(() => (window as any).__theatre?.session?.phase === 'player-turn');
+    await expect(page.locator('#plinth-drawer')).toBeVisible();
+    await expect(page.locator('#cftag-scanner-box')).toBeVisible();
+    await expect(page.locator('#cftag-readout')).toContainText('CF-TAG · a1 · 0° · #0');
+
+    const firstChar = await page.evaluate(() => (window as any).__theatre.session.duel.player.characters[0]);
+    const firstRelic = await page.evaluate(() => (window as any).__theatre.session.duel.player.relics[0]);
+    const firstPotion = await page.evaluate(() => (window as any).__theatre.session.duel.player.potions[0]);
+
+    await page.click('#cftag-synth-slot-0');
+    await expect.poll(() => page.evaluate(() => (window as any).__theatre.session.move.charId)).toBe(firstChar);
+
+    await page.click('#cftag-synth-slot-3');
+    await expect.poll(() => page.evaluate(() => (window as any).__theatre.session.move.relicId)).toBe(firstRelic);
+
+    // Select a1 again and turn synthetic paper card to 270° -> toggles Potion 0
+    await page.click('#cftag-synth-slot-0');
+    await page.click('[data-cftag-synth-rot="270"]');
+    await expect.poll(() => page.evaluate(() => (window as any).__theatre.session.move.potionId)).toBe(firstPotion);
+  });
+
   for (const device of DEVICES) {
     test(`${device.name}: /theatre?plinth=virtual&seed=11&brain=rules fits cleanly with >= 44px targets & zero errors`, async ({ browser }) => {
       test.setTimeout(90_000);
@@ -466,9 +585,10 @@ test.describe('Theatre IMP1 Smart Plinth: BLE GATT, Quest 3 WebXR & 5-Device Sui
           }
         };
 
-        await checkTargets('#pair-ble-plinth, #toggle-virtual-plinth, #restart');
+        await checkTargets('#pair-ble-plinth, #scan-cftag-cam, #toggle-virtual-plinth, #restart');
         await checkTargets('#plinth-grid [data-plinth-sq]');
         await checkTargets('#plinth-seat-card, #plinth-seat-ws1, #plinth-lift-card, #plinth-stamp-ndef, [data-plinth-rot]');
+        await checkTargets('#cftag-synth-slot-0, #cftag-synth-slot-3, #cftag-synth-rot button');
       }
 
       expect(errors, `${device.name} errors:\n${errors.join('\n')}`).toEqual([]);

@@ -88,6 +88,16 @@ const messages: Record<string, string> = {
   'about.plinth.statusStamped': 'บันทึกข้อมูลการ์ดบนช่อง {sq} แล้ว',
   'about.plinth.statusDisconnected': 'ตัดการเชื่อมต่อแท่นอัจฉริยะแล้ว',
   'about.plinth.resonanceWs1': 'เสียงสะท้อนทองเหลืองของแผ่นเสียง Waysong',
+  'about.plinth.scanCam': 'สแกนการ์ด CF-TAG',
+  'about.plinth.stopCam': 'หยุดกล้อง',
+  'about.plinth.cftagTitle': 'ตัวสแกนแสงสำหรับชุดการ์ดกระดาษ 6×6 CF-TAG',
+  'about.plinth.cftagGuide': 'ชูการ์ดพิมพ์ลาย 6×6 CF-TAG หน้ากล้อง หรือทดสอบการ์ดกระดาษด้านล่าง เมื่อตรวจจับนิ่งครบสองเฟรมจะวางหรือหมุนการ์ดบนเวทีโดยไม่ต้องใช้ Bluetooth',
+  'about.plinth.synthChar': 'ทดสอบตัวละคร',
+  'about.plinth.synthRelic': 'ทดสอบวัตถุโบราณ',
+  'about.plinth.statusCamLive': 'กล้องกำลังสแกนการ์ดกระดาษ 6×6 CF-TAG บนอุปกรณ์',
+  'about.plinth.statusCamStopped': 'หยุดตัวสแกนกล้องแล้ว',
+  'about.plinth.statusCamUnavailable': 'ไม่สามารถใช้กล้องที่นี่ได้ ลองทดสอบการ์ดกระดาษ 6×6 CF-TAG ด้านล่างแทน',
+  'about.plinth.statusCfTagHit': 'ล็อก CF-TAG บนช่อง {sq} แล้ว ({rot}°)',
 };
 
 export default messages;

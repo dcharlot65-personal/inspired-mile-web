@@ -30,6 +30,10 @@ await loadArea('about');
         <button id="pair-usb-plinth" type="button" class="hidden min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-4 py-2 text-xs sm:text-sm font-medium text-cyan-200 hover:bg-cyan-500/20 transition-colors">
           <span data-i18n="about.plinth.pairUsb">Pair USB Plinth</span>
         </button>
+        <button id="scan-cftag-cam" type="button" aria-pressed="false" class="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/10 px-4 py-2 text-xs sm:text-sm font-medium text-emerald-200 hover:bg-emerald-500/20 hover:border-emerald-400 transition-colors">
+          <span id="scan-cftag-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0" aria-hidden="true"></span>
+          <span id="scan-cftag-label" data-i18n="about.plinth.scanCam">Scan CF-TAG Card</span>
+        </button>
         <button id="toggle-virtual-plinth" type="button" aria-expanded="false" aria-controls="plinth-drawer" class="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-obsidian-700 bg-obsidian-900/85 px-4 py-2 text-xs sm:text-sm font-medium text-obsidian-200 hover:border-gold-500/50 hover:text-gold-300 transition-colors">
           <span data-i18n="about.plinth.tabletop">4×4 Tabletop Plinth</span>
         </button>
@@ -153,6 +157,69 @@ await loadArea('about');
             </div>
           </div>
         </div>
+
+        <!-- Optical 6×6 CF-TAG Webcam & Paper-Deck Card Scanner -->
+        <div id="cftag-scanner-box" class="mt-4 pt-4 border-t border-obsidian-800">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="text-xs sm:text-sm font-display font-bold text-obsidian-100" data-i18n="about.plinth.cftagTitle">
+              Optical 6×6 CF-TAG Paper-Deck Scanner
+            </h3>
+            <span id="cftag-readout" data-proper-name translate="no" lang="en" dir="ltr" class="px-2.5 py-1 rounded-full text-[11px] font-mono border border-emerald-500/40 bg-emerald-500/10 text-emerald-300">
+              CF-TAG · 6×6
+            </span>
+          </div>
+          <p class="text-xs text-obsidian-400 mb-3 leading-relaxed" data-i18n="about.plinth.cftagGuide">
+            Hold a printed 6×6 CF-TAG card to your camera or test a paper card below. Two steady frames seat or turn it on stage with zero Bluetooth hardware.
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <div class="md:col-span-5 min-w-0">
+              <video id="cftag-video" playsinline muted class="hidden"></video>
+              <canvas
+                id="cftag-canvas"
+                width="320"
+                height="220"
+                class="w-full max-w-[320px] h-auto mx-auto block rounded-lg border border-obsidian-700 bg-obsidian-950"
+              ></canvas>
+            </div>
+
+            <div class="md:col-span-7 space-y-2.5 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  id="cftag-synth-slot-0"
+                  type="button"
+                  class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-gold-500/50 bg-gold-500/15 text-gold-200 hover:bg-gold-500/25 transition-colors"
+                >
+                  <span data-proper-name translate="no" lang="en" dir="ltr" class="font-mono text-gold-300">a1</span>
+                  <span data-i18n="about.plinth.synthChar">Test Character</span>
+                </button>
+                <button
+                  id="cftag-synth-slot-3"
+                  type="button"
+                  class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-cyan-500/45 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25 transition-colors"
+                >
+                  <span data-proper-name translate="no" lang="en" dir="ltr" class="font-mono text-cyan-300">d1</span>
+                  <span data-i18n="about.plinth.synthRelic">Test Relic</span>
+                </button>
+              </div>
+
+              <div id="cftag-synth-rot" class="flex flex-wrap items-center gap-2" role="group" aria-label="CF-TAG rotation">
+                <span class="text-xs text-obsidian-400 me-1" data-i18n="about.plinth.stanceLabel">Stance</span>
+                {
+                  (['0', '90', '270', '180'] as const).map((deg) => (
+                    <button
+                      type="button"
+                      data-cftag-synth-rot={deg}
+                      class="min-h-[44px] min-w-[48px] px-3 py-2 rounded-lg border border-obsidian-700 bg-obsidian-900 text-xs font-mono text-obsidian-200 hover:border-emerald-400/60 hover:text-emerald-300 transition-colors"
+                    >
+                      <span data-proper-name translate="no" lang="en" dir="ltr">{deg}°</span>
+                    </button>
+                  ))
+                }
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- On a flat screen a keyboard is to hand, so typing is offered as well as speaking. -->
@@ -202,6 +269,11 @@ await loadArea('about');
       isImp1Square,
       normalizeImp1Rotation,
     } from '../lib/xr/imp1-plinth';
+    import {
+      type CfRotationDeg,
+      CfTagOpticalScanner,
+      mapCfTagToImp1Square,
+    } from '../lib/xr/cftag-vision';
     import { markAiText } from '../lib/ai-marking';
     import { applyTranslations, initI18n, languageName, loadArea, locale, onLocaleChange, t } from '../i18n';
     import type { Msg } from '../lib/verse/msg';
@@ -212,6 +284,9 @@ await loadArea('about');
     const enterBtn = document.getElementById('enter-xr') as HTMLButtonElement;
     const pairBleBtn = document.getElementById('pair-ble-plinth') as HTMLButtonElement;
     const pairUsbBtn = document.getElementById('pair-usb-plinth') as HTMLButtonElement;
+    const scanCfTagBtn = document.getElementById('scan-cftag-cam') as HTMLButtonElement;
+    const scanCfTagLabel = document.getElementById('scan-cftag-label') as HTMLElement;
+    const scanCfTagDot = document.getElementById('scan-cftag-dot') as HTMLElement;
     const toggleVirtualBtn = document.getElementById('toggle-virtual-plinth') as HTMLButtonElement;
     const plinthDrawer = document.getElementById('plinth-drawer') as HTMLElement;
     const plinthStatusEl = document.getElementById('plinth-status') as HTMLElement;
@@ -221,6 +296,9 @@ await loadArea('about');
     const plinthResonanceCode = document.getElementById('plinth-resonance-code') as HTMLElement;
     const plinthSelectedLabel = document.getElementById('plinth-selected-label') as HTMLElement;
     const plinthTelemetryEl = document.getElementById('plinth-telemetry') as HTMLElement;
+    const cftagVideo = document.getElementById('cftag-video') as HTMLVideoElement;
+    const cftagCanvas = document.getElementById('cftag-canvas') as HTMLCanvasElement;
+    const cftagReadout = document.getElementById('cftag-readout') as HTMLElement;
     const params = new URLSearchParams(location.search);
     const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''));
 
@@ -233,6 +311,21 @@ await loadArea('about');
     let plinthDrawerOpen = false;
     let selectedPlinthSq: Imp1Square = 'a1';
     let plinthStatusMsg: Msg = { key: 'about.plinth.statusVirtual' };
+    let synthCardState: { team: 0 | 1; pieceKind: number; cardSlot: number; rotationDeg: CfRotationDeg } = {
+      team: 0,
+      pieceKind: 0,
+      cardSlot: 0,
+      rotationDeg: 0,
+    };
+
+    function syncScanButtonLabel() {
+      const live = cftagScanner?.isCameraRunning ?? false;
+      const key = live ? 'about.plinth.stopCam' : 'about.plinth.scanCam';
+      scanCfTagLabel.setAttribute('data-i18n', key);
+      scanCfTagLabel.textContent = t(key);
+      scanCfTagBtn.setAttribute('aria-pressed', live ? 'true' : 'false');
+      scanCfTagDot.className = `w-2 h-2 rounded-full shrink-0 ${live ? 'bg-crimson-400 animate-pulse' : 'bg-emerald-400'}`;
+    }
 
     function setPlinthStatus(key: string, vars?: Msg['vars'], alsoMainStatus = false) {
       plinthStatusMsg = { key, vars };
@@ -242,6 +335,10 @@ await loadArea('about');
     }
 
     function syncPlinthDrawerVisibility() {
+      if (theatre.mode !== 'flat' && cftagScanner?.isCameraRunning) {
+        cftagScanner.stopCamera(cftagVideo);
+        syncScanButtonLabel();
+      }
       const visible = plinthDrawerOpen && theatre.mode === 'flat';
       plinthDrawer.classList.toggle('hidden', !visible);
       toggleVirtualBtn.setAttribute('aria-expanded', visible ? 'true' : 'false');
@@ -410,6 +507,7 @@ await loadArea('about');
     }
 
     const theatre = new Theatre(document.getElementById('theatre-canvas') as HTMLCanvasElement, act);
+    let cftagScanner!: CfTagOpticalScanner;
     const plinth = new Imp1PlinthController({
       getSession: () => session,
       onAction: act,
@@ -420,17 +518,45 @@ await loadArea('about');
         }
       },
     });
-    (window as any).__theatre = { theatre, act, plinth, get session() { return session; } };
+    cftagScanner = new CfTagOpticalScanner({
+      plinth,
+      stabilityFrames: 2,
+      onDetectionFrame: (hit) => {
+        if (hit) {
+          const sq = mapCfTagToImp1Square(hit.cardSlot, hit.pieceKind);
+          cftagReadout.textContent = `CF-TAG · ${sq} · ${hit.rotationDeg}° · #${hit.cardSlot}`;
+        }
+      },
+      onCommit: ({ sq, detection }) => {
+        selectedPlinthSq = sq;
+        setPlinthStatus('about.plinth.statusCfTagHit', { sq, rot: detection.rotationDeg }, true);
+      },
+    });
+    (window as any).__theatre = { theatre, act, plinth, cftagScanner, get session() { return session; } };
+
+    async function renderPreviewSyntheticCard(commitToPlinth: boolean) {
+      const sq = mapCfTagToImp1Square(synthCardState.cardSlot, synthCardState.pieceKind);
+      await cftagScanner.scanSyntheticCardOnCanvas(
+        cftagCanvas,
+        {
+          ...synthCardState,
+          label: `CF-TAG ${sq} · ${synthCardState.rotationDeg}°`,
+        },
+        commitToPlinth,
+      );
+    }
 
     const initialCrossMileToken =
       params.get('card') ?? params.get('ws') ?? hashParams.get('card') ?? hashParams.get('ws');
     if (initialCrossMileToken) {
       plinth.setUrlCrossMileToken(initialCrossMileToken);
     }
-    if (params.get('plinth') === 'virtual' || hashParams.get('plinth') === 'virtual') {
+    const wantCfTagDemo = params.get('cftag') === 'demo' || hashParams.get('cftag') === 'demo';
+    if (params.get('plinth') === 'virtual' || hashParams.get('plinth') === 'virtual' || wantCfTagDemo) {
       plinthDrawerOpen = true;
       plinth.activateVirtualSync();
     }
+    void renderPreviewSyntheticCard(false);
 
     /** The duel is fought in the language chosen on the battle page. */
     function duelLang(): string {
@@ -465,7 +591,7 @@ await loadArea('about');
       });
       holdWakeLock('theatre');
       session.beginRound();
-      (window as any).__theatre = { theatre, act, plinth, get session() { return session; } };
+      (window as any).__theatre = { theatre, act, plinth, cftagScanner, get session() { return session; } };
     }
 
     let xrMode: 'immersive-ar' | 'immersive-vr' | null = null;
@@ -520,10 +646,78 @@ await loadArea('about');
     });
 
     document.getElementById('plinth-disconnect')!.addEventListener('click', async () => {
+      cftagScanner.stopCamera(cftagVideo);
+      cftagScanner.clearSeatedState();
+      syncScanButtonLabel();
       plinthDrawerOpen = false;
       await plinth.disconnect();
       syncPlinthDrawerVisibility();
       setPlinthStatus('about.plinth.statusDisconnected', undefined, true);
+    });
+
+    scanCfTagBtn.addEventListener('click', async () => {
+      if (cftagScanner.isCameraRunning) {
+        cftagScanner.stopCamera(cftagVideo);
+        syncScanButtonLabel();
+        void renderPreviewSyntheticCard(false);
+        setPlinthStatus('about.plinth.statusCamStopped', undefined, true);
+        return;
+      }
+
+      plinthDrawerOpen = true;
+      if (!plinth.active) plinth.activateVirtualSync();
+      syncPlinthDrawerVisibility();
+
+      try {
+        const started = await cftagScanner.startCamera(cftagVideo, cftagCanvas);
+        syncScanButtonLabel();
+        if (started) {
+          setPlinthStatus('about.plinth.statusCamLive', undefined, true);
+        } else {
+          await renderPreviewSyntheticCard(false);
+          setPlinthStatus('about.plinth.statusCamUnavailable', undefined, true);
+        }
+      } catch (err) {
+        console.error('[theatre cftag-cam]', err);
+        cftagScanner.stopCamera(cftagVideo);
+        syncScanButtonLabel();
+        await renderPreviewSyntheticCard(false);
+        setPlinthStatus('about.plinth.statusCamUnavailable', undefined, true);
+      }
+    });
+
+    document.getElementById('cftag-synth-slot-0')!.addEventListener('click', async () => {
+      if (cftagScanner.isCameraRunning) {
+        cftagScanner.stopCamera(cftagVideo);
+        syncScanButtonLabel();
+      }
+      synthCardState = { team: 0, pieceKind: 0, cardSlot: 0, rotationDeg: 0 };
+      await renderPreviewSyntheticCard(true);
+    });
+
+    document.getElementById('cftag-synth-slot-3')!.addEventListener('click', async () => {
+      if (cftagScanner.isCameraRunning) {
+        cftagScanner.stopCamera(cftagVideo);
+        syncScanButtonLabel();
+      }
+      synthCardState = { team: 0, pieceKind: 5, cardSlot: 3, rotationDeg: 0 };
+      await renderPreviewSyntheticCard(true);
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-cftag-synth-rot]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (cftagScanner.isCameraRunning) {
+          cftagScanner.stopCamera(cftagVideo);
+          syncScanButtonLabel();
+        }
+        const rot = normalizeImp1Rotation(btn.dataset.cftagSynthRot) as CfRotationDeg;
+        synthCardState = { ...synthCardState, rotationDeg: rot };
+        await renderPreviewSyntheticCard(true);
+      });
+    });
+
+    window.addEventListener('pagehide', () => {
+      cftagScanner.stopCamera(cftagVideo);
     });
 
     plinthDrawer.querySelectorAll<HTMLButtonElement>('[data-plinth-sq]').forEach((btn) => {
@@ -625,6 +819,7 @@ await loadArea('about');
     initI18n().then(async () => {
       await loadArea('about', locale());
       applyTranslations();
+      syncScanButtonLabel();
       plinthStatusEl.textContent = t(plinthStatusMsg.key, plinthStatusMsg.vars);
       status('theatre.raising');
       renderNotice();
@@ -632,6 +827,7 @@ await loadArea('about');
         void loadArea('about', l).then(() => {
           if (locale() !== l) return;
           applyTranslations();
+          syncScanButtonLabel();
           plinthStatusEl.textContent = t(plinthStatusMsg.key, plinthStatusMsg.vars);
           if (statusMsg) statusEl.textContent = t(statusMsg.key, statusMsg.vars);
           renderNotice();

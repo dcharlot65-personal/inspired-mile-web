@@ -88,6 +88,16 @@ const messages: Record<string, string> = {
   'about.plinth.statusStamped': 'Carte gravée sur la case {sq}.',
   'about.plinth.statusDisconnected': 'Socle intelligent déconnecté.',
   'about.plinth.resonanceWs1': 'Résonance laiton doré du LP Waysong',
+  'about.plinth.scanCam': 'Scanner une carte CF-TAG',
+  'about.plinth.stopCam': 'Arrêter la caméra',
+  'about.plinth.cftagTitle': 'Lecteur optique 6×6 CF-TAG pour cartes papier',
+  'about.plinth.cftagGuide': 'Présentez une carte imprimée 6×6 CF-TAG devant la caméra ou testez une carte ci-dessous. Deux images stables la posent ou la tournent sur scène sans Bluetooth.',
+  'about.plinth.synthChar': 'Tester personnage',
+  'about.plinth.synthRelic': 'Tester relique',
+  'about.plinth.statusCamLive': 'La caméra analyse localement les cartes papier 6×6 CF-TAG.',
+  'about.plinth.statusCamStopped': 'Lecteur caméra arrêté.',
+  'about.plinth.statusCamUnavailable': 'La caméra n’est pas disponible ici. Testez plutôt une carte papier 6×6 CF-TAG ci-dessous.',
+  'about.plinth.statusCfTagHit': 'CF-TAG verrouillé sur la case {sq} ({rot}°).',
 };
 
 export default messages;

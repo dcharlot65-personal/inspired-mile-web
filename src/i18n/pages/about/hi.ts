@@ -88,6 +88,16 @@ const messages: Record<string, string> = {
   'about.plinth.statusStamped': 'खाने {sq} पर कार्ड अंकित हुआ।',
   'about.plinth.statusDisconnected': 'स्मार्ट चौकी डिस्कनेक्ट हो गई।',
   'about.plinth.resonanceWs1': 'Waysong LP की पीतल-स्वर्ण गूँज',
+  'about.plinth.scanCam': 'CF-TAG कार्ड स्कैन करें',
+  'about.plinth.stopCam': 'कैमरा रोकें',
+  'about.plinth.cftagTitle': '6×6 CF-TAG काग़ज़ी कार्ड ऑप्टिकल स्कैनर',
+  'about.plinth.cftagGuide': 'छपा हुआ 6×6 CF-TAG कार्ड कैमरे के सामने रखें या नीचे काग़ज़ी कार्ड परखें। दो स्थिर फ़्रेम बिना Bluetooth के उसे मंच पर रखते या घुमाते हैं।',
+  'about.plinth.synthChar': 'पात्र परखें',
+  'about.plinth.synthRelic': 'अवशेष परखें',
+  'about.plinth.statusCamLive': 'कैमरा 6×6 CF-TAG काग़ज़ी कार्ड स्थानीय रूप से स्कैन कर रहा है।',
+  'about.plinth.statusCamStopped': 'कैमरा स्कैनर रुक गया।',
+  'about.plinth.statusCamUnavailable': 'यहाँ कैमरा उपलब्ध नहीं है। इसके स्थान पर नीचे 6×6 CF-TAG काग़ज़ी कार्ड परखें।',
+  'about.plinth.statusCfTagHit': 'खाने {sq} पर CF-TAG पहचाना गया ({rot}°)।',
 };
 
 export default messages;

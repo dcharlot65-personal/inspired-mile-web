@@ -88,6 +88,16 @@ const messages: Record<string, string> = {
   'about.plinth.statusStamped': 'Карта записана на клетке {sq}.',
   'about.plinth.statusDisconnected': 'Умный постамент отключён.',
   'about.plinth.resonanceWs1': 'Латунно-золотой резонанс пластинки Waysong',
+  'about.plinth.scanCam': 'Сканировать карту CF-TAG',
+  'about.plinth.stopCam': 'Остановить камеру',
+  'about.plinth.cftagTitle': 'Оптический сканер бумажных карт 6×6 CF-TAG',
+  'about.plinth.cftagGuide': 'Поднесите печатную карту 6×6 CF-TAG к камере или проверьте карту ниже. Два устойчивых кадра размещают или поворачивают её на сцене без Bluetooth.',
+  'about.plinth.synthChar': 'Проверить персонажа',
+  'about.plinth.synthRelic': 'Проверить реликвию',
+  'about.plinth.statusCamLive': 'Камера локально сканирует бумажные карты 6×6 CF-TAG.',
+  'about.plinth.statusCamStopped': 'Сканер камеры остановлен.',
+  'about.plinth.statusCamUnavailable': 'Доступ к камере здесь недоступен. Проверьте бумажную карту 6×6 CF-TAG ниже.',
+  'about.plinth.statusCfTagHit': 'CF-TAG зафиксирован на клетке {sq} ({rot}°).',
 };
 
 export default messages;

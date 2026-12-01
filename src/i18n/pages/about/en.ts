@@ -89,6 +89,16 @@ const messages: Record<string, string> = {
   'about.plinth.statusStamped': 'Card stamped on square {sq}.',
   'about.plinth.statusDisconnected': 'Smart Plinth disconnected.',
   'about.plinth.resonanceWs1': 'Waysong LP brass-gold resonance',
+  'about.plinth.scanCam': 'Scan CF-TAG Card',
+  'about.plinth.stopCam': 'Stop Camera',
+  'about.plinth.cftagTitle': 'Optical 6×6 CF-TAG Paper-Deck Scanner',
+  'about.plinth.cftagGuide': 'Hold a printed 6×6 CF-TAG card to your camera or test a paper card below. Two steady frames seat or turn it on stage with zero Bluetooth hardware.',
+  'about.plinth.synthChar': 'Test Character',
+  'about.plinth.synthRelic': 'Test Relic',
+  'about.plinth.statusCamLive': 'Camera scanning 6×6 CF-TAG paper cards locally.',
+  'about.plinth.statusCamStopped': 'Camera scanner stopped.',
+  'about.plinth.statusCamUnavailable': 'Camera access is not available here. Test a 6×6 CF-TAG paper card below instead.',
+  'about.plinth.statusCfTagHit': 'CF-TAG locked on square {sq} ({rot}°).',
 };
 
 export default messages;

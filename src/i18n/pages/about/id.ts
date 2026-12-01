@@ -88,6 +88,16 @@ const messages: Record<string, string> = {
   'about.plinth.statusStamped': 'Kartu direkam pada petak {sq}.',
   'about.plinth.statusDisconnected': 'Tatakan pintar terputus.',
   'about.plinth.resonanceWs1': 'Resonansi kuningan emas piringan Waysong',
+  'about.plinth.scanCam': 'Pindai kartu CF-TAG',
+  'about.plinth.stopCam': 'Hentikan kamera',
+  'about.plinth.cftagTitle': 'Pemindai optik kartu kertas 6×6 CF-TAG',
+  'about.plinth.cftagGuide': 'Arahkan kartu cetak 6×6 CF-TAG ke kamera atau uji kartu kertas di bawah. Dua bingkai stabil akan meletakkan atau memutarnya di panggung tanpa perangkat Bluetooth.',
+  'about.plinth.synthChar': 'Uji tokoh',
+  'about.plinth.synthRelic': 'Uji relikui',
+  'about.plinth.statusCamLive': 'Kamera memindai kartu kertas 6×6 CF-TAG secara lokal.',
+  'about.plinth.statusCamStopped': 'Pemindai kamera dihentikan.',
+  'about.plinth.statusCamUnavailable': 'Akses kamera tidak tersedia di sini. Uji kartu kertas 6×6 CF-TAG di bawah sebagai gantinya.',
+  'about.plinth.statusCfTagHit': 'CF-TAG terkunci pada petak {sq} ({rot}°).',
 };
 
 export default messages;

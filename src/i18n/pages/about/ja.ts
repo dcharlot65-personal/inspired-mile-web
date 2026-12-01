@@ -88,6 +88,16 @@ const messages: Record<string, string> = {
   'about.plinth.statusStamped': 'マス{sq}のカードに刻印しました。',
   'about.plinth.statusDisconnected': 'スマート台座を切断しました。',
   'about.plinth.resonanceWs1': 'Waysongレコードの真鍮金共鳴',
+  'about.plinth.scanCam': 'CF-TAGカードをスキャン',
+  'about.plinth.stopCam': 'カメラを停止',
+  'about.plinth.cftagTitle': '光学式6×6 CF-TAG紙カードスキャナー',
+  'about.plinth.cftagGuide': '印刷した6×6 CF-TAGカードをカメラにかざすか、下の紙カードで試せます。2フレーム連続で認識すると、Bluetooth機器なしで舞台に配置・回転できます。',
+  'about.plinth.synthChar': '登場人物を試す',
+  'about.plinth.synthRelic': '遺物を試す',
+  'about.plinth.statusCamLive': 'カメラで6×6 CF-TAG紙カードを端末内で読み取っています。',
+  'about.plinth.statusCamStopped': 'カメラスキャナーを停止しました。',
+  'about.plinth.statusCamUnavailable': 'ここではカメラを利用できません。下の6×6 CF-TAG紙カードでお試しください。',
+  'about.plinth.statusCfTagHit': 'マス{sq}でCF-TAGを認識しました（{rot}°）。',
 };
 
 export default messages;

@@ -88,6 +88,16 @@ const messages: Record<string, string> = {
   'about.plinth.statusStamped': 'تم ختم البطاقة في الخانة {sq}.',
   'about.plinth.statusDisconnected': 'تم قطع اتصال المنصة الذكية.',
   'about.plinth.resonanceWs1': 'رنين النحاس الذهبي لأسطوانة Waysong',
+  'about.plinth.scanCam': 'مسح بطاقة CF-TAG',
+  'about.plinth.stopCam': 'إيقاف الكاميرا',
+  'about.plinth.cftagTitle': 'الماسح البصري لبطاقات الورق 6×6 CF-TAG',
+  'about.plinth.cftagGuide': 'وجّه بطاقة مطبوعة بنمط 6×6 CF-TAG نحو الكاميرا أو جرّب بطاقة ورقية أدناه. إطاران ثابتان يضعانها أو يديرانها على المسرح دون الحاجة إلى Bluetooth.',
+  'about.plinth.synthChar': 'تجربة شخصية',
+  'about.plinth.synthRelic': 'تجربة أثر',
+  'about.plinth.statusCamLive': 'الكاميرا تمسح بطاقات الورق 6×6 CF-TAG محليًا.',
+  'about.plinth.statusCamStopped': 'تم إيقاف ماسح الكاميرا.',
+  'about.plinth.statusCamUnavailable': 'لا يتوفر الوصول إلى الكاميرا هنا. جرّب بطاقة ورقية 6×6 CF-TAG أدناه بدلًا من ذلك.',
+  'about.plinth.statusCfTagHit': 'تم تثبيت CF-TAG في الخانة {sq} ({rot}°).',
 };
 
 export default messages;

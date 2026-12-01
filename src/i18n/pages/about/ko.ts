@@ -88,6 +88,16 @@ const messages: Record<string, string> = {
   'about.plinth.statusStamped': '{sq} 칸의 카드에 기록했어요.',
   'about.plinth.statusDisconnected': '스마트 받침대 연결이 해제되었어요.',
   'about.plinth.resonanceWs1': 'Waysong LP 황동빛 공명',
+  'about.plinth.scanCam': 'CF-TAG 카드 스캔',
+  'about.plinth.stopCam': '카메라 중지',
+  'about.plinth.cftagTitle': '광학 6×6 CF-TAG 종이 카드 스캐너',
+  'about.plinth.cftagGuide': '인쇄된 6×6 CF-TAG 카드를 카메라에 비추거나 아래 종이 카드를 시험해 보세요. 연속 두 프레임이 일치하면 Bluetooth 없이 무대에 놓거나 돌릴 수 있어요.',
+  'about.plinth.synthChar': '캐릭터 시험',
+  'about.plinth.synthRelic': '유물 시험',
+  'about.plinth.statusCamLive': '카메라로 6×6 CF-TAG 종이 카드를 기기에서 스캔하고 있어요.',
+  'about.plinth.statusCamStopped': '카메라 스캐너가 중지되었어요.',
+  'about.plinth.statusCamUnavailable': '여기서는 카메라를 사용할 수 없어요. 대신 아래 6×6 CF-TAG 종이 카드를 시험해 보세요.',
+  'about.plinth.statusCfTagHit': '{sq} 칸에서 CF-TAG가 인식되었어요 ({rot}°).',
 };
 
 export default messages;

@@ -88,6 +88,16 @@ const messages: Record<string, string> = {
   'about.plinth.statusStamped': '已在 {sq} 格写入卡牌标记。',
   'about.plinth.statusDisconnected': '智能底座已断开连接。',
   'about.plinth.resonanceWs1': 'Waysong 黑胶黄铜金共鸣',
+  'about.plinth.scanCam': '扫描 CF-TAG 卡牌',
+  'about.plinth.stopCam': '停止摄像头',
+  'about.plinth.cftagTitle': '6×6 CF-TAG 纸质卡牌光学扫描仪',
+  'about.plinth.cftagGuide': '将印有 6×6 CF-TAG 的纸质卡牌对准摄像头，或在下方测试纸牌。连续两帧稳定识别即可无需 Bluetooth 在舞台放置或旋转卡牌。',
+  'about.plinth.synthChar': '测试角色牌',
+  'about.plinth.synthRelic': '测试圣物牌',
+  'about.plinth.statusCamLive': '摄像头正在本地扫描 6×6 CF-TAG 纸质卡牌。',
+  'about.plinth.statusCamStopped': '摄像头扫描已停止。',
+  'about.plinth.statusCamUnavailable': '当前环境无法访问摄像头，请在下方直接测试 6×6 CF-TAG 纸牌。',
+  'about.plinth.statusCfTagHit': '已在 {sq} 格锁定 CF-TAG（{rot}°）。',
 };
 
 export default messages;

@@ -88,6 +88,16 @@ const messages: Record<string, string> = {
   'about.plinth.statusStamped': 'Đã ghi dấu thẻ tại ô {sq}.',
   'about.plinth.statusDisconnected': 'Đã ngắt kết nối bệ thông minh.',
   'about.plinth.resonanceWs1': 'Cộng hưởng đồng vàng đĩa LP Waysong',
+  'about.plinth.scanCam': 'Quét thẻ CF-TAG',
+  'about.plinth.stopCam': 'Dừng máy ảnh',
+  'about.plinth.cftagTitle': 'Máy quét quang học thẻ giấy 6×6 CF-TAG',
+  'about.plinth.cftagGuide': 'Đưa thẻ in 6×6 CF-TAG trước máy ảnh hoặc thử thẻ giấy bên dưới. Hai khung hình ổn định sẽ đặt hoặc xoay thẻ trên sân khấu mà không cần Bluetooth.',
+  'about.plinth.synthChar': 'Thử nhân vật',
+  'about.plinth.synthRelic': 'Thử thánh vật',
+  'about.plinth.statusCamLive': 'Máy ảnh đang quét cục bộ thẻ giấy 6×6 CF-TAG.',
+  'about.plinth.statusCamStopped': 'Đã dừng máy quét máy ảnh.',
+  'about.plinth.statusCamUnavailable': 'Không thể truy cập máy ảnh tại đây. Hãy thử thẻ giấy 6×6 CF-TAG bên dưới.',
+  'about.plinth.statusCfTagHit': 'Đã nhận diện CF-TAG tại ô {sq} ({rot}°).',
 };
 
 export default messages;

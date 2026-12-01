@@ -88,6 +88,16 @@ const messages: Record<string, string> = {
   'about.plinth.statusStamped': 'Karte auf Feld {sq} geprägt.',
   'about.plinth.statusDisconnected': 'Intelligenter Sockel getrennt.',
   'about.plinth.resonanceWs1': 'Messinggold-Resonanz der Waysong-LP',
+  'about.plinth.scanCam': 'CF-TAG-Karte scannen',
+  'about.plinth.stopCam': 'Kamera stoppen',
+  'about.plinth.cftagTitle': 'Optischer 6×6-CF-TAG-Papierkartenscanner',
+  'about.plinth.cftagGuide': 'Halte eine gedruckte 6×6-CF-TAG-Karte vor die Kamera oder teste unten eine Papierkarte. Zwei stabile Einzelbilder legen oder drehen sie ganz ohne Bluetooth auf der Bühne.',
+  'about.plinth.synthChar': 'Figur testen',
+  'about.plinth.synthRelic': 'Relikt testen',
+  'about.plinth.statusCamLive': 'Kamera scannt 6×6-CF-TAG-Papierkarten lokal.',
+  'about.plinth.statusCamStopped': 'Kamerascanner gestoppt.',
+  'about.plinth.statusCamUnavailable': 'Hier ist kein Kamerazugriff verfügbar. Teste stattdessen unten eine 6×6-CF-TAG-Papierkarte.',
+  'about.plinth.statusCfTagHit': 'CF-TAG auf Feld {sq} erkannt ({rot}°).',
 };
 
 export default messages;
