@@ -9,6 +9,8 @@ import {
   decodeVoxelCampVc1Token,
   decodeVoxelCampWb1Token,
   getActiveDigiCardToken,
+  getBlueprintGlbUrl,
+  getBlueprintUsdzUrl,
   getChessFighterMonumentUrl,
   getEffectiveVc1RenderOps,
   getInspiredMileCardLedgerUrl,
@@ -304,5 +306,26 @@ describe('VC1- VoxelCamp Mastery & Blueprint offline codec & Cross-Mile routing'
     expect(getInspiredMileCardLedgerUrl(CANONICAL_WB1_PHENOL)).toBe(`https://inspiredmile.com/card#wb1=${encWb}`);
     expect(getWaysongUrl(CANONICAL_WB1_PHENOL)).toBe(`https://waysong.inspiredmile.com/#wb1=${encWb}`);
     expect(getChessFighterMonumentUrl(CANONICAL_WB1_PHENOL)).toBe(`https://chessfighter.inspiredmile.com/#wb1=${encWb}`);
+
+    // Vision Pro / iOS Quick Look .USDZ and .GLB URL helpers
+    const encVc = encodeURIComponent(CANONICAL_VCP01_TOKEN);
+    expect(getBlueprintUsdzUrl(CANONICAL_VCP01_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=${encVc}`,
+    );
+    expect(getBlueprintGlbUrl(CANONICAL_VCP01_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=${encVc}`,
+    );
+    expect(getBlueprintUsdzUrl(CANONICAL_WB1_PHENOL)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=${encWb}`,
+    );
+    expect(getBlueprintGlbUrl(CANONICAL_WB1_PHENOL)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=${encWb}`,
+    );
+    expect(getBlueprintUsdzUrl('IM1-CITADELLE-0042')).toBeNull();
+    expect(getBlueprintGlbUrl('IM1-CITADELLE-0042')).toBeNull();
+    expect(getBlueprintUsdzUrl(`${CANONICAL_WB1_PHENOL.slice(0, -1)}A`)).toBeNull();
+    expect(getBlueprintGlbUrl(`${CANONICAL_VCP01_TOKEN.slice(0, -1)}A`)).toBeNull();
+    expect(getBlueprintUsdzUrl(null)).toBeNull();
+    expect(getBlueprintGlbUrl(null)).toBeNull();
   });
 });

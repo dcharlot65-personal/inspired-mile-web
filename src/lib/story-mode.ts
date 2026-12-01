@@ -1119,7 +1119,7 @@ export function getChessFighterWorldTourUrl(tokenOverride?: string | null): stri
 }
 
 /**
- * Build the Chess Fighter 42.3 3D Voxel Sanctum Monument URL (`#vc=<VC1>` or `#wb1=<WB1>`)
+ * Build the Chess Fighter 42.6 3D Voxel Sanctum Monument URL (`#vc=<VC1>` or `#wb1=<WB1>`)
  * when a `VC1-` or `WB1-` token is active, falling back to `getChessFighterWorldTourUrl` otherwise.
  */
 export function getChessFighterMonumentUrl(tokenOverride?: string | null): string {
@@ -1131,6 +1131,28 @@ export function getChessFighterMonumentUrl(tokenOverride?: string | null): strin
     return `https://chessfighter.inspiredmile.com/#vc=${encodeURIComponent(token)}`;
   }
   return getChessFighterWorldTourUrl(tokenOverride);
+}
+
+/**
+ * Build the native Apple Vision Pro / iOS AR Quick Look `.USDZ` download endpoint URL
+ * (`https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=<VC1|WB1>`) when a verified
+ * `VC1-...` or `WB1-...` token is active, or `null` otherwise.
+ */
+export function getBlueprintUsdzUrl(tokenOverride?: string | null): string | null {
+  const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
+  if (!token || (!token.startsWith('VC1-') && !token.startsWith('WB1-'))) return null;
+  return `https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=${encodeURIComponent(token)}`;
+}
+
+/**
+ * Build the binary `.GLB` 3D mesh export endpoint URL
+ * (`https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=<VC1|WB1>`) when a verified
+ * `VC1-...` or `WB1-...` token is active, or `null` otherwise.
+ */
+export function getBlueprintGlbUrl(tokenOverride?: string | null): string | null {
+  const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
+  if (!token || (!token.startsWith('VC1-') && !token.startsWith('WB1-'))) return null;
+  return `https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=${encodeURIComponent(token)}`;
 }
 
 /**

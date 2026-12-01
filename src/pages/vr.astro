@@ -81,6 +81,26 @@ import BaseLayout from '../layouts/BaseLayout.astro';
               <span lang="en" dir="ltr" data-proper-name translate="no">Chess Fighter ↗</span>
             </a>
             <a
+              id="vr-link-usdz"
+              rel="ar"
+              href="https://chessfighter.inspiredmile.com/ws/blueprints/usdz"
+              class="hidden min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-purple-500/55 bg-purple-500/15 text-purple-200 hover:bg-purple-500/25 transition-colors whitespace-nowrap"
+            >
+              <img src="/icons/ar-cube.svg" width="16" height="16" alt="" class="w-4 h-4 shrink-0" />
+              <span lang="en" dir="ltr" data-proper-name translate="no">USDZ</span>
+              <span aria-hidden="true">&#x2197;</span>
+            </a>
+            <a
+              id="vr-link-glb"
+              href="https://chessfighter.inspiredmile.com/ws/blueprints/glb"
+              target="_blank"
+              rel="noopener"
+              class="hidden min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-cyan-500/45 bg-obsidian-900/90 text-cyan-200 hover:border-cyan-400 transition-colors whitespace-nowrap"
+            >
+              <span lang="en" dir="ltr" data-proper-name translate="no">GLB</span>
+              <span aria-hidden="true">&#x2197;</span>
+            </a>
+            <a
               id="vr-link-waysong"
               href="https://waysong.inspiredmile.com/"
               target="_blank"
@@ -214,6 +234,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     const linkStory = document.getElementById('vr-link-story') as HTMLAnchorElement | null;
     const linkVoxelCamp = document.getElementById('vr-link-voxelcamp') as HTMLAnchorElement | null;
     const linkChessFighter = document.getElementById('vr-link-chessfighter') as HTMLAnchorElement | null;
+    const linkUsdz = document.getElementById('vr-link-usdz') as HTMLAnchorElement | null;
+    const linkGlb = document.getElementById('vr-link-glb') as HTMLAnchorElement | null;
     const linkWaysong = document.getElementById('vr-link-waysong') as HTMLAnchorElement | null;
     const linkLedger = document.getElementById('vr-link-ledger') as HTMLAnchorElement | null;
     const motifButtons = document.querySelectorAll<HTMLButtonElement>('[data-vr-motif]');
@@ -312,6 +334,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       if (linkChessFighter) {
         linkChessFighter.href = ctx.chessHref;
         linkChessFighter.classList.toggle('hidden', !isVc1);
+      }
+      if (linkUsdz) {
+        linkUsdz.href = ctx.usdzHref ?? 'https://chessfighter.inspiredmile.com/ws/blueprints/usdz';
+        linkUsdz.classList.toggle('hidden', !ctx.usdzHref);
+      }
+      if (linkGlb) {
+        linkGlb.href = ctx.glbHref ?? 'https://chessfighter.inspiredmile.com/ws/blueprints/glb';
+        linkGlb.classList.toggle('hidden', !ctx.glbHref);
       }
       if (linkWaysong) linkWaysong.href = ctx.waysongHref;
       if (linkLedger) linkLedger.href = ctx.ledgerHref;

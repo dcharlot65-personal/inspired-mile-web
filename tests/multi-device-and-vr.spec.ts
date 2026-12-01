@@ -213,6 +213,20 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
         'href',
         `https://chessfighter.inspiredmile.com/#vc=${encVc1}`,
       );
+      await expect(page.locator('#vc-link-usdz')).toBeVisible();
+      await expect(page.locator('#vc-link-usdz')).toHaveAttribute('rel', 'ar');
+      await expect(page.locator('#vc-link-usdz')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=${encVc1}`,
+      );
+      expect(
+        await page.locator('#vc-link-usdz > :first-child').evaluate((el) => el.tagName),
+      ).toBe('IMG');
+      await expect(page.locator('#vc-link-glb')).toBeVisible();
+      await expect(page.locator('#vc-link-glb')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=${encVc1}`,
+      );
       await expect(page.locator('#vc-waysong-link')).toHaveAttribute(
         'href',
         `https://waysong.inspiredmile.com/#vc=${encVc1}`,
@@ -225,7 +239,7 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
       if (device.hasTouch) {
         await expectMinTargetHeight(
           page,
-          '#vc-voxelcamp-link, #vc-link-chessfighter, #vc-waysong-link, #vc-ledger-link',
+          '#vc-voxelcamp-link, #vc-link-chessfighter, #vc-link-usdz, #vc-link-glb, #vc-waysong-link, #vc-ledger-link',
           44,
           `${device.name} story vc1 links`,
         );
@@ -245,6 +259,20 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
       await expect(page.locator('#vr-link-chessfighter')).toHaveAttribute(
         'href',
         `https://chessfighter.inspiredmile.com/#vc=${encVc1}`,
+      );
+      await expect(page.locator('#vr-link-usdz')).toBeVisible();
+      await expect(page.locator('#vr-link-usdz')).toHaveAttribute('rel', 'ar');
+      await expect(page.locator('#vr-link-usdz')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=${encVc1}`,
+      );
+      expect(
+        await page.locator('#vr-link-usdz > :first-child').evaluate((el) => el.tagName),
+      ).toBe('IMG');
+      await expect(page.locator('#vr-link-glb')).toBeVisible();
+      await expect(page.locator('#vr-link-glb')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=${encVc1}`,
       );
       await expect(page.locator('#vr-link-waysong')).toHaveAttribute(
         'href',
@@ -288,6 +316,15 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
       await expect(page.locator('#vr-link-chessfighter')).toHaveAttribute(
         'href',
         `https://chessfighter.inspiredmile.com/#wb1=${encWb1}`,
+      );
+      await expect(page.locator('#vr-link-usdz')).toHaveAttribute('rel', 'ar');
+      await expect(page.locator('#vr-link-usdz')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=${encWb1}`,
+      );
+      await expect(page.locator('#vr-link-glb')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=${encWb1}`,
       );
       const wb1PropState = await page.evaluate(
         () => (window as any).__vrEngine?.getVc1PropState?.() ?? (window as any).__sonnetVrVc1Prop ?? null,
@@ -385,12 +422,15 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(llmsText).toContain('VC1-');
     expect(llmsText).toContain('WB1-');
     expect(llmsText).toContain('vc1-stage-prop');
-    expect(llmsText).toContain('cf-relay v3.9.1');
+    expect(llmsText).toContain('cf-relay v3.9.2');
+    expect(llmsText).toContain('/ws/blueprints/usdz');
     expect(llmsText).toContain('/ws/blueprints/glb');
-    expect(llmsText).toContain('@inspiredmile/sdk v1.5.0');
-    expect(llmsText).toContain('Chess Fighter 42.3');
-    expect(llmsText).toContain('Waysong 11.5');
-    expect(llmsText).toContain('VoxelCamp 3.1');
+    expect(llmsText).toContain('@inspiredmile/sdk v1.6.0');
+    expect(llmsText).toContain('exportBlueprintToUsdz');
+    expect(llmsText).toContain('exportBlueprintToGlb');
+    expect(llmsText).toContain('Chess Fighter 42.6');
+    expect(llmsText).toContain('Waysong 11.8');
+    expect(llmsText).toContain('VoxelCamp 4.3');
     expect(llmsText).toContain('120 × 120 mm');
     expect(llmsText).toContain('https://chessfighter.inspiredmile.com/ws/mcp');
     expect(llmsText).toContain('https://inspiredmile.com/developers');
@@ -400,18 +440,20 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(mcpRes.status()).toBe(200);
     const mcpJson = await mcpRes.json();
     expect(mcpJson.mcp?.url).toBe('https://chessfighter.inspiredmile.com/ws/mcp');
-    expect(mcpJson.mcp?.relay_version).toBe('cf-relay v3.9.1');
-    expect(mcpJson.mcp?.tool_count).toBe(13);
+    expect(mcpJson.mcp?.relay_version).toBe('cf-relay v3.9.2');
+    expect(mcpJson.mcp?.tool_count).toBe(14);
     expect(mcpJson.apis?.voxelcamp_blueprints).toBe('https://chessfighter.inspiredmile.com/ws/blueprints');
+    expect(mcpJson.apis?.voxelcamp_blueprints_usdz).toBe('https://chessfighter.inspiredmile.com/ws/blueprints/usdz');
     expect(mcpJson.apis?.voxelcamp_blueprints_glb).toBe('https://chessfighter.inspiredmile.com/ws/blueprints/glb');
     expect(mcpJson.sdk?.npm).toBe('@inspiredmile/sdk');
-    expect(mcpJson.sdk?.version).toBe('1.5.0');
+    expect(mcpJson.sdk?.version).toBe('1.6.0');
+    expect(mcpJson.sdk?.exports).toEqual(['exportBlueprintToUsdz', 'exportBlueprintToGlb']);
     expect(mcpJson.versions).toEqual({
-      cf_relay: '3.9.1',
-      sdk: '1.5.0',
-      chessfighter: '42.3',
-      waysong: '11.5',
-      voxelcamp: '3.1',
+      cf_relay: '3.9.2',
+      sdk: '1.6.0',
+      chessfighter: '42.6',
+      waysong: '11.8',
+      voxelcamp: '4.3',
     });
     expect(mcpJson.deep_links?.chessfighter_vc1_monument).toBe('https://chessfighter.inspiredmile.com/#vc={VC1_TOKEN}');
     expect(mcpJson.deep_links?.card_ledger_vc1_sleeve).toBe('https://inspiredmile.com/card#vc={VC1_TOKEN}');
