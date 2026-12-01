@@ -346,6 +346,7 @@ await loadArea('about');
 
     function renderPlinthUi(snap: Imp1PlinthSnapshot) {
       theatre.updatePlinth(snap);
+      (window as any).__theatreVc1Prop = theatre.getVc1StagePropInfo();
       syncPlinthDrawerVisibility();
 
       const modeTag = snap.transport === 'disconnected' ? 'OFFLINE' : snap.transport.toUpperCase();
@@ -536,7 +537,19 @@ await loadArea('about');
         setPlinthStatus('about.plinth.statusCfTagHit', { sq, rot: detection.rotationDeg }, true);
       },
     });
-    (window as any).__theatre = { theatre, act, plinth, cftagScanner, get session() { return session; } };
+    (window as any).__theatre = {
+      theatre,
+      act,
+      plinth,
+      cftagScanner,
+      get vc1Prop() {
+        return theatre.getVc1StagePropInfo();
+      },
+      get session() {
+        return session;
+      },
+    };
+    (window as any).__theatreVc1Prop = theatre.getVc1StagePropInfo();
 
     async function renderPreviewSyntheticCard(commitToPlinth: boolean) {
       const sq = mapCfTagToImp1Square(synthCardState.cardSlot, synthCardState.pieceKind);
@@ -560,6 +573,11 @@ await loadArea('about');
     if (initialCrossMileToken) {
       plinth.setUrlCrossMileToken(initialCrossMileToken);
     }
+    window.addEventListener('hashchange', () => {
+      const hp = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const sp = new URLSearchParams(window.location.search);
+      plinth.setUrlCrossMileToken(sp.get('card') ?? sp.get('vc') ?? sp.get('ws') ?? hp.get('card') ?? hp.get('vc') ?? hp.get('ws'));
+    });
     const wantCfTagDemo = params.get('cftag') === 'demo' || hashParams.get('cftag') === 'demo';
     if (params.get('plinth') === 'virtual' || hashParams.get('plinth') === 'virtual' || wantCfTagDemo) {
       plinthDrawerOpen = true;
@@ -600,7 +618,19 @@ await loadArea('about');
       });
       holdWakeLock('theatre');
       session.beginRound();
-      (window as any).__theatre = { theatre, act, plinth, cftagScanner, get session() { return session; } };
+      (window as any).__theatre = {
+      theatre,
+      act,
+      plinth,
+      cftagScanner,
+      get vc1Prop() {
+        return theatre.getVc1StagePropInfo();
+      },
+      get session() {
+        return session;
+      },
+    };
+    (window as any).__theatreVc1Prop = theatre.getVc1StagePropInfo();
     }
 
     let xrMode: 'immersive-ar' | 'immersive-vr' | null = null;

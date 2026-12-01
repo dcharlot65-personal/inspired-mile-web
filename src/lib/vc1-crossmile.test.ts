@@ -2,11 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   CANONICAL_VCP01_TOKEN,
   VOXELCAMP_BIOMES,
+  VOXELCAMP_MATERIAL_NAMES,
   decodeDigiCardSummary,
   decodeVoxelCampVc1Token,
   getActiveDigiCardToken,
   getChessFighterMonumentUrl,
+  getEffectiveVc1RenderOps,
   getInspiredMileCardLedgerUrl,
+  getVc1MaterialSpec,
   getVoxelCampUrl,
   getWaysongUrl,
   parseStoryCardContext,
@@ -80,9 +83,52 @@ describe('VC1- VoxelCamp Mastery & Blueprint offline codec & Cross-Mile routing'
       expect(vc?.latencyTicks).toBe(11);
       expect(vc?.voxelCount).toBe(11);
       expect(vc?.designSeed).toBe(0x56430006);
+      expect(vc?.ops).toHaveLength(11);
+      expect(vc?.ops[0]).toEqual({
+        x: 8,
+        y: 3,
+        z: 11,
+        kind: 12,
+        materialName: 'BandpassFilter',
+        orientation: 0,
+      });
+      expect(getEffectiveVc1RenderOps(vc)).toHaveLength(11);
       expect(fetchSpy).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it('synthesizes a deterministic 7-block Kruzhok spire for 0-op tokens and exposes all 16 material specs', () => {
+    const zeroOpA = decodeVoxelCampVc1Token(
+      mintSyntheticVc1({ biomeIdx: 1, expeditionIdx: 3, masteryMask: 0x100f, designSeed: 0x12345678 }),
+    );
+    const zeroOpB = decodeVoxelCampVc1Token(
+      mintSyntheticVc1({ biomeIdx: 1, expeditionIdx: 3, masteryMask: 0x100f, designSeed: 0x12345678 }),
+    );
+    expect(zeroOpA?.ops).toEqual([]);
+    const spireA = getEffectiveVc1RenderOps(zeroOpA);
+    const spireB = getEffectiveVc1RenderOps(zeroOpB);
+    expect(spireA).toHaveLength(7);
+    expect(spireA).toEqual(spireB);
+    for (const block of spireA) {
+      expect(block.kind).toBeGreaterThan(0);
+      expect(block.x).toBeGreaterThanOrEqual(0);
+      expect(block.x).toBeLessThan(24);
+      expect(block.y).toBeGreaterThanOrEqual(0);
+      expect(block.y).toBeLessThan(16);
+      expect(block.z).toBeGreaterThanOrEqual(0);
+      expect(block.z).toBeLessThan(24);
+    }
+
+    expect(VOXELCAMP_MATERIAL_NAMES).toHaveLength(16);
+    for (let k = 0; k < 16; k++) {
+      const spec = getVc1MaterialSpec(k);
+      expect(spec.kind).toBe(k);
+      expect(spec.name).toBe(VOXELCAMP_MATERIAL_NAMES[k]);
+      expect(spec.hex).toMatch(/^#[0-9a-f]{6}$/);
+      expect(spec.diffuseRgb).toHaveLength(3);
+      expect(spec.emissiveRgb).toHaveLength(3);
     }
   });
 

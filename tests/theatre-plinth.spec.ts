@@ -596,7 +596,7 @@ test.describe('Theatre IMP1 Smart Plinth: BLE GATT, Quest 3 WebXR & 5-Device Sui
     });
   }
 
-  test('VC1- VoxelCamp Blueprint on /theatre?vc=...&plinth=virtual activates Kruzhok Cobalt-Cyan vc1 resonance with zero foreign requests', async ({ browser }) => {
+  test('VC1- VoxelCamp Blueprint on /theatre?vc=... and on Virtual IMP1 Plinth materializes 11-block 3D vc1-stage-prop with zero foreign requests', async ({ browser }) => {
     const sampleVc1 = 'VC1-AVYLMCAABgsLVkMABhBrwBJrYBRsgBZsYBhsgBpsYBxsYB5sYCBsYBBtYBJtYIQ';
     const foreign: string[] = [];
     const context = await browser.newContext({
@@ -616,20 +616,61 @@ test.describe('Theatre IMP1 Smart Plinth: BLE GATT, Quest 3 WebXR & 5-Device Sui
       },
     );
     const page = await context.newPage();
-    await page.goto(`/theatre?vc=${encodeURIComponent(sampleVc1)}&plinth=virtual&seed=11`);
+
+    // 1. Direct URL arrival (/theatre?vc=VC1-...) materializes 11-block 3D Kruzhok Stage Prop immediately
+    await page.goto(`/theatre?vc=${encodeURIComponent(sampleVc1)}&seed=11`);
     await page.waitForFunction(() => Boolean((window as any).__theatre?.session));
 
-    await expect(page.locator('#plinth-resonance-pill')).toBeVisible();
-    await expect(page.locator('#plinth-resonance-code')).toContainText('VC1 · VC-06 · Meister Polymath · 1/12');
+    const urlProp = await page.evaluate(() => ({
+      info: (window as any).__theatreVc1Prop,
+      hasNode: Boolean((window as any).__theatre.theatre.scene.getTransformNodeByName('vc1-stage-prop')),
+      hasVoxel0: Boolean((window as any).__theatre.theatre.scene.getMeshByName('vc1-voxel-0')),
+      hasVoxel10: Boolean((window as any).__theatre.theatre.scene.getMeshByName('vc1-voxel-10')),
+    }));
+    expect(urlProp.info).toEqual({ active: true, catalogId: 'VC-06', renderedBlocks: 11 });
+    expect(urlProp.hasNode).toBe(true);
+    expect(urlProp.hasVoxel0).toBe(true);
+    expect(urlProp.hasVoxel10).toBe(true);
 
-    // Injecting im: "VC1-..." onto d2 lights SK6812 Kruzhok Cobalt-Cyan breathe LEDs
+    // 2. Virtual IMP1 Plinth arrival (/theatre?plinth=virtual) starts with 0 blocks, places VC1 -> 11 blocks, lifts -> 0 blocks
+    await page.goto('/theatre?plinth=virtual&seed=11');
+    await page.waitForFunction(() => Boolean((window as any).__theatre?.session));
+    expect(await page.evaluate(() => (window as any).__theatreVc1Prop)).toEqual({
+      active: false,
+      catalogId: null,
+      renderedBlocks: 0,
+    });
+
     await page.evaluate(async (tok) => {
       await (window as any).__theatre.plinth.injectLine(
         JSON.stringify({ imp: 1, ev: 'place', sq: 'd2', im: tok, rot: 0 }),
       );
     }, sampleVc1);
+
+    await expect(page.locator('#plinth-resonance-pill')).toBeVisible();
+    await expect(page.locator('#plinth-resonance-code')).toContainText('VC1 · VC-06 · Meister Polymath · 1/12');
+    expect(await page.evaluate(() => (window as any).__theatreVc1Prop)).toEqual({
+      active: true,
+      catalogId: 'VC-06',
+      renderedBlocks: 11,
+    });
     const d2Led = await page.evaluate(() => (window as any).__theatre.plinth.snapshot().squares.d2.led);
     expect(d2Led).toEqual({ sq: 'd2', rgb: [14, 165, 233], mode: 'breathe' });
+
+    // Lifting the card disposes all voxel meshes cleanly
+    await page.evaluate(async () => {
+      await (window as any).__theatre.plinth.injectLine(JSON.stringify({ imp: 1, ev: 'lift', sq: 'd2' }));
+    });
+    const afterLift = await page.evaluate(() => ({
+      info: (window as any).__theatreVc1Prop,
+      hasNode: Boolean((window as any).__theatre.theatre.scene.getTransformNodeByName('vc1-stage-prop')),
+      hasVoxel0: Boolean((window as any).__theatre.theatre.scene.getMeshByName('vc1-voxel-0')),
+    }));
+    expect(afterLift).toEqual({
+      info: { active: false, catalogId: null, renderedBlocks: 0 },
+      hasNode: false,
+      hasVoxel0: false,
+    });
     expect(foreign).toEqual([]);
     await context.close();
   });

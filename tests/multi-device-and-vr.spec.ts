@@ -258,6 +258,16 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
         expect(vc1Snapshot.motif).toBe('vc1');
         expect(vc1Snapshot.ringEmissive[2]).toBeGreaterThan(0.9);
       }
+      const vc1PropState = await page.evaluate(
+        () => (window as any).__vrEngine?.getVc1PropState?.() ?? (window as any).__sonnetVrVc1Prop ?? null,
+      );
+      if (vc1Snapshot && vc1PropState) {
+        expect(vc1PropState).toEqual({
+          active: true,
+          catalogId: 'VC-06',
+          renderedBlocks: 11,
+        });
+      }
       await expectNoHorizontalOverflow(page, `${device.name} /vr?vc=VC1`);
       if (device.hasTouch) {
         await expectMinTargetHeight(page, '#vr-crossmile-banner a', 44, `${device.name} vr vc1 banner pills`);
@@ -341,8 +351,10 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(llmsText).toContain('https://waysong.inspiredmile.com/');
     expect(llmsText).toContain('https://voxelcamp.inspiredmile.com/');
     expect(llmsText).toContain('VC1-');
-    expect(llmsText).toContain('cf-relay v3.8.4');
-    expect(llmsText).toContain('@inspiredmile/sdk v1.3.2');
+    expect(llmsText).toContain('vc1-stage-prop');
+    expect(llmsText).toContain('cf-relay v3.9.0');
+    expect(llmsText).toContain('/ws/blueprints');
+    expect(llmsText).toContain('@inspiredmile/sdk v1.4.0');
     expect(llmsText).toContain('Chess Fighter 42.3');
     expect(llmsText).toContain('Waysong 11.5');
     expect(llmsText).toContain('VoxelCamp 3.1');
@@ -355,12 +367,14 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(mcpRes.status()).toBe(200);
     const mcpJson = await mcpRes.json();
     expect(mcpJson.mcp?.url).toBe('https://chessfighter.inspiredmile.com/ws/mcp');
-    expect(mcpJson.mcp?.relay_version).toBe('cf-relay v3.8.4');
+    expect(mcpJson.mcp?.relay_version).toBe('cf-relay v3.9.0');
+    expect(mcpJson.mcp?.tool_count).toBe(12);
+    expect(mcpJson.apis?.voxelcamp_blueprints).toBe('https://chessfighter.inspiredmile.com/ws/blueprints');
     expect(mcpJson.sdk?.npm).toBe('@inspiredmile/sdk');
-    expect(mcpJson.sdk?.version).toBe('1.3.2');
+    expect(mcpJson.sdk?.version).toBe('1.4.0');
     expect(mcpJson.versions).toEqual({
-      cf_relay: '3.8.4',
-      sdk: '1.3.2',
+      cf_relay: '3.9.0',
+      sdk: '1.4.0',
       chessfighter: '42.3',
       waysong: '11.5',
       voxelcamp: '3.1',

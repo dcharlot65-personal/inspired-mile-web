@@ -185,6 +185,93 @@ export const VOXELCAMP_BIOMES = [
 
 export type VoxelCampBiome = (typeof VOXELCAMP_BIOMES)[number];
 
+/** Canonical 16 VoxelCamp material kinds (`0..15`), matching `vc-core` `MaterialKind`. */
+export const VOXELCAMP_MATERIAL_NAMES = [
+  'Air',
+  'Basalt',
+  'Timber',
+  'Brass',
+  'SpringDamper',
+  'PayloadBlock',
+  'CopperWire',
+  'ClockSource',
+  'NandGate',
+  'XorLatch',
+  'SensorGoal',
+  'BioMembrane',
+  'BandpassFilter',
+  'LaserSource',
+  'MirrorPrism',
+  'ThermoDynamo',
+] as const;
+
+export type VoxelCampMaterialName = (typeof VOXELCAMP_MATERIAL_NAMES)[number];
+
+export interface VoxelCampVc1Op {
+  x: number;
+  y: number;
+  z: number;
+  kind: number;
+  materialName: VoxelCampMaterialName;
+  orientation: number;
+}
+
+export interface VoxelCampMaterialSpec {
+  kind: number;
+  name: VoxelCampMaterialName;
+  hex: string;
+  diffuseRgb: readonly [number, number, number];
+  emissiveRgb: readonly [number, number, number];
+  metalness: number;
+  roughness: number;
+}
+
+const VC1_MATERIAL_PALETTE: ReadonlyArray<{
+  hex: string;
+  rgb: readonly [number, number, number];
+  emissiveScale: number;
+  metalness: number;
+  roughness: number;
+}> = [
+  { hex: '#94a3b8', rgb: [0.58, 0.64, 0.72], emissiveScale: 0.08, metalness: 0.1, roughness: 0.8 }, // 0 Air
+  { hex: '#64748b', rgb: [0.39, 0.45, 0.55], emissiveScale: 0.14, metalness: 0.25, roughness: 0.78 }, // 1 Basalt
+  { hex: '#eab308', rgb: [0.92, 0.7, 0.03], emissiveScale: 0.18, metalness: 0.15, roughness: 0.62 }, // 2 Timber
+  { hex: '#f5c451', rgb: [0.96, 0.77, 0.32], emissiveScale: 0.26, metalness: 0.82, roughness: 0.28 }, // 3 Brass
+  { hex: '#34d399', rgb: [0.2, 0.83, 0.6], emissiveScale: 0.3, metalness: 0.35, roughness: 0.42 }, // 4 SpringDamper
+  { hex: '#fb7185', rgb: [0.98, 0.44, 0.52], emissiveScale: 0.28, metalness: 0.4, roughness: 0.45 }, // 5 PayloadBlock
+  { hex: '#fb923c', rgb: [0.98, 0.57, 0.24], emissiveScale: 0.3, metalness: 0.72, roughness: 0.32 }, // 6 CopperWire
+  { hex: '#38bdf8', rgb: [0.22, 0.74, 0.97], emissiveScale: 0.46, metalness: 0.3, roughness: 0.25 }, // 7 ClockSource
+  { hex: '#a78bfa', rgb: [0.65, 0.55, 0.98], emissiveScale: 0.42, metalness: 0.35, roughness: 0.3 }, // 8 NandGate
+  { hex: '#c084fc', rgb: [0.75, 0.52, 0.99], emissiveScale: 0.42, metalness: 0.35, roughness: 0.3 }, // 9 XorLatch
+  { hex: '#2dd4bf', rgb: [0.18, 0.83, 0.75], emissiveScale: 0.45, metalness: 0.28, roughness: 0.28 }, // 10 SensorGoal
+  { hex: '#4ade80', rgb: [0.29, 0.87, 0.5], emissiveScale: 0.38, metalness: 0.18, roughness: 0.38 }, // 11 BioMembrane
+  { hex: '#60a5fa', rgb: [0.38, 0.65, 0.98], emissiveScale: 0.44, metalness: 0.32, roughness: 0.28 }, // 12 BandpassFilter
+  { hex: '#f472b6', rgb: [0.96, 0.45, 0.71], emissiveScale: 0.52, metalness: 0.25, roughness: 0.2 }, // 13 LaserSource
+  { hex: '#e0f2fe', rgb: [0.88, 0.95, 1.0], emissiveScale: 0.48, metalness: 0.15, roughness: 0.12 }, // 14 MirrorPrism
+  { hex: '#fbbf24', rgb: [0.98, 0.75, 0.14], emissiveScale: 0.48, metalness: 0.68, roughness: 0.24 }, // 15 ThermoDynamo
+];
+
+/** Return canonical PBR / StandardMaterial RGB & emissive specification for a `VC1` `MaterialKind` (`0..15`). */
+export function getVc1MaterialSpec(kind: number): VoxelCampMaterialSpec {
+  const idx = Number.isFinite(kind) ? Math.max(0, Math.min(15, Math.trunc(kind))) : 0;
+  const entry = VC1_MATERIAL_PALETTE[idx];
+  const [r, g, b] = entry.rgb;
+  const s = entry.emissiveScale;
+  return {
+    kind: idx,
+    name: VOXELCAMP_MATERIAL_NAMES[idx],
+    hex: entry.hex,
+    diffuseRgb: [r, g, b],
+    emissiveRgb: [
+      Math.round(r * s * 1000) / 1000,
+      Math.round(g * s * 1000) / 1000,
+      Math.round(b * s * 1000) / 1000,
+    ],
+    metalness: entry.metalness,
+    roughness: entry.roughness,
+  };
+}
+
 export type VoxelCampSovereignRank =
   | 'Sovereign Architect'
   | 'Meister Polymath'
@@ -224,6 +311,7 @@ export interface SovereignCardSummary {
   vcLatencyTicks?: number;
   vcVoxelCount?: number;
   vcDesignSeed?: number;
+  vcOps?: VoxelCampVc1Op[];
 }
 
 /**
@@ -351,6 +439,50 @@ export interface DecodedVc1 {
   latencyTicks: number;
   voxelCount: number;
   designSeed: number;
+  ops: VoxelCampVc1Op[];
+}
+
+export type VoxelCampVc1Summary = DecodedVc1 & { token: string };
+
+/**
+ * Return the non-Air `VoxelCampVc1Op` blocks to materialize in 3D, or synthesize a
+ * deterministic 7-block Kruzhok spire from `summary.designSeed` when `ops` has no non-Air blocks.
+ */
+export function getEffectiveVc1RenderOps(
+  summary: Pick<DecodedVc1, 'ops' | 'designSeed'> | null | undefined,
+): VoxelCampVc1Op[] {
+  if (!summary) return [];
+  const nonAir = (summary.ops ?? []).filter((op) => op.kind > 0 && op.kind <= 15);
+  if (nonAir.length > 0) return nonAir;
+
+  let state = (summary.designSeed >>> 0) || 0x56430001;
+  const nextRand = (): number => {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return state >>> 0;
+  };
+
+  const primaryKind = 3 + (nextRand() % 13); // 3..15
+  const accentKind = 7 + (nextRand() % 9); // 7..15 luminous
+  const coords: ReadonlyArray< readonly [number, number, number, number] > = [
+    [12, 0, 12, 1], // Basalt anchor core
+    [11, 0, 12, 3], // Sovereign Brass west buttress
+    [13, 0, 12, 3], // Sovereign Brass east buttress
+    [12, 1, 12, primaryKind],
+    [12, 1, 11 + (nextRand() & 1) * 2, primaryKind],
+    [12, 2, 12, accentKind],
+    [12, 3, 12, 14], // Crown prism apex
+  ];
+
+  return coords.map(([x, y, z, kind]) => ({
+    x,
+    y,
+    z,
+    kind,
+    materialName: VOXELCAMP_MATERIAL_NAMES[kind] ?? 'Brass',
+    orientation: nextRand() & 0x03,
+  }));
 }
 
 function popcount16(v: number): number {
@@ -393,6 +525,26 @@ function decodeVc1Payload(token: string): DecodedVc1 | null {
   const voxelCount = buf[8];
   const designSeed = new DataView(buf.buffer, buf.byteOffset, buf.byteLength).getUint32(9, false) >>> 0;
 
+  const ops: VoxelCampVc1Op[] = [];
+  for (let i = 0; i < opCount; i++) {
+    const base = 13 + i * 3;
+    const packedXyz = (buf[base] << 8) | buf[base + 1];
+    const x = (packedXyz >> 9) & 0x1f;
+    const y = (packedXyz >> 5) & 0x0f;
+    const z = packedXyz & 0x1f;
+    if (x >= 24 || y >= 16 || z >= 24) return null;
+    const kind = (buf[base + 2] >> 4) & 0x0f;
+    const orientation = buf[base + 2] & 0x0f;
+    ops.push({
+      x,
+      y,
+      z,
+      kind,
+      materialName: VOXELCAMP_MATERIAL_NAMES[kind] ?? 'Air',
+      orientation,
+    });
+  }
+
   return {
     biomeIdx,
     biomeLabel,
@@ -409,6 +561,7 @@ function decodeVc1Payload(token: string): DecodedVc1 | null {
     latencyTicks,
     voxelCount,
     designSeed,
+    ops,
   };
 }
 
@@ -495,6 +648,7 @@ export function decodeDigiCardSummary(rawToken: string | null | undefined): Sove
       vcLatencyTicks: vc.latencyTicks,
       vcVoxelCount: vc.voxelCount,
       vcDesignSeed: vc.designSeed,
+      vcOps: vc.ops,
     };
   }
 
@@ -611,7 +765,7 @@ export function decodeWaysongLpToken(
 /** Decode a CRC-8-verified VC1- VoxelCamp Mastery & Blueprint token completely offline in browser memory. */
 export function decodeVoxelCampVc1Token(
   rawToken: string | null | undefined,
-): (DecodedVc1 & { token: string }) | null {
+): VoxelCampVc1Summary | null {
   const token = extractDigiCardToken(rawToken);
   if (!token || !token.startsWith('VC1-')) return null;
   const vc = decodeVc1Payload(token);

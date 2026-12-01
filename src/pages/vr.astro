@@ -255,12 +255,23 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       }
     }
 
-    function syncCrossMileBanner(): string | null {
+    function publishVc1DebugState() {
+      (window as any).__sonnetVrVc1Prop = vrEngine?.getVc1PropState() ?? {
+        active: false,
+        catalogId: null,
+        renderedBlocks: 0,
+      };
+    }
+
+    function syncCrossMileBanner(): {
+      motif: string | null;
+      vc1: NonNullable<ReturnType<typeof parseVrCrossMileContext>>['vc1Summary'];
+    } {
       const ctx = parseVrCrossMileContext(window.location, window.localStorage);
       if (!ctx) {
         crossmileBanner?.classList.add('hidden');
         syncMotifButtons('default');
-        return null;
+        return { motif: null, vc1: null };
       }
 
       crossmileBanner?.classList.remove('hidden');
@@ -302,15 +313,16 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       if (linkLedger) linkLedger.href = ctx.ledgerHref;
 
       syncMotifButtons(ctx.stageMotif);
-      return ctx.stageMotif;
+      return { motif: ctx.stageMotif, vc1: ctx.vc1Summary ?? null };
     }
 
     async function init() {
-      const initialMotif = syncCrossMileBanner();
+      const initial = syncCrossMileBanner();
       try {
         vrEngine = new VRCardEngine({
           canvas,
-          initialMotif,
+          initialMotif: initial.motif,
+          initialVc1: initial.vc1,
           onStatusChange: (m) => {
             selectedMotifKey = null;
             setStatus(m);
@@ -321,6 +333,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           },
         });
         (window as any).__vrEngine = vrEngine;
+        publishVc1DebugState();
 
         vrEngine.start();
 
@@ -346,8 +359,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         hashParams.set('tale', motif);
         const nextHash = `#${hashParams.toString()}`;
         window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${nextHash}`);
-        const resolved = syncCrossMileBanner() ?? motif;
+        const next = syncCrossMileBanner();
+        const resolved = next.motif ?? motif;
         vrEngine?.applyCrossMileStageMotif(resolved);
+        vrEngine?.syncVc1StageProp(next.vc1);
+        publishVc1DebugState();
         selectedMotifKey = `vr.motif.${motif}`;
         statusEl.parentElement?.classList.remove('hidden');
         drawStatus();
@@ -355,8 +371,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     });
 
     window.addEventListener('hashchange', () => {
-      const nextMotif = syncCrossMileBanner();
-      vrEngine?.applyCrossMileStageMotif(nextMotif ?? 'default');
+      const next = syncCrossMileBanner();
+      vrEngine?.applyCrossMileStageMotif(next.motif ?? 'default');
+      vrEngine?.syncVc1StageProp(next.vc1);
+      publishVc1DebugState();
     });
 
     enterVRBtn.addEventListener('click', () => {

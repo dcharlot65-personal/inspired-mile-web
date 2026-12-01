@@ -14,10 +14,14 @@
 
 import {
   type SovereignCardSummary,
+  type VoxelCampVc1Op,
+  type VoxelCampVc1Summary,
   decodeSovereignDigiCard,
+  decodeVoxelCampVc1Token,
   extractDigiCardToken,
   getChessFighterMonumentUrl,
   getChessFighterStoryUrl,
+  getEffectiveVc1RenderOps,
   getInspiredMileCardLedgerUrl,
   getVoxelCampUrl,
   getWaysongUrl,
@@ -387,6 +391,8 @@ export interface VrCrossMileContext {
   palette: CrossMileStagePalette;
   token?: string;
   summary?: SovereignCardSummary | null;
+  vc1Summary?: VoxelCampVc1Summary | null;
+  vc1Ops?: VoxelCampVc1Op[];
   keyword?: string;
   seed?: number;
   chipText: string;
@@ -468,12 +474,15 @@ export function parseVrCrossMileContext(
 
       const storyHash = cleanKeyword ? `#tale=${encodeURIComponent(cleanKeyword)}${seedSuffix}` : '';
       const paramName = isVc1 ? 'vc' : 'card';
+      const vc1Summary = isVc1 ? decodeVoxelCampVc1Token(cardToken) : null;
       return {
         kind: isVc1 ? 'vc1' : isWs1 ? 'ws1' : 'im',
         stageMotif,
         palette: STAGE_MOTIF_PALETTES[stageMotif],
         token: cardToken,
         summary,
+        vc1Summary,
+        vc1Ops: vc1Summary ? getEffectiveVc1RenderOps(vc1Summary) : undefined,
         keyword: cleanKeyword || undefined,
         seed: seedNum,
         chipText,

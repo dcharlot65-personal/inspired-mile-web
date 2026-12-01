@@ -20,6 +20,7 @@ import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { PointerEventTypes } from '@babylonjs/core/Events/pointerEvents';
@@ -33,6 +34,11 @@ import { Rectangle } from '@babylonjs/gui/2D/controls/rectangle';
 import { TextBlock } from '@babylonjs/gui/2D/controls/textBlock';
 
 import { getCardById, type Card } from '../cards';
+import {
+  type VoxelCampVc1Summary,
+  getEffectiveVc1RenderOps,
+  getVc1MaterialSpec,
+} from '../story-mode';
 import { POTION_CURSE, deviceForHouse, deviceInPlay } from '../verse/devices';
 import { JUDGE_POOL, ROUNDS, type RoundResult, type VerseScore } from '../verse/duel';
 import { FORM_POINTS } from '../verse/forms';
@@ -121,6 +127,13 @@ export class Theatre {
   private plinthTileMats: Record<string, StandardMaterial> = {};
   private plinthTokens: Record<string, Mesh> = {};
   private plinthActive = false;
+  private vc1PropRoot: TransformNode | null = null;
+  private vc1PropTurntable: TransformNode | null = null;
+  private vc1PropMeshes: Mesh[] = [];
+  private vc1PropMats: StandardMaterial[] = [];
+  private vc1PropTokenKey = '';
+  private vc1PropCatalogId: string | null = null;
+  private vc1PropRenderedBlocks = 0;
   private seat: FreeCamera;
   private handKey = '';
   mode: 'flat' | 'immersive-ar' | 'immersive-vr' = 'flat';
@@ -160,7 +173,12 @@ export class Theatre {
       }
     });
 
-    this.engine.runRenderLoop(() => this.scene.render());
+    this.engine.runRenderLoop(() => {
+      if (this.vc1PropTurntable) {
+        this.vc1PropTurntable.rotation.y += 0.007;
+      }
+      this.scene.render();
+    });
     window.addEventListener('resize', this.onResize);
   }
 
@@ -271,9 +289,161 @@ export class Theatre {
     }
   }
 
-  /** Sync the 3D Smart Plinth Miniature and optional Cross-Mile curtain tint from `Imp1PlinthController`. */
+  private disposeVc1StageProp() {
+    for (const m of this.vc1PropMeshes) {
+      m.dispose(false, false);
+    }
+    this.vc1PropMeshes = [];
+    for (const mat of this.vc1PropMats) {
+      mat.dispose();
+    }
+    this.vc1PropMats = [];
+    this.vc1PropTurntable?.dispose();
+    this.vc1PropTurntable = null;
+    this.vc1PropRoot?.dispose();
+    this.vc1PropRoot = null;
+    this.vc1PropTokenKey = '';
+    this.vc1PropCatalogId = null;
+    this.vc1PropRenderedBlocks = 0;
+  }
+
+  /**
+   * Materialize (or clear) the 3D Kruzhok Voxel Stage Prop (`vc1-stage-prop`) beside the
+   * poet's lectern (`x = 0.46, y = 0.96, z = 0.72`), visible across flat screen, Quest 3
+   * `immersive-ar` passthrough, and Vision Pro `immersive-vr` with zero network calls.
+   */
+  syncVc1StageProp(
+    summary: VoxelCampVc1Summary | null | undefined,
+  ): { active: boolean; catalogId: string | null; renderedBlocks: number } {
+    if (!summary) {
+      this.disposeVc1StageProp();
+      return this.getVc1StagePropInfo();
+    }
+    if (summary.token === this.vc1PropTokenKey && this.vc1PropRoot) {
+      return this.getVc1StagePropInfo();
+    }
+
+    this.disposeVc1StageProp();
+    const ops = getEffectiveVc1RenderOps(summary);
+    const root = new TransformNode('vc1-stage-prop', this.scene);
+    root.position = new Vector3(0.46, 0.96, 0.72);
+    this.vc1PropRoot = root;
+
+    const pedMat = new StandardMaterial('vc1-prop-pedestal-mat', this.scene);
+    pedMat.diffuseColor = new Color3(0.12, 0.16, 0.22);
+    pedMat.emissiveColor = new Color3(0.03, 0.08, 0.13);
+    pedMat.specularColor = new Color3(0.24, 0.28, 0.34);
+    this.vc1PropMats.push(pedMat);
+
+    const pedestal = MeshBuilder.CreateCylinder(
+      'vc1-prop-pedestal',
+      { height: 0.042, diameter: 0.2, tessellation: 24 },
+      this.scene,
+    );
+    pedestal.parent = root;
+    pedestal.position = new Vector3(0, -0.021, 0);
+    pedestal.isPickable = false;
+    pedestal.material = pedMat;
+    this.vc1PropMeshes.push(pedestal);
+
+    const rimMat = new StandardMaterial('vc1-prop-rim-mat', this.scene);
+    rimMat.diffuseColor = new Color3(0.92, 0.74, 0.3);
+    rimMat.emissiveColor = new Color3(0.24, 0.18, 0.06);
+    rimMat.specularColor = new Color3(0.48, 0.4, 0.18);
+    this.vc1PropMats.push(rimMat);
+
+    const rim = MeshBuilder.CreateCylinder(
+      'vc1-prop-pedestal-rim',
+      { height: 0.012, diameter: 0.218, tessellation: 24 },
+      this.scene,
+    );
+    rim.parent = root;
+    rim.position = new Vector3(0, 0.004, 0);
+    rim.isPickable = false;
+    rim.material = rimMat;
+    this.vc1PropMeshes.push(rim);
+
+    const haloMat = new StandardMaterial('vc1-prop-halo-mat', this.scene);
+    haloMat.diffuseColor = new Color3(0.18, 0.82, 1.0);
+    haloMat.emissiveColor = new Color3(0.08, 0.72, 0.98);
+    haloMat.specularColor = new Color3(0.3, 0.85, 1.0);
+    this.vc1PropMats.push(haloMat);
+
+    const halo = MeshBuilder.CreateTorus(
+      'vc1-prop-halo',
+      { diameter: 0.23, thickness: 0.007, tessellation: 36 },
+      this.scene,
+    );
+    halo.parent = root;
+    halo.position = new Vector3(0, 0.075, 0);
+    halo.rotation.x = 0.44;
+    halo.rotation.z = -0.24;
+    halo.isPickable = false;
+    halo.material = haloMat;
+    this.vc1PropMeshes.push(halo);
+
+    const turntable = new TransformNode('vc1-prop-turntable', this.scene);
+    turntable.parent = root;
+    turntable.position = new Vector3(0, 0.012, 0);
+    this.vc1PropTurntable = turntable;
+
+    if (ops.length > 0) {
+      let sumX = 0;
+      let sumZ = 0;
+      let minY = Infinity;
+      for (const op of ops) {
+        sumX += op.x;
+        sumZ += op.z;
+        if (op.y < minY) minY = op.y;
+      }
+      const cx = sumX / ops.length;
+      const cz = sumZ / ops.length;
+      const pitch = 0.022;
+      const boxSize = 0.02;
+      const matByKind = new Map<number, StandardMaterial>();
+
+      ops.forEach((op, idx) => {
+        let mat = matByKind.get(op.kind);
+        if (!mat) {
+          const spec = getVc1MaterialSpec(op.kind);
+          mat = new StandardMaterial(`vc1-theatre-kind-${spec.kind}`, this.scene);
+          mat.diffuseColor = new Color3(spec.diffuseRgb[0], spec.diffuseRgb[1], spec.diffuseRgb[2]);
+          mat.emissiveColor = new Color3(spec.emissiveRgb[0], spec.emissiveRgb[1], spec.emissiveRgb[2]);
+          mat.specularColor = new Color3(0.22, 0.22, 0.24);
+          matByKind.set(op.kind, mat);
+          this.vc1PropMats.push(mat);
+        }
+        const voxel = MeshBuilder.CreateBox(`vc1-voxel-${idx}`, { size: boxSize }, this.scene);
+        voxel.parent = turntable;
+        voxel.position = new Vector3(
+          (op.x - cx) * pitch,
+          (op.y - minY) * pitch + boxSize * 0.5,
+          (op.z - cz) * pitch,
+        );
+        voxel.isPickable = false;
+        voxel.material = mat;
+        this.vc1PropMeshes.push(voxel);
+      });
+    }
+
+    this.vc1PropTokenKey = summary.token;
+    this.vc1PropCatalogId = summary.catalogId;
+    this.vc1PropRenderedBlocks = ops.length;
+    return this.getVc1StagePropInfo();
+  }
+
+  getVc1StagePropInfo(): { active: boolean; catalogId: string | null; renderedBlocks: number } {
+    return {
+      active: Boolean(this.vc1PropRoot && this.vc1PropRenderedBlocks > 0),
+      catalogId: this.vc1PropCatalogId,
+      renderedBlocks: this.vc1PropRenderedBlocks,
+    };
+  }
+
+  /** Sync the 3D Smart Plinth Miniature, VC1 Stage Prop, and Cross-Mile curtain tint from `Imp1PlinthController`. */
   updatePlinth(snapshot: Imp1PlinthSnapshot | null) {
     const resonanceKind = snapshot?.resonance.kind ?? 'none';
+    this.syncVc1StageProp(resonanceKind === 'vc1' ? (snapshot?.resonance.vc1 ?? null) : null);
     if (this.curtainMat) {
       if (resonanceKind === 'vc1') {
         // VoxelCamp Kruzhok Cobalt-Cyan resonance
@@ -655,8 +825,11 @@ export class Theatre {
 
   dispose() {
     window.removeEventListener('resize', this.onResize);
+    this.disposeVc1StageProp();
     this.engine.stopRenderLoop();
     this.scene.dispose();
     this.engine.dispose();
   }
 }
+
+export { Theatre as TheatreStage };

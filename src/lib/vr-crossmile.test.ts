@@ -149,6 +149,9 @@ describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
         expect(ctx).not.toBeNull();
         expect(ctx?.kind).toBe('vc1');
         expect(ctx?.stageMotif).toBe('vc1');
+        expect(ctx?.vc1Summary?.catalogId).toBe('VC-06');
+        expect(ctx?.vc1Ops).toHaveLength(11);
+        expect(ctx?.vc1Ops?.[0]).toMatchObject({ x: 8, y: 3, z: 11, kind: 12 });
         expect(ctx?.chipText).toBe('VC1 · VC-06 · Meister Polymath · 1/12');
         expect(ctx?.storyHref).toBe(`/story?vc=${enc}`);
         expect(ctx?.theatreHref).toBe(`/theatre?vc=${enc}`);

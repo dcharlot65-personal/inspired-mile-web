@@ -7,10 +7,15 @@
  * - Desktop / Laptop / Tablet / Phone: 3D viewer fallback (orbit & touch)
  */
 
-import { Engine, Scene, ArcRotateCamera, HemisphericLight, Vector3, Color3, Color4, MeshBuilder, StandardMaterial, Texture, WebXRDefaultExperience, PointerEventTypes } from '@babylonjs/core';
+import { Engine, Scene, ArcRotateCamera, HemisphericLight, Vector3, Color3, Color4, MeshBuilder, StandardMaterial, Texture, WebXRDefaultExperience, PointerEventTypes, TransformNode, type Mesh } from '@babylonjs/core';
 import '@babylonjs/loaders';
 
 import { CARD_CATALOG } from './cards';
+import {
+  type VoxelCampVc1Summary,
+  getEffectiveVc1RenderOps,
+  getVc1MaterialSpec,
+} from './story-mode';
 import { msg, type Msg } from './verse/msg';
 import {
   type CrossMileStageMotif,
@@ -18,10 +23,18 @@ import {
   getCrossMileStagePalette,
 } from './vr-crossmile';
 
+export interface Vc1StagePropState {
+  active: boolean;
+  catalogId: string | null;
+  renderedBlocks: number;
+}
+
 export interface VREngineOptions {
   canvas: HTMLCanvasElement;
   /** Optional Cross-Mile stage motif ('lantern', 'crown', 'rose', 'dagger', 'tempest', 'lute', 'mask', 'banner', 'ws1', 'vc1', or keyword). */
   initialMotif?: string | null;
+  /** Optional decoded VC1 VoxelCamp blueprint materialized as a 3D Kruzhok stage prop. */
+  initialVc1?: VoxelCampVc1Summary | null;
   /**
    * What the gallery is doing, as a message key and its variables (src/i18n/pages/viewer),
    * never a sentence: the page says it in the interface language.
@@ -46,6 +59,13 @@ export class VRCardEngine {
   private floorMaterial: StandardMaterial | null = null;
   private activeMotif: CrossMileStageMotif = 'default';
   private resizeHandler: (() => void) | null = null;
+  private vc1PropRoot: TransformNode | null = null;
+  private vc1PropTurntable: TransformNode | null = null;
+  private vc1PropMeshes: Mesh[] = [];
+  private vc1PropMaterials: StandardMaterial[] = [];
+  private vc1PropTokenKey = '';
+  private vc1PropCatalogId: string | null = null;
+  private vc1PropRenderedBlocks = 0;
 
   constructor(options: VREngineOptions) {
     this.options = options;
@@ -89,6 +109,9 @@ export class VRCardEngine {
 
     if (options.initialMotif) {
       this.applyCrossMileStageMotif(options.initialMotif);
+    }
+    if (options.initialVc1) {
+      this.syncVc1StageProp(options.initialVc1);
     }
   }
 
@@ -309,6 +332,162 @@ export class VRCardEngine {
     };
   }
 
+  private disposeVc1StageProp(): void {
+    for (const m of this.vc1PropMeshes) {
+      m.dispose(false, false);
+    }
+    this.vc1PropMeshes = [];
+    for (const mat of this.vc1PropMaterials) {
+      mat.dispose();
+    }
+    this.vc1PropMaterials = [];
+    this.vc1PropTurntable?.dispose();
+    this.vc1PropTurntable = null;
+    this.vc1PropRoot?.dispose();
+    this.vc1PropRoot = null;
+    this.vc1PropTokenKey = '';
+    this.vc1PropCatalogId = null;
+    this.vc1PropRenderedBlocks = 0;
+  }
+
+  /**
+   * Materialize (or clear) the 3D Kruzhok Voxel Stage Pedestal & Sculpture (`vc1-stage-prop`)
+   * inside the `/vr` sanctuary beside the central medallion (`x = 1.35, z = -0.35`).
+   */
+  syncVc1StageProp(summary: VoxelCampVc1Summary | null | undefined): Vc1StagePropState {
+    if (!summary) {
+      this.disposeVc1StageProp();
+      return this.getVc1PropState();
+    }
+    if (summary.token === this.vc1PropTokenKey && this.vc1PropRoot) {
+      return this.getVc1PropState();
+    }
+
+    this.disposeVc1StageProp();
+    const ops = getEffectiveVc1RenderOps(summary);
+    const root = new TransformNode('vc1-stage-prop', this.scene);
+    root.position = new Vector3(1.35, 0, -0.35);
+    this.vc1PropRoot = root;
+
+    // Stepped dark-basalt plinth base
+    const baseMat = new StandardMaterial('vc1-vr-base-mat', this.scene);
+    baseMat.diffuseColor = new Color3(0.14, 0.17, 0.22);
+    baseMat.emissiveColor = new Color3(0.03, 0.06, 0.1);
+    baseMat.specularColor = new Color3(0.2, 0.25, 0.32);
+    this.vc1PropMaterials.push(baseMat);
+
+    const base = MeshBuilder.CreateCylinder(
+      'vc1-prop-pedestal-base',
+      { height: 0.22, diameter: 0.84, tessellation: 24 },
+      this.scene,
+    );
+    base.parent = root;
+    base.position = new Vector3(0, 0.11, 0);
+    base.isPickable = false;
+    base.material = baseMat;
+    this.vc1PropMeshes.push(base);
+
+    // Sovereign Brass crown cap
+    const brassMat = new StandardMaterial('vc1-vr-brass-mat', this.scene);
+    brassMat.diffuseColor = new Color3(0.92, 0.74, 0.3);
+    brassMat.emissiveColor = new Color3(0.24, 0.18, 0.06);
+    brassMat.specularColor = new Color3(0.55, 0.46, 0.22);
+    this.vc1PropMaterials.push(brassMat);
+
+    const cap = MeshBuilder.CreateCylinder(
+      'vc1-prop-pedestal-cap',
+      { height: 0.065, diameter: 0.7, tessellation: 24 },
+      this.scene,
+    );
+    cap.parent = root;
+    cap.position = new Vector3(0, 0.252, 0);
+    cap.isPickable = false;
+    cap.material = brassMat;
+    this.vc1PropMeshes.push(cap);
+
+    // Glowing Kruzhok cobalt-cyan astrolabe halo ring
+    const haloMat = new StandardMaterial('vc1-vr-halo-mat', this.scene);
+    haloMat.diffuseColor = new Color3(0.18, 0.82, 1.0);
+    haloMat.emissiveColor = new Color3(0.08, 0.72, 0.98);
+    haloMat.specularColor = new Color3(0.3, 0.85, 1.0);
+    this.vc1PropMaterials.push(haloMat);
+
+    const halo = MeshBuilder.CreateTorus(
+      'vc1-prop-halo',
+      { diameter: 0.9, thickness: 0.028, tessellation: 40 },
+      this.scene,
+    );
+    halo.parent = root;
+    halo.position = new Vector3(0, 0.58, 0);
+    halo.rotation.x = 0.42;
+    halo.rotation.z = -0.22;
+    halo.isPickable = false;
+    halo.material = haloMat;
+    this.vc1PropMeshes.push(halo);
+
+    // Rotating turntable for the unpacked VoxelCampVc1Op sculpture
+    const turntable = new TransformNode('vc1-prop-turntable', this.scene);
+    turntable.parent = root;
+    turntable.position = new Vector3(0, 0.31, 0);
+    this.vc1PropTurntable = turntable;
+
+    if (ops.length > 0) {
+      let sumX = 0;
+      let sumZ = 0;
+      let minY = Infinity;
+      for (const op of ops) {
+        sumX += op.x;
+        sumZ += op.z;
+        if (op.y < minY) minY = op.y;
+      }
+      const cx = sumX / ops.length;
+      const cz = sumZ / ops.length;
+      const pitch = 0.062;
+      const boxSize = 0.056;
+      const matByKind = new Map<number, StandardMaterial>();
+
+      ops.forEach((op, idx) => {
+        let mat = matByKind.get(op.kind);
+        if (!mat) {
+          const spec = getVc1MaterialSpec(op.kind);
+          mat = new StandardMaterial(`vc1-vr-kind-${spec.kind}`, this.scene);
+          mat.diffuseColor = new Color3(spec.diffuseRgb[0], spec.diffuseRgb[1], spec.diffuseRgb[2]);
+          mat.emissiveColor = new Color3(spec.emissiveRgb[0], spec.emissiveRgb[1], spec.emissiveRgb[2]);
+          mat.specularColor = new Color3(
+            0.15 + spec.metalness * 0.45,
+            0.15 + spec.metalness * 0.45,
+            0.15 + spec.metalness * 0.45,
+          );
+          matByKind.set(op.kind, mat);
+          this.vc1PropMaterials.push(mat);
+        }
+        const voxel = MeshBuilder.CreateBox(`vc1-voxel-${idx}`, { size: boxSize }, this.scene);
+        voxel.parent = turntable;
+        voxel.position = new Vector3(
+          (op.x - cx) * pitch,
+          (op.y - minY) * pitch + boxSize * 0.5,
+          (op.z - cz) * pitch,
+        );
+        voxel.isPickable = false;
+        voxel.material = mat;
+        this.vc1PropMeshes.push(voxel);
+      });
+    }
+
+    this.vc1PropTokenKey = summary.token;
+    this.vc1PropCatalogId = summary.catalogId;
+    this.vc1PropRenderedBlocks = ops.length;
+    return this.getVc1PropState();
+  }
+
+  getVc1PropState(): Vc1StagePropState {
+    return {
+      active: Boolean(this.vc1PropRoot && this.vc1PropRenderedBlocks > 0),
+      catalogId: this.vc1PropCatalogId,
+      renderedBlocks: this.vc1PropRenderedBlocks,
+    };
+  }
+
   /** Click/gaze interaction on cards */
   private setupInteraction(): void {
     this.scene.onPointerObservable.add((info) => {
@@ -360,6 +539,9 @@ export class VRCardEngine {
   /** Start the render loop */
   start(): void {
     this.engine.runRenderLoop(() => {
+      if (this.vc1PropTurntable) {
+        this.vc1PropTurntable.rotation.y += 0.008;
+      }
       this.scene.render();
     });
 
@@ -378,6 +560,7 @@ export class VRCardEngine {
       window.removeEventListener('resize', this.resizeHandler);
       this.resizeHandler = null;
     }
+    this.disposeVc1StageProp();
     this.engine.stopRenderLoop();
     this.scene.dispose();
     this.engine.dispose();
