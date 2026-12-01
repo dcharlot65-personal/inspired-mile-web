@@ -67,7 +67,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
               href="https://voxelcamp.inspiredmile.com/"
               target="_blank"
               rel="noopener"
-              class="hidden min-h-[44px] inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-xs font-semibold border border-cyan-500/55 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25 transition-colors whitespace-nowrap"
+              class="hidden min-h-[44px] items-center justify-center px-3.5 py-2 rounded-lg text-xs font-semibold border border-cyan-500/55 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25 transition-colors whitespace-nowrap"
             >
               <span data-i18n="vr.crossmile.linkVoxelCamp">Open in VoxelCamp ↗</span>
             </a>
@@ -76,7 +76,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
               href="https://chessfighter.inspiredmile.com/#mode=world"
               target="_blank"
               rel="noopener"
-              class="hidden min-h-[44px] inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-xs font-semibold border border-emerald-500/55 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 transition-colors whitespace-nowrap"
+              class="hidden min-h-[44px] items-center justify-center px-3.5 py-2 rounded-lg text-xs font-semibold border border-emerald-500/55 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 transition-colors whitespace-nowrap"
             >
               <span lang="en" dir="ltr" data-proper-name translate="no">Chess Fighter ↗</span>
             </a>
@@ -84,7 +84,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
               id="vr-link-usdz"
               rel="ar"
               href="https://chessfighter.inspiredmile.com/ws/blueprints/usdz"
-              class="hidden min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-purple-500/55 bg-purple-500/15 text-purple-200 hover:bg-purple-500/25 transition-colors whitespace-nowrap"
+              class="hidden min-h-[44px] items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-purple-500/55 bg-purple-500/15 text-purple-200 hover:bg-purple-500/25 transition-colors whitespace-nowrap"
             >
               <img src="/icons/ar-cube.svg" width="16" height="16" alt="" class="w-4 h-4 shrink-0" />
               <span lang="en" dir="ltr" data-proper-name translate="no">USDZ</span>
@@ -95,9 +95,19 @@ import BaseLayout from '../layouts/BaseLayout.astro';
               href="https://chessfighter.inspiredmile.com/ws/blueprints/glb"
               target="_blank"
               rel="noopener"
-              class="hidden min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-cyan-500/45 bg-obsidian-900/90 text-cyan-200 hover:border-cyan-400 transition-colors whitespace-nowrap"
+              class="hidden min-h-[44px] items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-cyan-500/45 bg-obsidian-900/90 text-cyan-200 hover:border-cyan-400 transition-colors whitespace-nowrap"
             >
               <span lang="en" dir="ltr" data-proper-name translate="no">GLB</span>
+              <span aria-hidden="true">&#x2197;</span>
+            </a>
+            <a
+              id="vr-link-stl"
+              href="https://chessfighter.inspiredmile.com/ws/blueprints/stl"
+              target="_blank"
+              rel="noopener"
+              class="hidden min-h-[44px] items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-emerald-500/45 bg-obsidian-900/90 text-emerald-200 hover:border-emerald-400 transition-colors whitespace-nowrap"
+            >
+              <span lang="en" dir="ltr" data-proper-name translate="no">STL</span>
               <span aria-hidden="true">&#x2197;</span>
             </a>
             <a
@@ -236,6 +246,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     const linkChessFighter = document.getElementById('vr-link-chessfighter') as HTMLAnchorElement | null;
     const linkUsdz = document.getElementById('vr-link-usdz') as HTMLAnchorElement | null;
     const linkGlb = document.getElementById('vr-link-glb') as HTMLAnchorElement | null;
+    const linkStl = document.getElementById('vr-link-stl') as HTMLAnchorElement | null;
     const linkWaysong = document.getElementById('vr-link-waysong') as HTMLAnchorElement | null;
     const linkLedger = document.getElementById('vr-link-ledger') as HTMLAnchorElement | null;
     const motifButtons = document.querySelectorAll<HTMLButtonElement>('[data-vr-motif]');
@@ -325,23 +336,32 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       if (crossmileChip) {
         crossmileChip.textContent = ctx.chipText;
       }
+      const togglePill = (el: HTMLAnchorElement | null, show: boolean) => {
+        if (!el) return;
+        el.classList.toggle('hidden', !show);
+        el.classList.toggle('inline-flex', show);
+      };
       if (linkTheatre) linkTheatre.href = ctx.theatreHref;
       if (linkStory) linkStory.href = ctx.storyHref;
       if (linkVoxelCamp) {
         linkVoxelCamp.href = ctx.voxelcampHref ?? 'https://voxelcamp.inspiredmile.com/';
-        linkVoxelCamp.classList.toggle('hidden', !isVc1);
+        togglePill(linkVoxelCamp, isVc1);
       }
       if (linkChessFighter) {
         linkChessFighter.href = ctx.chessHref;
-        linkChessFighter.classList.toggle('hidden', !isVc1);
+        togglePill(linkChessFighter, isVc1);
       }
       if (linkUsdz) {
         linkUsdz.href = ctx.usdzHref ?? 'https://chessfighter.inspiredmile.com/ws/blueprints/usdz';
-        linkUsdz.classList.toggle('hidden', !ctx.usdzHref);
+        togglePill(linkUsdz, Boolean(ctx.usdzHref));
       }
       if (linkGlb) {
         linkGlb.href = ctx.glbHref ?? 'https://chessfighter.inspiredmile.com/ws/blueprints/glb';
-        linkGlb.classList.toggle('hidden', !ctx.glbHref);
+        togglePill(linkGlb, Boolean(ctx.glbHref));
+      }
+      if (linkStl) {
+        linkStl.href = ctx.stlHref ?? 'https://chessfighter.inspiredmile.com/ws/blueprints/stl';
+        togglePill(linkStl, Boolean(ctx.stlHref));
       }
       if (linkWaysong) linkWaysong.href = ctx.waysongHref;
       if (linkLedger) linkLedger.href = ctx.ledgerHref;

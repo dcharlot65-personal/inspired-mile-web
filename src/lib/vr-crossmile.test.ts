@@ -89,6 +89,15 @@ describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
         expect(ctx?.chipText).toContain('WS1 · Meiji Survey Steam-Coupe');
         expect(ctx?.storyHref).toBe(`/story?card=${encodeURIComponent(SAMPLE_WS1)}`);
         expect(ctx?.theatreHref).toBe(`/theatre?card=${encodeURIComponent(SAMPLE_WS1)}`);
+        expect(ctx?.usdzHref).toBe(
+          `https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=${encodeURIComponent(SAMPLE_WS1)}`,
+        );
+        expect(ctx?.glbHref).toBe(
+          `https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=${encodeURIComponent(SAMPLE_WS1)}`,
+        );
+        expect(ctx?.stlHref).toBe(
+          `https://chessfighter.inspiredmile.com/ws/blueprints/stl?token=${encodeURIComponent(SAMPLE_WS1)}`,
+        );
         expect(ctx?.waysongHref).toBe(`https://waysong.inspiredmile.com/#ws=${encodeURIComponent(SAMPLE_WS1)}`);
         expect(ctx?.ledgerHref).toBe(`https://inspiredmile.com/card#ws=${encodeURIComponent(SAMPLE_WS1)}`);
       }
@@ -158,6 +167,7 @@ describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
         expect(ctx?.voxelcampHref).toBe(`https://voxelcamp.inspiredmile.com/#vc=${enc}`);
         expect(ctx?.usdzHref).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=${enc}`);
         expect(ctx?.glbHref).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=${enc}`);
+        expect(ctx?.stlHref).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/stl?token=${enc}`);
         expect(ctx?.chessHref).toBe(`https://chessfighter.inspiredmile.com/#vc=${enc}`);
         expect(ctx?.waysongHref).toBe(`https://waysong.inspiredmile.com/#vc=${enc}`);
         expect(ctx?.ledgerHref).toBe(`https://inspiredmile.com/card#vc=${enc}`);
@@ -194,6 +204,7 @@ describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
         expect(ctx?.voxelcampHref).toBe(`https://voxelcamp.inspiredmile.com/?wb1=${enc}`);
         expect(ctx?.usdzHref).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=${enc}`);
         expect(ctx?.glbHref).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=${enc}`);
+        expect(ctx?.stlHref).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/stl?token=${enc}`);
         expect(ctx?.chessHref).toBe(`https://chessfighter.inspiredmile.com/#wb1=${enc}`);
         expect(ctx?.waysongHref).toBe(`https://waysong.inspiredmile.com/#wb1=${enc}`);
         expect(ctx?.ledgerHref).toBe(`https://inspiredmile.com/card#wb1=${enc}`);
