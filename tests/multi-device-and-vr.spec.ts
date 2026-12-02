@@ -22,6 +22,8 @@ const SAMPLE_DM1 =
   'DM1-AQAFADVNSUwAQ1ZDMS1BVllMTUNBQUJnc0xWa01BQmhCcndCSnJZQlJzZ0Jac1lCaHNnQnBzWUJ4c1lCNXNZQ0JzWUJCdFlCSnRZSVEVIFdCMS1BUWtPVWdxVENwUUswZ3JWQ3hNTEZBMVZDT01MCh9XUzEtQVJrZ0FHUU5YQUF3RENvb0hrNUJPbVE0S0VFPSpNUDEtQVEtNVhHR3RBQ2ZkQkRnQkVnQU1CQVlBUTFaTlNWSk00MHF5UHcvHlNQMS1BUU1CQTJRREFHUUNBV01CQ21RQnpyVTJwZ0kJxcc';
 const SAMPLE_PV1 =
   'PV1-AT9QH-CqFQCA08gBVk9ZRwBCAElNMS1KaURQQkpEaHVBRUFBQUVBQndBQUFBSUdCUUFEQUFJQUNRQUJBTkE1QUFDc0FBQUFta3NjZlRPQTd4Si05UQEfAFdTMS1BUmtnQUdRTlhBQXdEQ29vSGs1Qk9tUTRLRUUCQwBWQzEtQVZZTE1DQUFCZ3NMVmtNQUJoQnJ3QkpyWUJSc2dCWnNZQmhzZ0Jwc1lCeHNZQjVzWUNCc1lCQnRZQkp0WUlRAyAAV0IxLUFRa09VZ3FUQ3BRSzBnclZDeE1MRkExVkNPTUwEHgBTUDEtQVFNQkEyUURBR1FDQVdNQkNtUUJ6clUycGcFKgBNUDEtQVEtNVhHR3RBQ2ZkQkRnQkVnQU1CQVlBUTFaTlNWSk00MHF5UHdNlWu-';
+const SAMPLE_PV2 =
+  'PV2-AQMAH3DOIABk0cgBVkcwMRYSJiABS0FUT0IASU0xLUppRFBCSkRodUFFQUFBRUFCd0FBQUFJR0JRQURBQUlBQ1FBQkFOQTVBQUNzQUFBQW1rc2NmVE9BN3hKLTlRHJkI5PBbfv1WU09SQR8AV1MxLUFSa2dBR1FOWEFBd0RDb29IazVCT21RNEtFRW_SURGT3_o4-E1JUkFDAFZDMS1BVllMTUNBQUJnc0xWa01BQmhCcndCSnJZQlJzZ0Jac1lCaHNnQnBzWUJ4c1lCNXNZQ0JzWUJCdFlCSnRZSVFnYkDbhEpJNNu0NPfX80Tq3w8ucg';
 
 interface DeviceProfile {
   name: string;
@@ -73,7 +75,7 @@ async function expectMinTargetHeight(page: Page, selector: string, minPx: number
 test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance', () => {
   for (const device of DEVICES) {
     test(`${device.name}: /, /story?card=WS1, and /vr Cross-Mile resonance fit cleanly with ergonomic targets`, async ({ browser }) => {
-      test.setTimeout(90_000);
+      test.setTimeout(240_000);
       const context = await browser.newContext({
         viewport: { width: device.width, height: device.height },
         hasTouch: device.hasTouch,
@@ -890,11 +892,161 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
       });
       await expectNoHorizontalOverflow(page, `${device.name} /theatre?pv=PV1&plinth=virtual`);
 
+      // 10. PV2- Multi-Player Guild Convoy Charter across /vr?pv2=..., /story?pv2=..., and /theatre?pv2=...&plinth=virtual + opt_pose calibration
+      const encPv2 = encodeURIComponent(SAMPLE_PV2);
+      await page.goto(`/vr?pv2=${SAMPLE_PV2}`);
+      await expect(page.locator('#vr-crossmile-banner')).toBeVisible();
+      await expect(page.locator('#vr-crossmile-chip')).toHaveText(
+        'PV2 · PV2-VG01 · 3 members · Vanguard Wedge · #DBB434F7',
+      );
+      await expect(page.locator('#vr-link-usdz')).toHaveAttribute('rel', 'ar');
+      await expect(page.locator('#vr-link-usdz')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/convoys/usdz?token=${encPv2}`,
+      );
+      await expect(page.locator('#vr-link-glb')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/convoys/glb?token=${encPv2}`,
+      );
+      await expect(page.locator('#vr-link-stl')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/convoys/stl?token=${encPv2}`,
+      );
+      await expect(page.locator('#vr-link-3mf')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/convoys/3mf?token=${encPv2}`,
+      );
+      await expect(page.locator('#vr-link-charter-svg')).toBeVisible();
+      await expect(page.locator('#vr-link-charter-svg')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/convoys/charter.svg?token=${encPv2}`,
+      );
+      const pv2VrProp = await page.evaluate(
+        () => (window as any).__vrEngine?.getVc1PropState?.() ?? (window as any).__sonnetVrVc1Prop ?? null,
+      );
+      if (vc1Snapshot && pv2VrProp) {
+        expect(pv2VrProp).toEqual({
+          active: true,
+          protocol: 'PV2',
+          catalogId: 'PV2-VG01',
+          renderedBlocks: 3,
+          bondCount: 3,
+        });
+      }
+      await expectNoHorizontalOverflow(page, `${device.name} /vr?pv2=PV2`);
+      if (device.hasTouch) {
+        await expectMinTargetHeight(page, '#vr-crossmile-banner a', 44, `${device.name} vr pv2 banner pills`);
+      }
+
+      await page.goto(`/story?pv2=${SAMPLE_PV2}`);
+      await expect(page.locator('#voxelcamp-resonance-card')).toBeVisible();
+      await expect(page.locator('#vc-stat-expedition')).toContainText(
+        'PV2-VG01 · Vanguard Wedge (KATO+SORA+MIRA)',
+      );
+      await expect(page.locator('#vc-stat-mastery')).toHaveText('3 members · b1·c2·a3');
+      await expect(page.locator('#vc-stat-viva')).toHaveText('Charter #DBB434F7 · 2.15 J');
+      await expect(page.locator('#vc-link-usdz')).toHaveAttribute('rel', 'ar');
+      await expect(page.locator('#vc-link-usdz')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/convoys/usdz?token=${encPv2}`,
+      );
+      await expect(page.locator('#vc-link-glb')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/convoys/glb?token=${encPv2}`,
+      );
+      await expect(page.locator('#vc-link-stl')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/convoys/stl?token=${encPv2}`,
+      );
+      await expect(page.locator('#vc-link-3mf')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/convoys/3mf?token=${encPv2}`,
+      );
+      await expect(page.locator('#vc-link-charter-svg')).toBeVisible();
+      await expect(page.locator('#vc-link-charter-svg')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/convoys/charter.svg?token=${encPv2}`,
+      );
+      await expectNoHorizontalOverflow(page, `${device.name} /story?pv2=PV2`);
+
+      await page.goto(`/theatre?pv2=${encPv2}&plinth=virtual&seed=11&brain=rules`);
+      await page.waitForFunction(() => Boolean((window as any).__theatre?.session));
+      await expect(page.locator('#plinth-resonance-pill')).toBeVisible();
+      await expect(page.locator('#plinth-resonance-code')).toHaveText(
+        'PV2 · PV2-VG01 · 3 members · Vanguard Wedge · #DBB434F7',
+      );
+      await expect(page.locator('#plinth-conn-badge')).toHaveText('IMP1 · VIRTUAL · 0.7.2-virtual');
+      const pv2TheatreState = await page.evaluate(async () => {
+        const { theatre, plinth } = (window as any).__theatre;
+        const scene = theatre.scene;
+        const baseMesh = scene.getMeshByName('plinth-base');
+        const beforeYaw = baseMesh.rotation.y;
+        const ack = await plinth.calibrateOpticalPose(28, 3);
+        const afterYaw = baseMesh.rotation.y;
+        const snap = plinth.snapshot();
+        return {
+          info: (window as any).__theatreVc1Prop,
+          pv2Alias: (window as any).__theatrePv2Prop,
+          hasFormationDais: Boolean(scene.getMeshByName('pv2-formation-dais')),
+          hasCharterSeal: Boolean(scene.getMeshByName('pv2-charter-seal')),
+          hasMast2: Boolean(scene.getMeshByName('pv2-heraldic-mast-2')),
+          hasPennant2: Boolean(scene.getMeshByName('pv2-guild-pennant-2')),
+          hasFinial2: Boolean(scene.getMeshByName('pv2-crowned-finial-2')),
+          plinthTokenC2Enabled: Boolean(scene.getMeshByName('plinth-token-c2')?.isEnabled()),
+          plinthTokenA3Enabled: Boolean(scene.getMeshByName('plinth-token-a3')?.isEnabled()),
+          c2LedMode: snap.squares.c2.led.mode,
+          a3LedMode: snap.squares.a3.led.mode,
+          d2LedMode: snap.squares.d2.led.mode,
+          optPoseAck: ack,
+          yawDeltaDeg: Math.round(((afterYaw - beforeYaw) * 180) / Math.PI),
+          hasOptPoseTx: snap.telemetry.some(
+            (t: any) => t.dir === 'tx' && t.line.includes('"cmd":"opt_pose"'),
+          ),
+        };
+      });
+      expect(pv2TheatreState).toEqual({
+        info: {
+          active: true,
+          protocol: 'PV2',
+          catalogId: 'PV2-VG01',
+          renderedBlocks: 3,
+          bondCount: 3,
+        },
+        pv2Alias: {
+          active: true,
+          protocol: 'PV2',
+          catalogId: 'PV2-VG01',
+          renderedBlocks: 3,
+          bondCount: 3,
+        },
+        hasFormationDais: true,
+        hasCharterSeal: true,
+        hasMast2: true,
+        hasPennant2: true,
+        hasFinial2: true,
+        plinthTokenC2Enabled: true,
+        plinthTokenA3Enabled: true,
+        c2LedMode: 'breathe',
+        a3LedMode: 'breathe',
+        d2LedMode: 'off',
+        optPoseAck: {
+          imp: 1,
+          ev: 'opt_pose_ack',
+          yawDeg: 28,
+          tagsCount: 3,
+          ok: true,
+        },
+        yawDeltaDeg: 28,
+        hasOptPoseTx: true,
+      });
+      await expectNoHorizontalOverflow(page, `${device.name} /theatre?pv2=PV2&plinth=virtual`);
+
       await context.close();
     });
   }
 
   test('/vr hides #vr-crossmile-banner by default, decodes tokens with zero pre-age-gate foreign requests, and isolates RTL chips', async ({ browser }) => {
+    test.setTimeout(90_000);
     const foreign: string[] = [];
     const context = await browser.newContext({
       viewport: { width: 1280, height: 720 },
@@ -969,6 +1121,13 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     );
     expect(foreign, 'zero foreign requests before age gate on /vr?pv=PV1-...').toEqual([]);
 
+    await page.goto(`/vr?pv2=${SAMPLE_PV2}`);
+    await expect(page.locator('#vr-crossmile-banner')).toHaveClass(/^(?!.*\bhidden\b)/);
+    await expect(page.locator('#vr-crossmile-chip')).toHaveText(
+      'PV2 · PV2-VG01 · 3 members · Vanguard Wedge · #DBB434F7',
+    );
+    expect(foreign, 'zero foreign requests before age gate on /vr?pv2=PV2-...').toEqual([]);
+
     // Switch to Arabic (RTL) and verify localized banner + LTR proper-name isolation
     await page.evaluate(() => {
       localStorage.setItem('inspired-mile-age-verified', 'adult');
@@ -1002,23 +1161,30 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(llmsText).toContain('MP1-');
     expect(llmsText).toContain('DM1-');
     expect(llmsText).toContain('PV1-');
+    expect(llmsText).toContain('PV2-');
     expect(llmsText).toContain('vc1-stage-prop');
-    expect(llmsText).toContain('cf-relay v3.9.8');
-    expect(llmsText).toContain('IMP1 fw v0.7.1');
+    expect(llmsText).toContain('cf-relay v3.9.9');
+    expect(llmsText).toContain('IMP1 fw v0.7.2');
+    expect(llmsText).toContain('opt_pose');
     expect(llmsText).toContain('verify_sp1_specimen');
     expect(llmsText).toContain('verify_mp1_manuscript');
     expect(llmsText).toContain('export_4x4_diorama');
     expect(llmsText).toContain('verify_pv1_passport');
+    expect(llmsText).toContain('verify_pv2_convoy');
     expect(llmsText).toContain('export_3d_blueprint_3mf');
     expect(llmsText).toContain('/ws/dioramas/');
     expect(llmsText).toContain('/ws/passports/');
-    expect(llmsText).toContain('@inspiredmile/sdk v2.2.0');
+    expect(llmsText).toContain('/ws/convoys/');
+    expect(llmsText).toContain('@inspiredmile/sdk v2.3.0');
     expect(llmsText).toContain('verifySp1Token');
     expect(llmsText).toContain('verifyMp1Token');
     expect(llmsText).toContain('verifyDm1Token');
     expect(llmsText).toContain('exportDioramaTo3mf');
     expect(llmsText).toContain('verifyPv1Token');
     expect(llmsText).toContain('exportPassportTo3mf');
+    expect(llmsText).toContain('verifyPv2Token');
+    expect(llmsText).toContain('exportConvoyTo3mf');
+    expect(llmsText).toContain('exportConvoyCharterSvg');
     expect(llmsText).toContain('exportBlueprintTo3mf');
     expect(llmsText).toContain('exportBlueprintToStl');
     expect(llmsText).toContain('exportBlueprintToUsdz');
@@ -1035,8 +1201,8 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(mcpRes.status()).toBe(200);
     const mcpJson = await mcpRes.json();
     expect(mcpJson.mcp?.url).toBe('https://chessfighter.inspiredmile.com/ws/mcp');
-    expect(mcpJson.mcp?.relay_version).toBe('cf-relay v3.9.8');
-    expect(mcpJson.mcp?.tool_count).toBe(20);
+    expect(mcpJson.mcp?.relay_version).toBe('cf-relay v3.9.9');
+    expect(mcpJson.mcp?.tool_count).toBe(21);
     expect(mcpJson.mcp?.featured_tools).toEqual(
       expect.arrayContaining([
         'export_3d_blueprint_3mf',
@@ -1044,6 +1210,7 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
         'verify_mp1_manuscript',
         'export_4x4_diorama',
         'verify_pv1_passport',
+        'verify_pv2_convoy',
       ]),
     );
     expect(mcpJson.apis?.voxelcamp_blueprints).toBe('https://chessfighter.inspiredmile.com/ws/blueprints');
@@ -1059,8 +1226,13 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(mcpJson.apis?.passports_glb).toBe('https://chessfighter.inspiredmile.com/ws/passports/glb');
     expect(mcpJson.apis?.passports_stl).toBe('https://chessfighter.inspiredmile.com/ws/passports/stl');
     expect(mcpJson.apis?.passports_3mf).toBe('https://chessfighter.inspiredmile.com/ws/passports/3mf');
+    expect(mcpJson.apis?.convoys_usdz).toBe('https://chessfighter.inspiredmile.com/ws/convoys/usdz');
+    expect(mcpJson.apis?.convoys_glb).toBe('https://chessfighter.inspiredmile.com/ws/convoys/glb');
+    expect(mcpJson.apis?.convoys_stl).toBe('https://chessfighter.inspiredmile.com/ws/convoys/stl');
+    expect(mcpJson.apis?.convoys_3mf).toBe('https://chessfighter.inspiredmile.com/ws/convoys/3mf');
+    expect(mcpJson.apis?.convoys_charter_svg).toBe('https://chessfighter.inspiredmile.com/ws/convoys/charter.svg');
     expect(mcpJson.sdk?.npm).toBe('@inspiredmile/sdk');
-    expect(mcpJson.sdk?.version).toBe('2.2.0');
+    expect(mcpJson.sdk?.version).toBe('2.3.0');
     expect(mcpJson.sdk?.exports).toEqual([
       'exportBlueprintToUsdz',
       'exportBlueprintToGlb',
@@ -1072,11 +1244,14 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
       'exportDioramaTo3mf',
       'verifyPv1Token',
       'exportPassportTo3mf',
+      'verifyPv2Token',
+      'exportConvoyTo3mf',
+      'exportConvoyCharterSvg',
     ]);
     expect(mcpJson.versions).toEqual({
-      cf_relay: '3.9.8',
-      sdk: '2.2.0',
-      imp1_firmware: '0.7.1',
+      cf_relay: '3.9.9',
+      sdk: '2.3.0',
+      imp1_firmware: '0.7.2',
       chessfighter: '43.2',
       waysong: '12.4',
       voxelcamp: '4.9',

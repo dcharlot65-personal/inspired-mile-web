@@ -343,6 +343,47 @@ export const PV1_PASSPORT_THEMES = [
   'AlabasterReliquary',
 ] as const;
 
+/** Canonical `PV2-` Multi-Player Guild Convoy Charter test vectors. */
+export const CANONICAL_PV2_CONVOY_COMPACT_TOKEN =
+  'PV2-AQMAH3DOIABk0cgBVkcwMRYSJiABS0FUT0IASU0xLUppRFBCSkRodUFFQUFBRUFCd0FBQUFJR0JRQURBQUlBQ1FBQkFOQTVBQUNzQUFBQW1rc2NmVE9BN3hKLTlRHJkI5PBbfv1WU09SQR8AV1MxLUFSa2dBR1FOWEFBd0RDb29IazVCT21RNEtFRW_SURGT3_o4-E1JUkFDAFZDMS1BVllMTUNBQUJnc0xWa01BQmhCcndCSnJZQlJzZ0Jac1lCaHNnQnBzWUJ4c1lCNXNZQ0JzWUJCdFlCSnRZSVFnYkDbhEpJNNu0NPfX80Tq3w8ucg';
+export const CANONICAL_PV2_GUILD_CHARTER_TOKEN =
+  'PV2-AZQBHwBcRACg0cgBS1JaS0taUksAVk9ZR5wBUFYxLUFUOVFILUNxRlFDQTA4Z0JWazlaUndCQ0FFbE5NUzFLYVVSUVFrcEVhSFZCUlVGQlFVVkJRbmRCUVVGQlNVZENVVUZFUVVGSlFVTlJRVUpCVGtFMVFVRkRjMEZCUVVGdGEzTmpabFJQUVRkNFNpMDVVUUVmQUZkVE1TMUJVbXRuUVVkUlRsaEJRWGRFUTI5dlNHczFRazl0VVRSTFJVVUNRd0JXUXpFdFFWWlpURTFEUVVGQ1ozTk1WbXROUVVKb1FuSjNRa3B5V1VKU2MyZENXbk5aUW1oelowSndjMWxDZUhOWlFqVnpXVU5DYzFsQ1FuUlpRa3AwV1VsUkF5QUFWMEl4TFVGUmEwOVZaM0ZVUTNCUlN6Qm5jbFpEZUUxTVJrRXhWa05QVFV3RUhnQlRVREV0UVZGTlFrRXlVVVJCUjFGRFFWZE5Ra050VVVKNmNsVXljR2NGS2dCTlVERXRRVkV0TlZoSFIzUkJRMlprUWtSblFrVm5RVTFDUVZsQlVURmFUbE5XU2swME1IRjVVSGRObFd1LfoxNVATmPnN1UNIRU0gAFdCMS1BUWtPVWdxVENwUUswZ3JWQ3hNTEZBMVZDT01MuK_QvSLK9Nx-Q1JZTx4AU1AxLUFRTUJBMlFEQUdRQ0FXTUJDbVFCenJVMnBnDoifux90hLevTUlSTCoATVAxLUFRLTVYR0d0QUNmZEJEZ0JFZ0FNQkFZQVExWk5TVkpNNDBxeVB3guj8wpVsoYgvAURNMS1BUUFGQURWTlNVd0FRMVpETVMxQlZsbE1UVU5CUVVKbmMweFdhMDFCUW1oQ2NuZENTbkpaUWxKelowSmFjMWxDYUhOblFuQnpXVUo0YzFsQ05YTlpRMEp6V1VKQ2RGbENTblJaU1ZFVklGZENNUzFCVVd0UFZXZHhWRU53VVVzd1ozSldRM2hOVEVaQk1WWkRUMDFNQ2g5WFV6RXRRVkpyWjBGSFVVNVlRVUYzUkVOdmIwaHJOVUpQYlZFMFMwVkZQU3BOVURFdFFWRXROVmhIUjNSQlEyWmtRa1JuUWtWblFVMUNRVmxCVVRGYVRsTldTazAwTUhGNVVIY3ZIbE5RTVMxQlVVMUNRVEpSUkVGSFVVTkJWMDFDUTIxUlFucHlWVEp3WjBrSnhjY5-l-6u7vYgqirFsFA';
+
+export const PV2_FORMATIONS = [
+  'Vanguard Wedge',
+  'Kruzhok Diamond',
+  'Citadelle Phalanx',
+  'Northern Lantern Line',
+] as const;
+export type Pv2FormationName = (typeof PV2_FORMATIONS)[number];
+
+export const PV2_GUILD_THEMES = [
+  'SovereignGold',
+  'KruzhokCobalt',
+  'CitadelleEmerald',
+  'MeijiCrimson',
+] as const;
+export type Pv2GuildThemeName = (typeof PV2_GUILD_THEMES)[number];
+
+export const PV2_MEMBER_ROLES = [
+  'Captain',
+  'Navigator',
+  'Chronicler',
+  'Artificer',
+] as const;
+export type Pv2MemberRoleName = (typeof PV2_MEMBER_ROLES)[number];
+
+export type Pv2MemberProtocol =
+  | 'PV1'
+  | 'DM1'
+  | 'MP1'
+  | 'SP1'
+  | 'WB1'
+  | 'VC1'
+  | 'WS1'
+  | 'IM1'
+  | 'IM2';
+
 /** Canonical 9 `MP1` Peer Manuscript lab categories (`0..=8`). */
 export const MP1_CATEGORIES = [
   { id: 0, name: 'WetLab', hex: '#1FEBF9' },
@@ -569,6 +610,56 @@ export interface DecodedPv1 {
 
 export type VoxelCampPv1Summary = DecodedPv1 & { token: string };
 
+export interface Pv2MemberEntry {
+  memberIdx: number;
+  rolePose: number;
+  roleId: 0 | 1 | 2 | 3;
+  roleName: Pv2MemberRoleName;
+  rotQuarter: 0 | 1 | 2 | 3;
+  rotationDeg: 0 | 90 | 180 | 270;
+  sqIdx: number;
+  sq: string;
+  fileIdx: number;
+  rankIdx: number;
+  callsign: string;
+  cleanCallsign: string;
+  memberProtocol: Pv2MemberProtocol;
+  memberToken: string;
+  accentHex: string;
+  witnessSealHex: string;
+}
+
+export interface DecodedPv2 {
+  version: 1;
+  mcFlags: number;
+  hasDm1: boolean;
+  formationId: 0 | 1 | 2 | 3;
+  formationName: Pv2FormationName;
+  memberCount: number;
+  guildTheme: 0 | 1 | 2 | 3;
+  guildThemeName: Pv2GuildThemeName;
+  milesUnionMask: number;
+  milesCount: number;
+  totalConvoyUj: number;
+  totalConvoyJoules: number;
+  charterEpochMin: number;
+  guildTag: string;
+  cleanGuild: string;
+  charterNonce: number;
+  catalogId: string;
+  squaresLabel: string;
+  callsignsLabel: string;
+  members: Pv2MemberEntry[];
+  dm1Token: string | null;
+  dm1: DecodedDm1 | null;
+  charterHash: string;
+  crc32: number;
+  hasCosigs: boolean;
+  cosigCount: number;
+}
+
+export type VoxelCampPv2Summary = DecodedPv2 & { token: string };
+
 /** Canonical `WB1` workbench element kinds (`1..=8`). */
 export const VOXELCAMP_WB1_ELEMENTS = [
   'Empty',
@@ -669,7 +760,7 @@ export function getWb1ElementSpec(kind: number): VoxelCampWb1ElementSpec {
 
 export interface SovereignCardSummary {
   token: string;
-  format: 'IM1' | 'IM2' | 'WS1' | 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1';
+  format: 'IM1' | 'IM2' | 'WS1' | 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | 'PV2';
   origin?: 'sonnetman' | 'chessfighter' | 'waysong' | 'voxelcamp';
   uid: string;
   elo: number;
@@ -705,6 +796,7 @@ export interface SovereignCardSummary {
   mp1Summary?: VoxelCampMp1Summary;
   dm1Summary?: VoxelCampDm1Summary;
   pv1Summary?: VoxelCampPv1Summary;
+  pv2Summary?: VoxelCampPv2Summary;
 }
 
 /**
@@ -749,6 +841,7 @@ const DIGICARD_STORAGE_KEYS = [
   'mp1-digicard',
   'dm1-digicard',
   'pv1-digicard',
+  'pv2-digicard',
   'digicard',
   'inspired-mile-digicard',
   'sovereign-card',
@@ -761,6 +854,7 @@ const DIGICARD_STORAGE_KEYS = [
   'mp1_token',
   'dm1_token',
   'pv1_token',
+  'pv2_token',
 ] as const;
 
 function decodeBase64UrlBytes(b64url: string): Uint8Array | null {
@@ -1473,6 +1567,389 @@ function decodePv1Payload(token: string): DecodedPv1 | null {
   };
 }
 
+let SHA256_TABLES: { h0: Uint32Array; k: Uint32Array } | null = null;
+
+function getSha256Tables(): { h0: Uint32Array; k: Uint32Array } {
+  if (SHA256_TABLES) return SHA256_TABLES;
+  const primes: number[] = [];
+  for (let cand = 2; primes.length < 64; cand++) {
+    let isPrime = true;
+    for (let d = 2; d * d <= cand; d++) {
+      if (cand % d === 0) {
+        isPrime = false;
+        break;
+      }
+    }
+    if (isPrime) primes.push(cand);
+  }
+  const frac32 = (v: number): number => Math.floor((v - Math.floor(v)) * 4294967296) >>> 0;
+  const h0 = new Uint32Array(8);
+  for (let i = 0; i < 8; i++) h0[i] = frac32(Math.sqrt(primes[i]));
+  const k = new Uint32Array(64);
+  for (let i = 0; i < 64; i++) k[i] = frac32(Math.cbrt(primes[i]));
+  SHA256_TABLES = { h0, k };
+  return SHA256_TABLES;
+}
+
+function rotr32(v: number, bits: number): number {
+  return ((v >>> bits) | (v << (32 - bits))) >>> 0;
+}
+
+/** Pure-TypeScript synchronous FIPS 180-4 SHA-256 digest over concatenated byte slices. */
+export function computeSha256Bytes(...parts: Uint8Array[]): Uint8Array {
+  const { h0, k } = getSha256Tables();
+  let totalLen = 0;
+  for (const p of parts) totalLen += p.length;
+
+  const paddedLen = (((totalLen + 9 + 63) >> 6) << 6);
+  const blockBuf = new Uint8Array(paddedLen);
+  let writeOff = 0;
+  for (const p of parts) {
+    blockBuf.set(p, writeOff);
+    writeOff += p.length;
+  }
+  blockBuf[totalLen] = 0x80;
+  const dv = new DataView(blockBuf.buffer);
+  const bitLenHi = Math.floor(totalLen / 536870912) >>> 0;
+  const bitLenLo = (totalLen << 3) >>> 0;
+  dv.setUint32(paddedLen - 8, bitLenHi, false);
+  dv.setUint32(paddedLen - 4, bitLenLo, false);
+
+  let s0 = h0[0];
+  let s1 = h0[1];
+  let s2 = h0[2];
+  let s3 = h0[3];
+  let s4 = h0[4];
+  let s5 = h0[5];
+  let s6 = h0[6];
+  let s7 = h0[7];
+  const w = new Uint32Array(64);
+
+  for (let chunkOff = 0; chunkOff < paddedLen; chunkOff += 64) {
+    for (let i = 0; i < 16; i++) {
+      w[i] = dv.getUint32(chunkOff + i * 4, false);
+    }
+    for (let i = 16; i < 64; i++) {
+      const g0 = rotr32(w[i - 15], 7) ^ rotr32(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const g1 = rotr32(w[i - 2], 17) ^ rotr32(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + g0 + w[i - 7] + g1) >>> 0;
+    }
+
+    let a = s0;
+    let b = s1;
+    let c = s2;
+    let d = s3;
+    let e = s4;
+    let f = s5;
+    let g = s6;
+    let h = s7;
+
+    for (let i = 0; i < 64; i++) {
+      const bigS1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25);
+      const ch = ((e & f) ^ (~e & g)) >>> 0;
+      const t1 = (h + bigS1 + ch + k[i] + w[i]) >>> 0;
+      const bigS0 = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22);
+      const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
+      const t2 = (bigS0 + maj) >>> 0;
+      h = g;
+      g = f;
+      f = e;
+      e = (d + t1) >>> 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (t1 + t2) >>> 0;
+    }
+
+    s0 = (s0 + a) >>> 0;
+    s1 = (s1 + b) >>> 0;
+    s2 = (s2 + c) >>> 0;
+    s3 = (s3 + d) >>> 0;
+    s4 = (s4 + e) >>> 0;
+    s5 = (s5 + f) >>> 0;
+    s6 = (s6 + g) >>> 0;
+    s7 = (s7 + h) >>> 0;
+  }
+
+  const out = new Uint8Array(32);
+  const outDv = new DataView(out.buffer);
+  outDv.setUint32(0, s0, false);
+  outDv.setUint32(4, s1, false);
+  outDv.setUint32(8, s2, false);
+  outDv.setUint32(12, s3, false);
+  outDv.setUint32(16, s4, false);
+  outDv.setUint32(20, s5, false);
+  outDv.setUint32(24, s6, false);
+  outDv.setUint32(28, s7, false);
+  return out;
+}
+
+const PV2_WITNESS_PREFIX = new Uint8Array(
+  Array.from('IM-PV2-WITNESS-v1|', (c) => c.charCodeAt(0)),
+);
+const PV2_CHARTER_PREFIX = new Uint8Array(
+  Array.from('IM-PV2-CHARTER-v1|', (c) => c.charCodeAt(0)),
+);
+
+function bytesEqual8(a: Uint8Array, aOff: number, b: Uint8Array, bOff = 0): boolean {
+  for (let i = 0; i < 8; i++) {
+    if (a[aOff + i] !== b[bOff + i]) return false;
+  }
+  return true;
+}
+
+function bytesToUpperHex(bytes: Uint8Array, offset: number, length: number): string {
+  let out = '';
+  for (let i = 0; i < length; i++) {
+    out += bytes[offset + i].toString(16).padStart(2, '0').toUpperCase();
+  }
+  return out;
+}
+
+function validatePv2MemberToken(
+  token: string,
+): { protocol: Pv2MemberProtocol; accentHex: string } | null {
+  if (token.startsWith('PV1-')) {
+    return decodePv1Payload(token) ? { protocol: 'PV1', accentHex: '#38BDF8' } : null;
+  }
+  if (token.startsWith('DM1-')) {
+    return decodeDm1Payload(token) ? { protocol: 'DM1', accentHex: '#34D399' } : null;
+  }
+  if (token.startsWith('MP1-')) {
+    const mp = decodeMp1Payload(token);
+    return mp ? { protocol: 'MP1', accentHex: mp.categoryHex } : null;
+  }
+  if (token.startsWith('SP1-')) {
+    const sp = decodeSp1Payload(token);
+    return sp
+      ? { protocol: 'SP1', accentHex: sp.mounted?.hex ?? sp.slots[0]?.hex ?? '#1FEBF9' }
+      : null;
+  }
+  if (token.startsWith('WB1-')) {
+    return decodeWb1Payload(token) ? { protocol: 'WB1', accentHex: '#2EC7F5' } : null;
+  }
+  if (token.startsWith('VC1-')) {
+    return decodeVc1Payload(token) ? { protocol: 'VC1', accentHex: '#0EA5E9' } : null;
+  }
+  if (token.startsWith('WS1-')) {
+    return decodeWs1Payload(token) ? { protocol: 'WS1', accentHex: '#D9A441' } : null;
+  }
+  if (token.startsWith('IM1-')) {
+    return DIGICARD_TOKEN_RE.test(token) ? { protocol: 'IM1', accentHex: '#E8B420' } : null;
+  }
+  if (token.startsWith('IM2-')) {
+    return decodeDigiCardSummary(token) ? { protocol: 'IM2', accentHex: '#F59E0B' } : null;
+  }
+  return null;
+}
+
+function decodePv2Payload(token: string): DecodedPv2 | null {
+  if (!token.startsWith('PV2-')) return null;
+  const rawRest = token.slice(4);
+  if (!rawRest) return null;
+
+  let bodyB64 = rawRest;
+  let cosigB64: string | null = null;
+  const dotIdx = rawRest.indexOf('.');
+  if (dotIdx !== -1) {
+    if (dotIdx === 0 || rawRest.indexOf('.', dotIdx + 1) !== -1) return null;
+    bodyB64 = rawRest.slice(0, dotIdx);
+    cosigB64 = rawRest.slice(dotIdx + 1);
+    if (!cosigB64) return null;
+  }
+
+  const buf = decodeBase64UrlBytes(bodyB64);
+  if (!buf || buf.length < 70 || buf[0] !== 0x01) return null;
+
+  const mcFlags = buf[1];
+  const hasDm1 = ((mcFlags >> 7) & 0x01) === 1;
+  const formationId = (mcFlags >> 4) & 0x07;
+  const memberCount = mcFlags & 0x0f;
+  if (formationId > 3 || memberCount < 2 || memberCount > 4) return null;
+
+  const guildTheme = buf[2];
+  if (guildTheme > 3) return null;
+
+  const milesUnionMask = buf[3];
+  if (milesUnionMask < 0x01 || milesUnionMask > 0x1f) return null;
+
+  let hasCosigs = false;
+  let cosigCount = 0;
+  if (cosigB64 !== null) {
+    const cosigsBuf = decodeBase64UrlBytes(cosigB64);
+    if (!cosigsBuf || cosigsBuf.length < 98) return null;
+    const sigCount = cosigsBuf[0];
+    if (sigCount < 1 || sigCount > memberCount || cosigsBuf.length !== 1 + sigCount * 97) {
+      return null;
+    }
+    const seenSigMembers = new Set<number>();
+    for (let s = 0; s < sigCount; s++) {
+      const mIdx = cosigsBuf[1 + s * 97];
+      if (mIdx >= memberCount || seenSigMembers.has(mIdx)) return null;
+      seenSigMembers.add(mIdx);
+    }
+    hasCosigs = true;
+    cosigCount = sigCount;
+  }
+
+  let guildTag = '';
+  for (let i = 12; i < 16; i++) {
+    const ch = buf[i];
+    const ok = (ch >= 0x41 && ch <= 0x5a) || (ch >= 0x30 && ch <= 0x39) || ch === 0x5f;
+    if (!ok) return null;
+    guildTag += String.fromCharCode(ch);
+  }
+
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const crcOffset = buf.length - 4;
+  const digestOffset = buf.length - 12;
+  const expectedCrc32 = dv.getUint32(crcOffset, true) >>> 0;
+  if (computeIeeeCrc32(buf, crcOffset) !== expectedCrc32) return null;
+
+  const computedCharterSha = computeSha256Bytes(PV2_CHARTER_PREFIX, buf.subarray(0, digestOffset));
+  if (!bytesEqual8(buf, digestOffset, computedCharterSha, 0)) return null;
+
+  const totalConvoyUj = dv.getUint32(4, true) >>> 0;
+  const charterEpochMin = dv.getUint32(8, true) >>> 0;
+  const charterNonce = dv.getUint32(16, true) >>> 0;
+  const nonceBytes = buf.subarray(16, 20);
+  const guildTagBytes = buf.subarray(12, 16);
+
+  const members: Pv2MemberEntry[] = [];
+  const seenSquares = new Set<number>();
+  let off = 20;
+
+  for (let idx = 0; idx < memberCount; idx++) {
+    if (off + 7 > digestOffset) return null;
+    const rolePose = buf[off];
+    const roleId = ((rolePose >> 6) & 0x03) as 0 | 1 | 2 | 3;
+    const rotQuarter = ((rolePose >> 4) & 0x03) as 0 | 1 | 2 | 3;
+    const sqIdx = rolePose & 0x0f;
+    if (seenSquares.has(sqIdx)) return null;
+    seenSquares.add(sqIdx);
+
+    let callsign = '';
+    for (let k = 0; k < 4; k++) {
+      const ch = buf[off + 1 + k];
+      const ok = (ch >= 0x41 && ch <= 0x5a) || (ch >= 0x30 && ch <= 0x39) || ch === 0x5f;
+      if (!ok) return null;
+      callsign += String.fromCharCode(ch);
+    }
+    const callsignBytes = buf.subarray(off + 1, off + 5);
+
+    const tokenLen = dv.getUint16(off + 5, true);
+    if (tokenLen < 4 || off + 7 + tokenLen + 8 > digestOffset) return null;
+
+    const tokenBytes = buf.subarray(off + 7, off + 7 + tokenLen);
+    let memberToken = '';
+    for (let j = 0; j < tokenLen; j++) {
+      const b = tokenBytes[j];
+      if (b < 0x21 || b > 0x7e) return null;
+      memberToken += String.fromCharCode(b);
+    }
+
+    const validMember = validatePv2MemberToken(memberToken);
+    if (!validMember) return null;
+
+    const idxAndPose = new Uint8Array([idx, rolePose]);
+    const witnessSha = computeSha256Bytes(
+      PV2_WITNESS_PREFIX,
+      nonceBytes,
+      guildTagBytes,
+      idxAndPose,
+      callsignBytes,
+      tokenBytes,
+    );
+    const sealOff = off + 7 + tokenLen;
+    if (!bytesEqual8(buf, sealOff, witnessSha, 0)) return null;
+
+    const fileIdx = sqIdx & 0x03;
+    const rankIdx = (sqIdx >> 2) & 0x03;
+    const sq = `${String.fromCharCode(97 + fileIdx)}${rankIdx + 1}`;
+    const cleanCallsign = callsign.replace(/_+$/, '') || callsign;
+
+    members.push({
+      memberIdx: idx,
+      rolePose,
+      roleId,
+      roleName: PV2_MEMBER_ROLES[roleId],
+      rotQuarter,
+      rotationDeg: (rotQuarter * 90) as 0 | 90 | 180 | 270,
+      sqIdx,
+      sq,
+      fileIdx,
+      rankIdx,
+      callsign,
+      cleanCallsign,
+      memberProtocol: validMember.protocol,
+      memberToken,
+      accentHex: validMember.accentHex,
+      witnessSealHex: bytesToUpperHex(buf, sealOff, 8),
+    });
+
+    off += 7 + tokenLen + 8;
+  }
+
+  let dm1Token: string | null = null;
+  let dm1: DecodedDm1 | null = null;
+  if (hasDm1) {
+    if (off + 2 > digestOffset) return null;
+    const dm1Len = dv.getUint16(off, true);
+    if (dm1Len < 4 || off + 2 + dm1Len > digestOffset) return null;
+    let rawDm1 = '';
+    for (let j = 0; j < dm1Len; j++) {
+      const b = buf[off + 2 + j];
+      if (b < 0x21 || b > 0x7e) return null;
+      rawDm1 += String.fromCharCode(b);
+    }
+    const parsedDm1 = decodeDm1Payload(rawDm1);
+    if (!parsedDm1) return null;
+    dm1Token = rawDm1;
+    dm1 = parsedDm1;
+    off += 2 + dm1Len;
+  }
+
+  if (off !== digestOffset) return null;
+
+  let milesCount = 0;
+  for (let m = 0; m < 5; m++) {
+    if ((milesUnionMask & (1 << m)) !== 0) milesCount++;
+  }
+
+  const cleanGuild = guildTag.replace(/_+$/, '') || guildTag;
+  const fId = formationId as 0 | 1 | 2 | 3;
+  const gTheme = guildTheme as 0 | 1 | 2 | 3;
+
+  return {
+    version: 1,
+    mcFlags,
+    hasDm1,
+    formationId: fId,
+    formationName: PV2_FORMATIONS[fId],
+    memberCount,
+    guildTheme: gTheme,
+    guildThemeName: PV2_GUILD_THEMES[gTheme],
+    milesUnionMask,
+    milesCount,
+    totalConvoyUj,
+    totalConvoyJoules: Math.round((totalConvoyUj / 1_000_000) * 100) / 100,
+    charterEpochMin,
+    guildTag,
+    cleanGuild,
+    charterNonce,
+    catalogId: `PV2-${cleanGuild}`,
+    squaresLabel: members.map((m) => m.sq).join('·'),
+    callsignsLabel: members.map((m) => m.cleanCallsign).join('+'),
+    members,
+    dm1Token,
+    dm1,
+    charterHash: bytesToUpperHex(buf, digestOffset, 8),
+    crc32: expectedCrc32,
+    hasCosigs,
+    cosigCount,
+  };
+}
+
 function isValidCardTokenCandidate(candidate: string): boolean {
   if (DIGICARD_TOKEN_RE.test(candidate)) return true;
   if (candidate.startsWith('WS1-')) return decodeWs1Payload(candidate) !== null;
@@ -1482,6 +1959,7 @@ function isValidCardTokenCandidate(candidate: string): boolean {
   if (candidate.startsWith('MP1-')) return decodeMp1Payload(candidate) !== null;
   if (candidate.startsWith('DM1-')) return decodeDm1Payload(candidate) !== null;
   if (candidate.startsWith('PV1-')) return decodePv1Payload(candidate) !== null;
+  if (candidate.startsWith('PV2-')) return decodePv2Payload(candidate) !== null;
   return false;
 }
 
@@ -1513,6 +1991,9 @@ export function extractDigiCardToken(raw: string | null | undefined): string | n
         'mp1_token',
         'dm1_token',
         'pv1_token',
+        'pv2_token',
+        'pv2_code',
+        'pv2',
         'pv_code',
         'pv1',
         'pv',
@@ -1551,6 +2032,43 @@ export function extractDigiCardToken(raw: string | null | undefined): string | n
 export function decodeDigiCardSummary(rawToken: string | null | undefined): SovereignCardSummary | null {
   const token = extractDigiCardToken(rawToken);
   if (!token) return null;
+
+  if (token.startsWith('PV2-')) {
+    const pv2 = decodePv2Payload(token);
+    if (!pv2) return null;
+    const pv2Summary: VoxelCampPv2Summary = { token, ...pv2 };
+    const rank: VoxelCampSovereignRank =
+      pv2.memberCount >= 4 || (pv2.milesCount >= 5 && pv2.hasDm1)
+        ? 'Sovereign Architect'
+        : pv2.memberCount >= 3 || pv2.milesCount >= 4
+          ? 'Meister Polymath'
+          : 'Kruzhok Inventor';
+    return {
+      token,
+      format: 'PV2',
+      origin: 'voxelcamp',
+      uid: pv2.cleanGuild,
+      elo: 1200,
+      wins: 0,
+      losses: 0,
+      captures: 0,
+      promotions: 0,
+      verses: Math.max(1, pv2.memberCount + pv2.milesCount),
+      stage: Math.min(5, Math.max(1, pv2.milesCount)),
+      rarity: rank,
+      hasChessFeats: false,
+      hasVoxelCampFeats: true,
+      vcCatalogId: pv2.catalogId,
+      vcBiome: 'Polymath Citadel',
+      vcSovereignRank: rank,
+      vcMasteredCount: Math.min(12, pv2.memberCount + pv2.milesCount),
+      vcVivaPassed: pv2.milesCount >= 3,
+      vcShadowboxPassed: pv2.hasDm1 || pv2.memberCount >= 3,
+      vcJoulesUj: pv2.totalConvoyUj,
+      vcVoxelCount: pv2.memberCount,
+      pv2Summary,
+    };
+  }
 
   if (token.startsWith('PV1-')) {
     const pv = decodePv1Payload(token);
@@ -1954,6 +2472,19 @@ export function decodePv1PassportToken(
 export const decodePv1Token = decodePv1PassportToken;
 export const decodeVoxelCampPv1Token = decodePv1PassportToken;
 
+/** Decode a FIPS 180-4 SHA-256 & IEEE-CRC-32-verified PV2- Multi-Player Guild Convoy Charter token completely offline in browser memory. */
+export function decodePv2ConvoyToken(
+  rawToken: string | null | undefined,
+): VoxelCampPv2Summary | null {
+  const token = extractDigiCardToken(rawToken);
+  if (!token || !token.startsWith('PV2-')) return null;
+  const pv2 = decodePv2Payload(token);
+  return pv2 ? { token, ...pv2 } : null;
+}
+
+export const decodePv2Token = decodePv2ConvoyToken;
+export const decodeVoxelCampPv2Token = decodePv2ConvoyToken;
+
 function parseCardFromQueryFragment(fragment: string | null | undefined): SovereignCardSummary | null {
   if (!fragment) return null;
   const direct = decodeDigiCardSummary(fragment);
@@ -1972,6 +2503,7 @@ function parseCardFromQueryFragment(fragment: string | null | undefined): Sovere
       'mp1',
       'dm',
       'dm1',
+      'pv2',
       'pv',
       'pv1',
       'ws',
@@ -2026,6 +2558,7 @@ export function getActiveDigiCardToken(
         extractDigiCardToken(searchParams.get('mp1')) ??
         extractDigiCardToken(searchParams.get('dm')) ??
         extractDigiCardToken(searchParams.get('dm1')) ??
+        extractDigiCardToken(searchParams.get('pv2')) ??
         extractDigiCardToken(searchParams.get('pv')) ??
         extractDigiCardToken(searchParams.get('pv1')) ??
         extractDigiCardToken(searchParams.get('ws')) ??
@@ -2038,6 +2571,7 @@ export function getActiveDigiCardToken(
         extractDigiCardToken(hashParams.get('mp1')) ??
         extractDigiCardToken(hashParams.get('dm')) ??
         extractDigiCardToken(hashParams.get('dm1')) ??
+        extractDigiCardToken(hashParams.get('pv2')) ??
         extractDigiCardToken(hashParams.get('pv')) ??
         extractDigiCardToken(hashParams.get('pv1')) ??
         extractDigiCardToken(hashParams.get('ws'));
@@ -2065,7 +2599,7 @@ export function getActiveDigiCardToken(
     }
     for (let i = 0; i < storage.length; i++) {
       const key = storage.key(i);
-      if (key && /digicard|sovereign|(?:im[12]|ws1?|vc1?|wb1?|sp1?|mp1?|dm1?|pv1?)[_-]?token/i.test(key)) {
+      if (key && /digicard|sovereign|(?:im[12]|ws1?|vc1?|wb1?|sp1?|mp1?|dm1?|pv[12]?)[_-]?token/i.test(key)) {
         const token = extractDigiCardToken(storage.getItem(key));
         if (token) return token;
       }
@@ -2109,6 +2643,9 @@ export function getChessFighterWorldTourUrl(tokenOverride?: string | null): stri
  */
 export function getChessFighterMonumentUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
+  if (token && token.startsWith('PV2-')) {
+    return `https://chessfighter.inspiredmile.com/#pv2=${encodeURIComponent(token)}`;
+  }
   if (token && token.startsWith('PV1-')) {
     return `https://chessfighter.inspiredmile.com/#pv=${encodeURIComponent(token)}`;
   }
@@ -2130,8 +2667,11 @@ export function getChessFighterMonumentUrl(tokenOverride?: string | null): strin
   return getChessFighterWorldTourUrl(tokenOverride);
 }
 
-function resolve3dExportCollection(token: string | null): 'blueprints' | 'dioramas' | 'passports' | null {
+function resolve3dExportCollection(
+  token: string | null,
+): 'blueprints' | 'dioramas' | 'passports' | 'convoys' | null {
   if (!token) return null;
+  if (token.startsWith('PV2-')) return 'convoys';
   if (token.startsWith('PV1-')) return 'passports';
   if (token.startsWith('DM1-')) return 'dioramas';
   if (
@@ -2195,12 +2735,27 @@ export function getBlueprint3mfUrl(tokenOverride?: string | null): string | null
 }
 
 /**
+ * Build the Printable Heraldic Guild Convoy Charter `.SVG` keepsake endpoint URL
+ * (`/ws/convoys/charter.svg?token=<PV2>`) when a verified `PV2-` token is active, or `null` otherwise.
+ */
+export function getConvoyCharterSvgUrl(tokenOverride?: string | null): string | null {
+  const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
+  if (!token || !token.startsWith('PV2-')) return null;
+  return `https://chessfighter.inspiredmile.com/ws/convoys/charter.svg?token=${encodeURIComponent(token)}`;
+}
+
+export const getBlueprintCharterSvgUrl = getConvoyCharterSvgUrl;
+
+/**
  * Build the Fourth-Mile VoxelCamp Kruzhok URL, carrying `?wb1=<WB1>` for WB1 Workbenches,
  * `#vc=<VC1>` for VC1 Blueprints, `#ws=<WS1>` for WS1 Vinyl LPs, or `#card=<IM>` for DigiCards.
  */
 export function getVoxelCampUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (!token) return 'https://voxelcamp.inspiredmile.com/';
+  if (token.startsWith('PV2-')) {
+    return `https://voxelcamp.inspiredmile.com/?pv2=${encodeURIComponent(token)}`;
+  }
   if (token.startsWith('PV1-')) {
     return `https://voxelcamp.inspiredmile.com/?pv=${encodeURIComponent(token)}`;
   }
@@ -2227,13 +2782,16 @@ export function getVoxelCampUrl(tokenOverride?: string | null): string {
 
 /**
  * Build the Waysong Ezo Road-Song URL, carrying `#ws=<WS1>` for WS1 Vinyl LPs,
- * `#vc=<VC1>`, `#wb1=<WB1>`, `#sp=<SP1>`, `#mp=<MP1>`, `#dm=<DM1>`, `#pv=<PV1>`, or `#card=<IM>`.
+ * `#vc=<VC1>`, `#wb1=<WB1>`, `#sp=<SP1>`, `#mp=<MP1>`, `#dm=<DM1>`, `#pv=<PV1>`, `#pv2=<PV2>`, or `#card=<IM>`.
  */
 export function getWaysongUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (!token) return 'https://waysong.inspiredmile.com/';
   if (token.startsWith('WS1-')) {
     return `https://waysong.inspiredmile.com/#ws=${encodeURIComponent(token)}`;
+  }
+  if (token.startsWith('PV2-')) {
+    return `https://waysong.inspiredmile.com/#pv2=${encodeURIComponent(token)}`;
   }
   if (token.startsWith('PV1-')) {
     return `https://waysong.inspiredmile.com/#pv=${encodeURIComponent(token)}`;
@@ -2258,13 +2816,16 @@ export function getWaysongUrl(tokenOverride?: string | null): string {
 
 /**
  * Build the Inspired Mile Card Ledger URL, carrying `#ws=<WS1>` for WS1 Vinyl LPs,
- * `#vc=<VC1>`, `#wb1=<WB1>`, `#sp=<SP1>`, `#mp=<MP1>`, `#dm=<DM1>`, `#pv=<PV1>`, or `#card=<IM>`.
+ * `#vc=<VC1>`, `#wb1=<WB1>`, `#sp=<SP1>`, `#mp=<MP1>`, `#dm=<DM1>`, `#pv=<PV1>`, `#pv2=<PV2>`, or `#card=<IM>`.
  */
 export function getInspiredMileCardLedgerUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (!token) return 'https://inspiredmile.com/card';
   if (token.startsWith('WS1-')) {
     return `https://inspiredmile.com/card#ws=${encodeURIComponent(token)}`;
+  }
+  if (token.startsWith('PV2-')) {
+    return `https://inspiredmile.com/card#pv2=${encodeURIComponent(token)}`;
   }
   if (token.startsWith('PV1-')) {
     return `https://inspiredmile.com/card#pv=${encodeURIComponent(token)}`;

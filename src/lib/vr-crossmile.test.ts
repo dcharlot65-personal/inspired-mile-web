@@ -7,6 +7,8 @@ import {
   CANONICAL_MP1_WETLAB_TOKEN,
   CANONICAL_PV1_GRAND_FOLIO_TOKEN,
   CANONICAL_PV1_PASSPORT_TOKEN,
+  CANONICAL_PV2_CONVOY_COMPACT_TOKEN,
+  CANONICAL_PV2_GUILD_CHARTER_TOKEN,
   CANONICAL_SP1_CRYO_TOKEN,
   CANONICAL_VCP01_TOKEN,
   CANONICAL_WB1_PHENOL,
@@ -392,6 +394,57 @@ describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
       expect(
         parseVrCrossMileContext({
           search: `?pv=${CANONICAL_PV1_GRAND_FOLIO_TOKEN.slice(0, -1)}${flip}`,
+          hash: '',
+        }),
+      ).toBeNull();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('parses ?pv2=PV2-..., #pv2=PV2-..., ?card=PV2-..., and #card=PV2-... into Multi-Banner Guild Convoy context & /ws/convoys/{usdz,glb,stl,3mf,charter.svg} URLs with zero fetch calls', () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    try {
+      const store: Record<string, string> = {};
+      const mockStorage = { setItem: (k: string, v: string) => { store[k] = v; } };
+      const enc = encodeURIComponent(CANONICAL_PV2_CONVOY_COMPACT_TOKEN);
+
+      for (const loc of [
+        { search: `?pv2=${CANONICAL_PV2_CONVOY_COMPACT_TOKEN}`, hash: '' },
+        { search: '', hash: `#pv2=${CANONICAL_PV2_CONVOY_COMPACT_TOKEN}` },
+        { search: `?card=${CANONICAL_PV2_CONVOY_COMPACT_TOKEN}`, hash: '' },
+        { search: '', hash: `#card=${CANONICAL_PV2_CONVOY_COMPACT_TOKEN}` },
+      ]) {
+        const ctx = parseVrCrossMileContext(loc, mockStorage);
+        expect(ctx).not.toBeNull();
+        expect(ctx?.kind).toBe('vc1');
+        expect(ctx?.stageMotif).toBe('vc1');
+        expect(ctx?.pv2Summary?.catalogId).toBe('PV2-VG01');
+        expect(ctx?.pv2Summary?.memberCount).toBe(3);
+        expect(ctx?.chipText).toBe('PV2 · PV2-VG01 · 3 members · Vanguard Wedge · #DBB434F7');
+        expect(ctx?.storyHref).toBe(`/story?pv2=${enc}`);
+        expect(ctx?.theatreHref).toBe(`/theatre?pv2=${enc}`);
+        expect(ctx?.voxelcampHref).toBe(`https://voxelcamp.inspiredmile.com/?pv2=${enc}`);
+        expect(ctx?.usdzHref).toBe(`https://chessfighter.inspiredmile.com/ws/convoys/usdz?token=${enc}`);
+        expect(ctx?.glbHref).toBe(`https://chessfighter.inspiredmile.com/ws/convoys/glb?token=${enc}`);
+        expect(ctx?.stlHref).toBe(`https://chessfighter.inspiredmile.com/ws/convoys/stl?token=${enc}`);
+        expect(ctx?.threeMfHref).toBe(`https://chessfighter.inspiredmile.com/ws/convoys/3mf?token=${enc}`);
+        expect(ctx?.charterSvgHref).toBe(
+          `https://chessfighter.inspiredmile.com/ws/convoys/charter.svg?token=${enc}`,
+        );
+        expect(ctx?.chessHref).toBe(`https://chessfighter.inspiredmile.com/#pv2=${enc}`);
+      }
+      expect(store['cf-digicard']).toBe(CANONICAL_PV2_CONVOY_COMPACT_TOKEN);
+      expect(
+        parseVrCrossMileContext({ search: `?pv2=${CANONICAL_PV2_GUILD_CHARTER_TOKEN}`, hash: '' })
+          ?.pv2Summary?.memberCount,
+      ).toBe(4);
+      const flip = CANONICAL_PV2_GUILD_CHARTER_TOKEN.endsWith('A') ? 'B' : 'A';
+      expect(
+        parseVrCrossMileContext({
+          search: `?pv2=${CANONICAL_PV2_GUILD_CHARTER_TOKEN.slice(0, -1)}${flip}`,
           hash: '',
         }),
       ).toBeNull();

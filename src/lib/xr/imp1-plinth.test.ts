@@ -3,6 +3,7 @@ import {
   CANONICAL_DM1_SHOWCASE_TOKEN,
   CANONICAL_MP1_WETLAB_TOKEN,
   CANONICAL_PV1_PASSPORT_TOKEN,
+  CANONICAL_PV2_CONVOY_COMPACT_TOKEN,
   decodeWaysongLpToken,
   parseStoryCardContext,
 } from '../story-mode';
@@ -465,7 +466,7 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
     dmPlinth.setUrlCrossMileToken(CANONICAL_DM1_SHOWCASE_TOKEN);
     dmPlinth.activateVirtualSync();
     const dmSnap = dmPlinth.snapshot();
-    expect(dmSnap.firmware).toBe('0.7.1-virtual');
+    expect(dmSnap.firmware).toBe('0.7.2-virtual');
     expect(dmSnap.resonance.kind).toBe('vc1');
     expect(dmSnap.resonance.dm1?.catalogId).toBe('DM-5MIL');
     expect(dmSnap.squares.c3.led).toEqual({ sq: 'c3', rgb: SK6812_COLORS.meijiBrass, mode: 'breathe' });
@@ -484,6 +485,66 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
       sq: 'd3',
       rgb: SK6812_COLORS.kruzhokCyan,
       mode: 'breathe',
+    });
+
+    // Seat PV2 Multi-Player Guild Convoy Charter -> lights convoy member squares (c2 SORA WS1 brass, a3 MIRA VC1 cyan) + supports PV2 write_ndef & opt_pose / opt_pose_ack calibration sync
+    await dmPlinth.injectLine(
+      JSON.stringify({ imp: 1, ev: 'place', sq: 'd2', pv2: CANONICAL_PV2_CONVOY_COMPACT_TOKEN, rot: 0 }),
+    );
+    const pv2Snap = dmPlinth.snapshot();
+    expect(pv2Snap.resonance.kind).toBe('vc1');
+    expect(pv2Snap.resonance.pv2?.catalogId).toBe('PV2-VG01');
+    expect(pv2Snap.resonance.pv2?.memberCount).toBe(3);
+    expect(pv2Snap.squares.d2.led).toEqual({
+      sq: 'd2',
+      rgb: SK6812_COLORS.kruzhokCyan,
+      mode: 'breathe',
+    });
+    expect(pv2Snap.squares.c2.led).toEqual({
+      sq: 'c2',
+      rgb: SK6812_COLORS.meijiBrass,
+      mode: 'breathe',
+    });
+    expect(pv2Snap.squares.a3.led).toEqual({
+      sq: 'a3',
+      rgb: SK6812_COLORS.kruzhokCyan,
+      mode: 'breathe',
+    });
+
+    const ndefAck = await dmPlinth.stampSeatedCard('c4', CANONICAL_PV2_CONVOY_COMPACT_TOKEN);
+    expect(ndefAck).toEqual({ imp: 1, ev: 'ack', cmd: 'write_ndef', sq: 'c4', ok: true, err: undefined });
+    expect(dmPlinth.snapshot().squares.c4.im).toBe(CANONICAL_PV2_CONVOY_COMPACT_TOKEN);
+
+    expect(dmPlinth.snapshot().opticalPose).toEqual({
+      calibrated: false,
+      yawDeg: 0,
+      tagsCount: 0,
+      acked: false,
+    });
+    const poseAck = await dmPlinth.calibrateOpticalPose(27.5, 3);
+    expect(poseAck).toEqual({
+      imp: 1,
+      ev: 'opt_pose_ack',
+      yawDeg: 27.5,
+      tagsCount: 3,
+      ok: true,
+      err: undefined,
+    });
+    expect(dmPlinth.snapshot().opticalPose).toEqual({
+      calibrated: true,
+      yawDeg: 27.5,
+      tagsCount: 3,
+      acked: true,
+    });
+    const optPoseTx = dmPlinth
+      .snapshot()
+      .telemetry.find((t) => t.dir === 'tx' && t.line.includes('"cmd":"opt_pose"'));
+    expect(optPoseTx).toBeDefined();
+    expect(JSON.parse(optPoseTx!.line)).toEqual({
+      imp: 1,
+      cmd: 'opt_pose',
+      yaw_deg: 27.5,
+      tags: 3,
     });
   });
 });

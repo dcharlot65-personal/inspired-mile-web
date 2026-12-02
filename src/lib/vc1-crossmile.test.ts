@@ -7,19 +7,24 @@ import {
   CANONICAL_MP1_WETLAB_TOKEN,
   CANONICAL_PV1_GRAND_FOLIO_TOKEN,
   CANONICAL_PV1_PASSPORT_TOKEN,
+  CANONICAL_PV2_CONVOY_COMPACT_TOKEN,
+  CANONICAL_PV2_GUILD_CHARTER_TOKEN,
   CANONICAL_SP1_CRYO_TOKEN,
   CANONICAL_VCP01_TOKEN,
   CANONICAL_WB1_HALF_ADDER,
   CANONICAL_WB1_PHENOL,
   MP1_CATEGORIES,
   PV1_SLOT_SPECS,
+  PV2_FORMATIONS,
   SP1_SPECIMEN_CATALOG,
   VOXELCAMP_BIOMES,
   VOXELCAMP_MATERIAL_NAMES,
+  computeSha256Bytes,
   decodeDigiCardSummary,
   decodeDm1DioramaToken,
   decodeMp1ManuscriptToken,
   decodePv1PassportToken,
+  decodePv2ConvoyToken,
   decodeSp1Token,
   decodeVoxelCampVc1Token,
   decodeVoxelCampWb1Token,
@@ -29,6 +34,7 @@ import {
   getBlueprintStlUrl,
   getBlueprintUsdzUrl,
   getChessFighterMonumentUrl,
+  getConvoyCharterSvgUrl,
   getEffectiveVc1RenderOps,
   getInspiredMileCardLedgerUrl,
   getMp1CategorySpec,
@@ -870,6 +876,167 @@ describe('VC1- VoxelCamp Mastery & Blueprint offline codec & Cross-Mile routing'
     expect(getBlueprint3mfUrl(CANONICAL_PV1_PASSPORT_TOKEN)).toBe(
       `https://chessfighter.inspiredmile.com/ws/passports/3mf?token=${encPv}`,
     );
+    expect(getConvoyCharterSvgUrl(CANONICAL_PV1_PASSPORT_TOKEN)).toBeNull();
     expect(getBlueprint3mfUrl(tamperedPv)).toBeNull();
+  });
+
+  it('decodes CANONICAL_PV2_CONVOY_COMPACT_TOKEN & CANONICAL_PV2_GUILD_CHARTER_TOKEN (FIPS 180-4 SHA-256 + IEEE CRC-32 + optional cosigs) and routes PV2 to /ws/convoys/* keepsakes', () => {
+    expect(PV2_FORMATIONS).toEqual([
+      'Vanguard Wedge',
+      'Kruzhok Diamond',
+      'Citadelle Phalanx',
+      'Northern Lantern Line',
+    ]);
+
+    // Verify synchronous FIPS 180-4 SHA-256 against NIST empty & "abc" vectors
+    const emptySha = Array.from(computeSha256Bytes(new Uint8Array(0)))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+    expect(emptySha).toBe('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+    const abcSha = Array.from(computeSha256Bytes(new TextEncoder().encode('abc')))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+    expect(abcSha).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+
+    const compact = decodePv2ConvoyToken(CANONICAL_PV2_CONVOY_COMPACT_TOKEN);
+    expect(compact).not.toBeNull();
+    expect(compact?.version).toBe(1);
+    expect(compact?.guildTag).toBe('VG01');
+    expect(compact?.catalogId).toBe('PV2-VG01');
+    expect(compact?.formationId).toBe(0);
+    expect(compact?.formationName).toBe('Vanguard Wedge');
+    expect(compact?.memberCount).toBe(3);
+    expect(compact?.hasDm1).toBe(false);
+    expect(compact?.dm1).toBeNull();
+    expect(compact?.milesUnionMask).toBe(0x1f);
+    expect(compact?.milesCount).toBe(5);
+    expect(compact?.totalConvoyUj).toBe(2_150_000);
+    expect(compact?.charterHash).toBe('DBB434F7D7F344EA');
+    expect(compact?.crc32).toBe(0x722e0fdf);
+    expect(compact?.squaresLabel).toBe('b1·c2·a3');
+    expect(compact?.callsignsLabel).toBe('KATO+SORA+MIRA');
+    expect(compact?.members.map((m) => [m.callsign, m.sq, m.rotationDeg, m.memberProtocol])).toEqual([
+      ['KATO', 'b1', 0, 'IM1'],
+      ['SORA', 'c2', 90, 'WS1'],
+      ['MIRA', 'a3', 270, 'VC1'],
+    ]);
+
+    const charter = decodePv2ConvoyToken(CANONICAL_PV2_GUILD_CHARTER_TOKEN);
+    expect(charter).not.toBeNull();
+    expect(charter?.guildTag).toBe('KRZK');
+    expect(charter?.catalogId).toBe('PV2-KRZK');
+    expect(charter?.formationId).toBe(1);
+    expect(charter?.formationName).toBe('Kruzhok Diamond');
+    expect(charter?.memberCount).toBe(4);
+    expect(charter?.hasDm1).toBe(true);
+    expect(charter?.dm1?.catalogId).toBe('DM-5MIL');
+    expect(charter?.totalConvoyUj).toBe(4_480_000);
+    expect(charter?.charterHash).toBe('9FA5FBABBBBD882A');
+    expect(charter?.crc32).toBe(0x146cb18a);
+    expect(charter?.squaresLabel).toBe('a1·b2·c4·d4');
+    expect(charter?.callsignsLabel).toBe('VOYG+CHEM+CRYO+MIRL');
+    expect(charter?.members.map((m) => [m.callsign, m.sq, m.rotationDeg, m.memberProtocol])).toEqual([
+      ['VOYG', 'a1', 0, 'PV1'],
+      ['CHEM', 'b2', 90, 'WB1'],
+      ['CRYO', 'c4', 270, 'SP1'],
+      ['MIRL', 'd4', 180, 'MP1'],
+    ]);
+
+    // Verify optional .<ed25519_cosigs_b64url> suffix (sig_count in 1..=member_count + sig_count * 97 bytes)
+    const toB64Url = (bytes: Uint8Array): string => {
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    };
+    const cosig2 = new Uint8Array(1 + 2 * 97);
+    cosig2[0] = 2;
+    cosig2[1] = 0;
+    cosig2[1 + 97] = 2;
+    const withCosigs = `${CANONICAL_PV2_CONVOY_COMPACT_TOKEN}.${toB64Url(cosig2)}`;
+    const decodedCosig = decodePv2ConvoyToken(withCosigs);
+    expect(decodedCosig?.hasCosigs).toBe(true);
+    expect(decodedCosig?.cosigCount).toBe(2);
+    expect(decodedCosig?.charterHash).toBe('DBB434F7D7F344EA');
+
+    // Reject invalid cosig count (> member_count), duplicate member idx, or truncated cosig buffer
+    const badCosigTooMany = new Uint8Array(1 + 4 * 97);
+    badCosigTooMany[0] = 4;
+    expect(decodePv2ConvoyToken(`${CANONICAL_PV2_CONVOY_COMPACT_TOKEN}.${toB64Url(badCosigTooMany)}`)).toBeNull();
+    const badCosigDup = new Uint8Array(1 + 2 * 97);
+    badCosigDup[0] = 2;
+    badCosigDup[1] = 1;
+    badCosigDup[1 + 97] = 1;
+    expect(decodePv2ConvoyToken(`${CANONICAL_PV2_CONVOY_COMPACT_TOKEN}.${toB64Url(badCosigDup)}`)).toBeNull();
+    expect(decodePv2ConvoyToken(`${CANONICAL_PV2_CONVOY_COMPACT_TOKEN}.${toB64Url(new Uint8Array(50))}`)).toBeNull();
+
+    // Reject CRC-32 tamper & witness seal tamper (even when CRC-32 is recomputed!)
+    const flip = CANONICAL_PV2_CONVOY_COMPACT_TOKEN.endsWith('A') ? 'B' : 'A';
+    const tamperedPv2 = `${CANONICAL_PV2_CONVOY_COMPACT_TOKEN.slice(0, -1)}${flip}`;
+    expect(decodePv2ConvoyToken(tamperedPv2)).toBeNull();
+
+    const rawCompactBin = atob(
+      CANONICAL_PV2_CONVOY_COMPACT_TOKEN.slice(4)
+        .replace(/-/g, '+')
+        .replace(/_/g, '/')
+        .padEnd(Math.ceil((CANONICAL_PV2_CONVOY_COMPACT_TOKEN.length - 4) / 4) * 4, '='),
+    );
+    const mutatedBytes = Uint8Array.from(rawCompactBin, (c) => c.charCodeAt(0));
+    mutatedBytes[20 + 7 + 66] ^= 0xff; // Flip first byte of member[0] witness_seal
+    const charterSha = computeSha256Bytes(
+      new TextEncoder().encode('IM-PV2-CHARTER-v1|'),
+      mutatedBytes.subarray(0, mutatedBytes.length - 12),
+    );
+    mutatedBytes.set(charterSha.subarray(0, 8), mutatedBytes.length - 12);
+    let crc = 0xffffffff;
+    for (let i = 0; i < mutatedBytes.length - 4; i++) {
+      crc ^= mutatedBytes[i];
+      for (let k = 0; k < 8; k++) {
+        crc = (crc & 1) !== 0 ? (0xedb88320 ^ (crc >>> 1)) >>> 0 : (crc >>> 1) >>> 0;
+      }
+    }
+    new DataView(mutatedBytes.buffer).setUint32(mutatedBytes.length - 4, (crc ^ 0xffffffff) >>> 0, true);
+    expect(decodePv2ConvoyToken(`PV2-${toB64Url(mutatedBytes)}`)).toBeNull();
+
+    for (const [s, h] of [
+      [`?pv2=${CANONICAL_PV2_CONVOY_COMPACT_TOKEN}`, ''],
+      ['', `#pv2=${CANONICAL_PV2_CONVOY_COMPACT_TOKEN}`],
+      [`?card=${CANONICAL_PV2_CONVOY_COMPACT_TOKEN}`, ''],
+      ['', `#card=${CANONICAL_PV2_CONVOY_COMPACT_TOKEN}`],
+    ] as const) {
+      const ctx = parseStoryCardContext(s, h);
+      expect(ctx?.format).toBe('PV2');
+      expect(ctx?.vcCatalogId).toBe('PV2-VG01');
+      expect(ctx?.pv2Summary?.charterHash).toBe('DBB434F7D7F344EA');
+    }
+
+    const encPv2 = encodeURIComponent(CANONICAL_PV2_CONVOY_COMPACT_TOKEN);
+    expect(getVoxelCampUrl(CANONICAL_PV2_CONVOY_COMPACT_TOKEN)).toBe(
+      `https://voxelcamp.inspiredmile.com/?pv2=${encPv2}`,
+    );
+    expect(getChessFighterMonumentUrl(CANONICAL_PV2_CONVOY_COMPACT_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/#pv2=${encPv2}`,
+    );
+    expect(getWaysongUrl(CANONICAL_PV2_CONVOY_COMPACT_TOKEN)).toBe(
+      `https://waysong.inspiredmile.com/#pv2=${encPv2}`,
+    );
+    expect(getInspiredMileCardLedgerUrl(CANONICAL_PV2_CONVOY_COMPACT_TOKEN)).toBe(
+      `https://inspiredmile.com/card#pv2=${encPv2}`,
+    );
+    expect(getBlueprintUsdzUrl(CANONICAL_PV2_CONVOY_COMPACT_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/convoys/usdz?token=${encPv2}`,
+    );
+    expect(getBlueprintGlbUrl(CANONICAL_PV2_CONVOY_COMPACT_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/convoys/glb?token=${encPv2}`,
+    );
+    expect(getBlueprintStlUrl(CANONICAL_PV2_CONVOY_COMPACT_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/convoys/stl?token=${encPv2}`,
+    );
+    expect(getBlueprint3mfUrl(CANONICAL_PV2_CONVOY_COMPACT_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/convoys/3mf?token=${encPv2}`,
+    );
+    expect(getConvoyCharterSvgUrl(CANONICAL_PV2_CONVOY_COMPACT_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/convoys/charter.svg?token=${encPv2}`,
+    );
+    expect(getConvoyCharterSvgUrl(tamperedPv2)).toBeNull();
   });
 });

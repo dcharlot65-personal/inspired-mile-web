@@ -15,6 +15,7 @@ import {
   type VoxelCampDm1Summary,
   type VoxelCampMp1Summary,
   type VoxelCampPv1Summary,
+  type VoxelCampPv2Summary,
   type VoxelCampSp1Summary,
   type VoxelCampVc1Summary,
   type VoxelCampWb1BondKind,
@@ -34,7 +35,7 @@ import {
 
 export interface Vc1StagePropState {
   active: boolean;
-  protocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | null;
+  protocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | 'PV2' | null;
   catalogId: string | null;
   renderedBlocks: number;
   bondCount: number;
@@ -60,6 +61,7 @@ export interface VREngineOptions {
     | VoxelCampMp1Summary
     | VoxelCampDm1Summary
     | VoxelCampPv1Summary
+    | VoxelCampPv2Summary
     | null;
   /**
    * What the gallery is doing, as a message key and its variables (src/i18n/pages/viewer),
@@ -90,7 +92,7 @@ export class VRCardEngine {
   private vc1PropMeshes: Mesh[] = [];
   private vc1PropMaterials: StandardMaterial[] = [];
   private vc1PropTokenKey = '';
-  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | null = null;
+  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | 'PV2' | null = null;
   private vc1PropCatalogId: string | null = null;
   private vc1PropRenderedBlocks = 0;
   private vc1PropBondCount = 0;
@@ -392,6 +394,7 @@ export class VRCardEngine {
       | VoxelCampMp1Summary
       | VoxelCampDm1Summary
       | VoxelCampPv1Summary
+      | VoxelCampPv2Summary
       | null
       | undefined,
   ): Vc1StagePropState {
@@ -469,6 +472,203 @@ export class VRCardEngine {
     turntable.parent = root;
     turntable.position = new Vector3(0, 0.31, 0);
     this.vc1PropTurntable = turntable;
+
+    if ('members' in summary) {
+      // 3D PV2 Multi-Banner Guild Standard & Formation Dais:
+      // octagonal guild dais + central SHA-256 charter seal + 4×4 convoy formation bays + 2..=4 heraldic masts, rotated pennants, and crowned finials
+      const daisMat = new StandardMaterial('pv2-vr-dais-mat', this.scene);
+      if (summary.guildTheme === 1) {
+        daisMat.diffuseColor = new Color3(0.08, 0.16, 0.28);
+        daisMat.emissiveColor = new Color3(0.025, 0.08, 0.16);
+      } else if (summary.guildTheme === 2) {
+        daisMat.diffuseColor = new Color3(0.07, 0.22, 0.16);
+        daisMat.emissiveColor = new Color3(0.02, 0.1, 0.07);
+      } else if (summary.guildTheme === 3) {
+        daisMat.diffuseColor = new Color3(0.28, 0.08, 0.1);
+        daisMat.emissiveColor = new Color3(0.11, 0.025, 0.035);
+      } else {
+        daisMat.diffuseColor = new Color3(0.14, 0.12, 0.08);
+        daisMat.emissiveColor = new Color3(0.06, 0.045, 0.02);
+      }
+      daisMat.specularColor = new Color3(0.38, 0.42, 0.48);
+      this.vc1PropMaterials.push(daisMat);
+
+      const formationDais = MeshBuilder.CreateCylinder(
+        'pv2-formation-dais',
+        { height: 0.052, diameter: 0.72, tessellation: 8 },
+        this.scene,
+      );
+      formationDais.parent = turntable;
+      formationDais.position = new Vector3(0, 0.026, 0);
+      formationDais.isPickable = false;
+      formationDais.material = daisMat;
+      this.vc1PropMeshes.push(formationDais);
+
+      const crownMat = new StandardMaterial('pv2-vr-crown-gold', this.scene);
+      crownMat.diffuseColor = new Color3(0.98, 0.84, 0.32);
+      crownMat.emissiveColor = new Color3(0.62, 0.48, 0.12);
+      this.vc1PropMaterials.push(crownMat);
+
+      const charterSeal = MeshBuilder.CreateCylinder(
+        'pv2-charter-seal',
+        { height: 0.024, diameter: 0.18, tessellation: 24 },
+        this.scene,
+      );
+      charterSeal.parent = turntable;
+      charterSeal.position = new Vector3(0, 0.062, 0);
+      charterSeal.isPickable = false;
+      charterSeal.material = crownMat;
+      this.vc1PropMeshes.push(charterSeal);
+
+      if (summary.hasDm1) {
+        const dmRing = MeshBuilder.CreateTorus(
+          'pv2-dm1-reliquary-ring',
+          { diameter: 0.66, thickness: 0.018, tessellation: 36 },
+          this.scene,
+        );
+        dmRing.parent = turntable;
+        dmRing.position = new Vector3(0, 0.056, 0);
+        dmRing.isPickable = false;
+        dmRing.material = haloMat;
+        this.vc1PropMeshes.push(dmRing);
+      }
+
+      const parseHex01 = (hex: string): [number, number, number] => {
+        const clean = hex.replace(/^#/, '');
+        return [
+          Number.parseInt(clean.slice(0, 2), 16) / 255,
+          Number.parseInt(clean.slice(2, 4), 16) / 255,
+          Number.parseInt(clean.slice(4, 6), 16) / 255,
+        ];
+      };
+
+      const dimBayMat = new StandardMaterial('pv2-vr-bay-dim', this.scene);
+      dimBayMat.diffuseColor = new Color3(0.14, 0.17, 0.22);
+      dimBayMat.emissiveColor = new Color3(0.02, 0.03, 0.045);
+      this.vc1PropMaterials.push(dimBayMat);
+
+      const memberBySq = new Map(summary.members.map((m) => [m.sqIdx, m]));
+      const step = 0.118;
+
+      for (let sqIdx = 0; sqIdx < 16; sqIdx++) {
+        const col = sqIdx & 3;
+        const row = (sqIdx >> 2) & 3;
+        const sq = `${String.fromCharCode(97 + col)}${row + 1}`;
+        const bx = (col - 1.5) * step;
+        const bz = (1.5 - row) * step;
+        const mem = memberBySq.get(sqIdx);
+
+        const pad = MeshBuilder.CreateBox(
+          `pv2-formation-sq-${sq}`,
+          { width: 0.092, height: 0.01, depth: 0.092 },
+          this.scene,
+        );
+        pad.parent = turntable;
+        pad.position = new Vector3(bx, 0.056, bz);
+        pad.isPickable = false;
+
+        if (mem) {
+          const [r, g, b] = parseHex01(mem.accentHex);
+          const litMat = new StandardMaterial(`pv2-vr-sq-mat-${sq}`, this.scene);
+          litMat.diffuseColor = new Color3(r, g, b);
+          litMat.emissiveColor = new Color3(r * 0.65, g * 0.65, b * 0.65);
+          this.vc1PropMaterials.push(litMat);
+          pad.material = litMat;
+        } else {
+          pad.material = dimBayMat;
+        }
+        this.vc1PropMeshes.push(pad);
+      }
+
+      summary.members.forEach((member, idx) => {
+        const mx = (member.fileIdx - 1.5) * step;
+        const mz = (1.5 - member.rankIdx) * step;
+        const mastH = member.roleId === 0 ? 0.34 : 0.285;
+        const [r, g, b] = parseHex01(member.accentHex);
+
+        const bannerMat = new StandardMaterial(`pv2-vr-banner-${idx}`, this.scene);
+        bannerMat.diffuseColor = new Color3(r, g, b);
+        bannerMat.emissiveColor = new Color3(r * 0.56, g * 0.56, b * 0.56);
+        bannerMat.backFaceCulling = false;
+        this.vc1PropMaterials.push(bannerMat);
+
+        const mast = MeshBuilder.CreateCylinder(
+          `pv2-heraldic-mast-${idx}`,
+          { height: mastH, diameter: 0.022, tessellation: 14 },
+          this.scene,
+        );
+        mast.parent = turntable;
+        mast.position = new Vector3(mx, 0.058 + mastH * 0.5, mz);
+        mast.isPickable = false;
+        mast.material = brassMat;
+        this.vc1PropMeshes.push(mast);
+
+        const pennant = MeshBuilder.CreateBox(
+          `pv2-guild-pennant-${idx}`,
+          { width: 0.135, height: 0.088, depth: 0.008 },
+          this.scene,
+        );
+        pennant.parent = turntable;
+        const yawRad = (member.rotQuarter * Math.PI) / 2;
+        pennant.position = new Vector3(
+          mx + Math.cos(yawRad) * 0.068,
+          0.058 + mastH - 0.062,
+          mz - Math.sin(yawRad) * 0.068,
+        );
+        pennant.rotation.y = yawRad;
+        pennant.isPickable = false;
+        pennant.material = bannerMat;
+        this.vc1PropMeshes.push(pennant);
+
+        const finial = MeshBuilder.CreateCylinder(
+          `pv2-crowned-finial-${idx}`,
+          { height: 0.044, diameterTop: 0.006, diameterBottom: 0.036, tessellation: 6 },
+          this.scene,
+        );
+        finial.parent = turntable;
+        finial.position = new Vector3(mx, 0.058 + mastH + 0.022, mz);
+        finial.isPickable = false;
+        finial.material = crownMat;
+        this.vc1PropMeshes.push(finial);
+
+        const jewel = MeshBuilder.CreateSphere(
+          `vc1-voxel-${idx}`,
+          { diameter: 0.032, segments: 10 },
+          this.scene,
+        );
+        jewel.parent = turntable;
+        jewel.position = new Vector3(mx, 0.058 + mastH + 0.052, mz);
+        jewel.isPickable = false;
+        jewel.material = bannerMat;
+        this.vc1PropMeshes.push(jewel);
+
+        const pA = new Vector3(0, 0.068, 0);
+        const pB = new Vector3(mx, 0.068, mz);
+        const delta = pB.subtract(pA);
+        const len = delta.length();
+        if (len > 1e-4) {
+          const spoke = MeshBuilder.CreateCylinder(
+            `vc1-bond-${idx}`,
+            { height: len, diameter: 0.012, tessellation: 8 },
+            this.scene,
+          );
+          spoke.parent = turntable;
+          spoke.position = pA.add(pB).scale(0.5);
+          spoke.rotationQuaternion = orientYAxisToDir(delta.scale(1 / len));
+          spoke.isPickable = false;
+          spoke.material = crownMat;
+          this.vc1PropMeshes.push(spoke);
+        }
+      });
+
+      this.vc1PropTokenKey = summary.token;
+      this.vc1PropProtocol = 'PV2';
+      this.vc1PropCatalogId = summary.catalogId;
+      this.vc1PropRenderedBlocks =
+        summary.memberCount + (summary.hasDm1 ? (summary.dm1?.occupiedCount ?? 0) : 0);
+      this.vc1PropBondCount = summary.memberCount;
+      return this.getVc1PropState();
+    }
 
     if ('slotMask' in summary) {
       // 3D PV1 5-Mile Sovereign Reliquary & Astrolabe:

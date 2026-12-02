@@ -1,6 +1,6 @@
 /**
  * IMP1 Smart Plinth Wire Protocol v1.0 & Theatre Duel Controller
- * (`esp32s3_imp1_plinth.ino`, firmware >= 0.7.1).
+ * (`esp32s3_imp1_plinth.ino`, firmware >= 0.7.2).
  *
  * Supports three zero-network local transports:
  *   1. Web Bluetooth GATT (`494d5031-0001-4000-8000-564f59414745`,
@@ -8,7 +8,7 @@
  *      RX Write  `...0003...` <= 180B chunked UTF-8 JSON-Lines).
  *   2. WebSerial USB-CDC (`115200 8N1`, Espressif `usbVendorId: 0x303a`).
  *   3. Virtual 4x4 Tabletop Simulator (`connectVirtual()`, `injectLine()`,
- *      `tapSquare()`, `rotateSquare()`, `liftSquare()`).
+ *      `tapSquare()`, `rotateSquare()`, `liftSquare()`, `calibrateOpticalPose()`).
  *
  * Zero HTTP/WebSocket requests are ever made by this module.
  */
@@ -16,16 +16,19 @@ import {
   type DecodedVc1,
   type DecodedWs1,
   type Dm1SquareEntry,
+  type Pv2MemberEntry,
   type SovereignCardSummary,
   type VoxelCampDm1Summary,
   type VoxelCampMp1Summary,
   type VoxelCampPv1Summary,
+  type VoxelCampPv2Summary,
   type VoxelCampSp1Summary,
   type VoxelCampWb1Summary,
   decodeDigiCardSummary,
   decodeDm1DioramaToken,
   decodeMp1ManuscriptToken,
   decodePv1PassportToken,
+  decodePv2ConvoyToken,
   decodeSp1Token,
   decodeVoxelCampVc1Token,
   decodeVoxelCampWb1Token,
@@ -136,17 +139,34 @@ export interface Imp1AckEvent {
   err?: string;
 }
 
+export interface Imp1OptPoseAckEvent {
+  imp: 1;
+  ev: 'opt_pose_ack';
+  yawDeg: number;
+  tagsCount: number;
+  ok: boolean;
+  err?: string;
+}
+
 export type Imp1InboundEvent =
   | Imp1HelloEvent
   | Imp1PlaceEvent
   | Imp1RotateEvent
   | Imp1LiftEvent
-  | Imp1AckEvent;
+  | Imp1AckEvent
+  | Imp1OptPoseAckEvent;
 
 export interface Imp1TelemetryEntry {
   dir: 'rx' | 'tx';
   line: string;
   ts: number;
+}
+
+export interface Imp1OpticalPoseState {
+  calibrated: boolean;
+  yawDeg: number;
+  tagsCount: number;
+  acked: boolean;
 }
 
 export interface Imp1StageResonance {
@@ -158,6 +178,7 @@ export interface Imp1StageResonance {
   mp1?: VoxelCampMp1Summary | null;
   dm1?: VoxelCampDm1Summary | null;
   pv1?: VoxelCampPv1Summary | null;
+  pv2?: VoxelCampPv2Summary | null;
   ws1: (DecodedWs1 & { token: string }) | null;
   card: SovereignCardSummary | null;
 }
@@ -168,6 +189,7 @@ export interface Imp1PlinthSnapshot {
   firmware: string | null;
   squares: Record<Imp1Square, Imp1SquareState>;
   resonance: Imp1StageResonance;
+  opticalPose: Imp1OpticalPoseState;
   telemetry: readonly Imp1TelemetryEntry[];
   lastAck: Imp1AckEvent | null;
 }
@@ -285,7 +307,7 @@ export function parseImp1Event(line: string): Imp1InboundEvent | null {
     return {
       imp: 1,
       ev: 'hello',
-      fw: typeof raw.fw === 'string' && raw.fw.trim() ? raw.fw.trim() : '0.7.1',
+      fw: typeof raw.fw === 'string' && raw.fw.trim() ? raw.fw.trim() : '0.7.2',
       board: typeof raw.board === 'string' ? raw.board : undefined,
       grid: typeof raw.grid === 'string' ? raw.grid : '4x4',
     };
@@ -297,33 +319,35 @@ export function parseImp1Event(line: string): Imp1InboundEvent | null {
     const rawIm =
       typeof raw.im === 'string'
         ? raw.im.trim()
-        : typeof raw.vc === 'string'
-          ? raw.vc.trim()
-          : typeof raw.wb1 === 'string'
-            ? raw.wb1.trim()
-            : typeof raw.sp === 'string'
-              ? raw.sp.trim()
-              : typeof raw.sp1 === 'string'
-                ? raw.sp1.trim()
-                : typeof raw.mp === 'string'
-                  ? raw.mp.trim()
-                  : typeof raw.mp1 === 'string'
-                    ? raw.mp1.trim()
-                    : typeof raw.dm === 'string'
-                      ? raw.dm.trim()
-                      : typeof raw.dm1 === 'string'
-                        ? raw.dm1.trim()
-                        : typeof raw.pv === 'string'
-                          ? raw.pv.trim()
-                          : typeof raw.pv1 === 'string'
-                            ? raw.pv1.trim()
-                            : typeof raw.ws === 'string'
-              ? raw.ws.trim()
-              : typeof raw.ndef === 'string'
-                ? raw.ndef.trim()
-                : typeof raw.token === 'string'
-                  ? raw.token.trim()
-                  : undefined;
+        : typeof raw.pv2 === 'string'
+          ? raw.pv2.trim()
+          : typeof raw.vc === 'string'
+            ? raw.vc.trim()
+            : typeof raw.wb1 === 'string'
+              ? raw.wb1.trim()
+              : typeof raw.sp === 'string'
+                ? raw.sp.trim()
+                : typeof raw.sp1 === 'string'
+                  ? raw.sp1.trim()
+                  : typeof raw.mp === 'string'
+                    ? raw.mp.trim()
+                    : typeof raw.mp1 === 'string'
+                      ? raw.mp1.trim()
+                      : typeof raw.dm === 'string'
+                        ? raw.dm.trim()
+                        : typeof raw.dm1 === 'string'
+                          ? raw.dm1.trim()
+                          : typeof raw.pv === 'string'
+                            ? raw.pv.trim()
+                            : typeof raw.pv1 === 'string'
+                              ? raw.pv1.trim()
+                              : typeof raw.ws === 'string'
+                                ? raw.ws.trim()
+                                : typeof raw.ndef === 'string'
+                                  ? raw.ndef.trim()
+                                  : typeof raw.token === 'string'
+                                    ? raw.token.trim()
+                                    : undefined;
     return {
       imp: 1,
       ev: 'place',
@@ -375,6 +399,21 @@ export function parseImp1Event(line: string): Imp1InboundEvent | null {
     };
   }
 
+  if (ev === 'opt_pose_ack') {
+    const rawYaw = raw.yaw_deg ?? raw.yawDeg ?? raw.yaw ?? 0;
+    const yawNum = typeof rawYaw === 'number' ? rawYaw : Number(rawYaw);
+    const rawTags = raw.tags ?? raw.tags_count ?? raw.tagsCount ?? 1;
+    const tagsNum = typeof rawTags === 'number' ? rawTags : Number(rawTags);
+    return {
+      imp: 1,
+      ev: 'opt_pose_ack',
+      yawDeg: Number.isFinite(yawNum) ? Math.round(yawNum * 100) / 100 : 0,
+      tagsCount: Number.isFinite(tagsNum) ? Math.max(0, Math.min(16, Math.trunc(tagsNum))) : 1,
+      ok: raw.ok === undefined ? true : Boolean(raw.ok),
+      err: typeof raw.err === 'string' ? raw.err : undefined,
+    };
+  }
+
   return null;
 }
 
@@ -412,15 +451,28 @@ function dm1EntryToLed(sq: Imp1Square, entry: Dm1SquareEntry): Imp1SquareLed {
   return { sq, rgb: SK6812_COLORS.kruzhokCyan, mode: 'breathe' };
 }
 
-/** Compute the 16-square SK6812 LED ring state from the current DuelSession, seated cards, and optional DM1 diorama bays. */
+function pv2MemberToLed(sq: Imp1Square, member: Pv2MemberEntry): Imp1SquareLed {
+  if (member.memberProtocol === 'WS1') {
+    return { sq, rgb: SK6812_COLORS.meijiBrass, mode: 'breathe' };
+  }
+  if (member.memberProtocol === 'IM1' || member.memberProtocol === 'IM2') {
+    return { sq, rgb: SK6812_COLORS.gold, mode: 'breathe' };
+  }
+  return { sq, rgb: SK6812_COLORS.kruzhokCyan, mode: 'breathe' };
+}
+
+/** Compute the 16-square SK6812 LED ring state from the current DuelSession, seated cards, and optional DM1 / PV2 convoy bays. */
 export function computePlinthLeds(
   session: DuelSession | undefined,
   squares: Readonly<Record<Imp1Square, Omit<Imp1SquareState, 'led'>>>,
   dm1Entries?: ReadonlyMap<string, Dm1SquareEntry> | null,
+  pv2Members?: ReadonlyMap<string, Pv2MemberEntry> | null,
 ): Imp1SquareLed[] {
   if (!session) {
     return IMP1_SQUARES.map((sq) => {
       if (squares[sq].occupied) return { sq, rgb: SK6812_COLORS.gold, mode: 'solid' };
+      const pv2Member = pv2Members?.get(sq);
+      if (pv2Member) return pv2MemberToLed(sq, pv2Member);
       const dmEntry = dm1Entries?.get(sq);
       if (dmEntry) return dm1EntryToLed(sq, dmEntry);
       return { sq, rgb: SK6812_COLORS.off, mode: 'off' };
@@ -506,6 +558,7 @@ export function computePlinthLeds(
     }
 
     if (st.occupied && st.im) {
+      if (decodePv2ConvoyToken(st.im)) return { sq, rgb: SK6812_COLORS.kruzhokCyan, mode: 'breathe' };
       if (decodePv1PassportToken(st.im)) return { sq, rgb: SK6812_COLORS.kruzhokCyan, mode: 'breathe' };
       if (decodeDm1DioramaToken(st.im)) return { sq, rgb: SK6812_COLORS.kruzhokCyan, mode: 'breathe' };
       if (decodeMp1ManuscriptToken(st.im)) return { sq, rgb: SK6812_COLORS.kruzhokCyan, mode: 'breathe' };
@@ -517,6 +570,11 @@ export function computePlinthLeds(
       const ws = decodeWaysongLpToken(st.im);
       if (ws) return { sq, rgb: SK6812_COLORS.meijiBrass, mode: 'breathe' };
       if (decodeDigiCardSummary(st.im)) return { sq, rgb: SK6812_COLORS.gold, mode: 'solid' };
+    }
+
+    const pv2Member = pv2Members?.get(sq);
+    if (!st.occupied && pv2Member) {
+      return pv2MemberToLed(sq, pv2Member);
     }
 
     const dmEntry = dm1Entries?.get(sq);
@@ -582,6 +640,12 @@ export class Imp1PlinthController {
   private lastLedPayload = '';
   private lastAck: Imp1AckEvent | null = null;
   private urlTokenResonance: string | null = null;
+  private opticalPose: Imp1OpticalPoseState = {
+    calibrated: false,
+    yawDeg: 0,
+    tagsCount: 0,
+    acked: false,
+  };
 
   private bleDevice: GattDeviceLike | null = null;
   private bleTxChar: GattCharacteristicLike | null = null;
@@ -598,6 +662,10 @@ export class Imp1PlinthController {
     string,
     { resolve: (ack: Imp1AckEvent) => void; timer: ReturnType<typeof setTimeout> }
   >();
+  private pendingOptPoseAck: {
+    resolve: (ack: Imp1OptPoseAckEvent) => void;
+    timer: ReturnType<typeof setTimeout>;
+  } | null = null;
 
   constructor(private readonly opts: Imp1PlinthOptions) {
     this.maxTelemetry = opts.maxTelemetry ?? 24;
@@ -632,95 +700,105 @@ export class Imp1PlinthController {
   }
 
   private computeResonance(): Imp1StageResonance {
-    // Prefer any seated PV1 Passport, DM1 Diorama, MP1 Manuscript, SP1 Cryo-Specimen, WB1 Workbench, VC1 Blueprint, or WS1 LP on the board first, then IM1/IM2 card, then URL token.
+    // Prefer any seated PV2 Convoy, PV1 Passport, DM1 Diorama, MP1 Manuscript, SP1 Cryo-Specimen, WB1 Workbench, VC1 Blueprint, or WS1 LP on the board first, then IM1/IM2 card, then URL token.
     const seatedTokens: string[] = [];
     for (const sq of IMP1_SQUARES) {
       const im = this.squares[sq].occupied ? this.squares[sq].im : null;
       if (im) seatedTokens.push(im);
     }
     for (const im of seatedTokens) {
+      const pv2 = decodePv2ConvoyToken(im);
+      if (pv2) {
+        return { kind: 'vc1', token: pv2.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2, ws1: null, card: decodeDigiCardSummary(pv2.token) };
+      }
+    }
+    for (const im of seatedTokens) {
       const pv1 = decodePv1PassportToken(im);
       if (pv1) {
-        return { kind: 'vc1', token: pv1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1, ws1: null, card: decodeDigiCardSummary(pv1.token) };
+        return { kind: 'vc1', token: pv1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1, pv2: null, ws1: null, card: decodeDigiCardSummary(pv1.token) };
       }
     }
     for (const im of seatedTokens) {
       const dm1 = decodeDm1DioramaToken(im);
       if (dm1) {
-        return { kind: 'vc1', token: dm1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1, pv1: null, ws1: null, card: decodeDigiCardSummary(dm1.token) };
+        return { kind: 'vc1', token: dm1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1, pv1: null, pv2: null, ws1: null, card: decodeDigiCardSummary(dm1.token) };
       }
     }
     for (const im of seatedTokens) {
       const mp1 = decodeMp1ManuscriptToken(im);
       if (mp1) {
-        return { kind: 'vc1', token: mp1.token, vc1: null, wb1: null, sp1: null, mp1, dm1: null, pv1: null, ws1: null, card: decodeDigiCardSummary(mp1.token) };
+        return { kind: 'vc1', token: mp1.token, vc1: null, wb1: null, sp1: null, mp1, dm1: null, pv1: null, pv2: null, ws1: null, card: decodeDigiCardSummary(mp1.token) };
       }
     }
     for (const im of seatedTokens) {
       const sp1 = decodeSp1Token(im);
       if (sp1) {
-        return { kind: 'vc1', token: sp1.token, vc1: null, wb1: null, sp1, mp1: null, dm1: null, pv1: null, ws1: null, card: decodeDigiCardSummary(sp1.token) };
+        return { kind: 'vc1', token: sp1.token, vc1: null, wb1: null, sp1, mp1: null, dm1: null, pv1: null, pv2: null, ws1: null, card: decodeDigiCardSummary(sp1.token) };
       }
     }
     for (const im of seatedTokens) {
       const wb1 = decodeVoxelCampWb1Token(im);
       if (wb1) {
-        return { kind: 'vc1', token: wb1.token, vc1: null, wb1, sp1: null, mp1: null, dm1: null, pv1: null, ws1: null, card: decodeDigiCardSummary(wb1.token) };
+        return { kind: 'vc1', token: wb1.token, vc1: null, wb1, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, ws1: null, card: decodeDigiCardSummary(wb1.token) };
       }
     }
     for (const im of seatedTokens) {
       const vc1 = decodeVoxelCampVc1Token(im);
       if (vc1) {
-        return { kind: 'vc1', token: vc1.token, vc1, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, ws1: null, card: decodeDigiCardSummary(vc1.token) };
+        return { kind: 'vc1', token: vc1.token, vc1, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, ws1: null, card: decodeDigiCardSummary(vc1.token) };
       }
     }
     for (const im of seatedTokens) {
       const ws1 = decodeWaysongLpToken(im);
       if (ws1) {
-        return { kind: 'ws1', token: ws1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, ws1, card: decodeDigiCardSummary(ws1.token) };
+        return { kind: 'ws1', token: ws1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, ws1, card: decodeDigiCardSummary(ws1.token) };
       }
     }
     for (const im of seatedTokens) {
       const card = decodeDigiCardSummary(im);
       if (card) {
-        return { kind: 'im', token: card.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, ws1: null, card };
+        return { kind: 'im', token: card.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, ws1: null, card };
       }
     }
     if (this.urlTokenResonance) {
+      const pv2 = decodePv2ConvoyToken(this.urlTokenResonance);
+      if (pv2) {
+        return { kind: 'vc1', token: pv2.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2, ws1: null, card: decodeDigiCardSummary(pv2.token) };
+      }
       const pv1 = decodePv1PassportToken(this.urlTokenResonance);
       if (pv1) {
-        return { kind: 'vc1', token: pv1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1, ws1: null, card: decodeDigiCardSummary(pv1.token) };
+        return { kind: 'vc1', token: pv1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1, pv2: null, ws1: null, card: decodeDigiCardSummary(pv1.token) };
       }
       const dm1 = decodeDm1DioramaToken(this.urlTokenResonance);
       if (dm1) {
-        return { kind: 'vc1', token: dm1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1, pv1: null, ws1: null, card: decodeDigiCardSummary(dm1.token) };
+        return { kind: 'vc1', token: dm1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1, pv1: null, pv2: null, ws1: null, card: decodeDigiCardSummary(dm1.token) };
       }
       const mp1 = decodeMp1ManuscriptToken(this.urlTokenResonance);
       if (mp1) {
-        return { kind: 'vc1', token: mp1.token, vc1: null, wb1: null, sp1: null, mp1, dm1: null, pv1: null, ws1: null, card: decodeDigiCardSummary(mp1.token) };
+        return { kind: 'vc1', token: mp1.token, vc1: null, wb1: null, sp1: null, mp1, dm1: null, pv1: null, pv2: null, ws1: null, card: decodeDigiCardSummary(mp1.token) };
       }
       const sp1 = decodeSp1Token(this.urlTokenResonance);
       if (sp1) {
-        return { kind: 'vc1', token: sp1.token, vc1: null, wb1: null, sp1, mp1: null, dm1: null, pv1: null, ws1: null, card: decodeDigiCardSummary(sp1.token) };
+        return { kind: 'vc1', token: sp1.token, vc1: null, wb1: null, sp1, mp1: null, dm1: null, pv1: null, pv2: null, ws1: null, card: decodeDigiCardSummary(sp1.token) };
       }
       const wb1 = decodeVoxelCampWb1Token(this.urlTokenResonance);
       if (wb1) {
-        return { kind: 'vc1', token: wb1.token, vc1: null, wb1, sp1: null, mp1: null, dm1: null, pv1: null, ws1: null, card: decodeDigiCardSummary(wb1.token) };
+        return { kind: 'vc1', token: wb1.token, vc1: null, wb1, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, ws1: null, card: decodeDigiCardSummary(wb1.token) };
       }
       const vc1 = decodeVoxelCampVc1Token(this.urlTokenResonance);
       if (vc1) {
-        return { kind: 'vc1', token: vc1.token, vc1, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, ws1: null, card: decodeDigiCardSummary(vc1.token) };
+        return { kind: 'vc1', token: vc1.token, vc1, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, ws1: null, card: decodeDigiCardSummary(vc1.token) };
       }
       const ws1 = decodeWaysongLpToken(this.urlTokenResonance);
       if (ws1) {
-        return { kind: 'ws1', token: ws1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, ws1, card: decodeDigiCardSummary(ws1.token) };
+        return { kind: 'ws1', token: ws1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, ws1, card: decodeDigiCardSummary(ws1.token) };
       }
       const card = decodeDigiCardSummary(this.urlTokenResonance);
       if (card) {
-        return { kind: 'im', token: card.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, ws1: null, card };
+        return { kind: 'im', token: card.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, ws1: null, card };
       }
     }
-    return { kind: 'none', token: null, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, ws1: null, card: null };
+    return { kind: 'none', token: null, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, ws1: null, card: null };
   }
 
   snapshot(): Imp1PlinthSnapshot {
@@ -737,6 +815,7 @@ export class Imp1PlinthController {
       firmware: this.firmware,
       squares: squaresCopy,
       resonance: this.computeResonance(),
+      opticalPose: { ...this.opticalPose },
       telemetry: [...this.telemetryLog],
       lastAck: this.lastAck ? { ...this.lastAck } : null,
     };
@@ -800,7 +879,7 @@ export class Imp1PlinthController {
     this.bleNotifyHandler = onNotify;
     this.bleDisconnectHandler = onDisconnected;
     this.transportMode = 'ble';
-    this.firmware = '0.7.1';
+    this.firmware = '0.7.2';
     this.lastLedPayload = '';
 
     await this.sendCommand({ imp: 1, cmd: 'hello' });
@@ -831,7 +910,7 @@ export class Imp1PlinthController {
     this.usbPort = port;
     this.usbWriter = port.writable ? port.writable.getWriter() : null;
     this.transportMode = 'usb';
-    this.firmware = '0.7.1';
+    this.firmware = '0.7.2';
     this.lastLedPayload = '';
 
     if (port.readable) {
@@ -867,11 +946,11 @@ export class Imp1PlinthController {
     void this.disconnect().then(async () => {
       this.assembler.reset();
       this.transportMode = 'virtual';
-      this.firmware = '0.7.1-virtual';
+      this.firmware = '0.7.2-virtual';
       this.lastLedPayload = '';
       await this.sendCommand({ imp: 1, cmd: 'hello' });
       await this.handleInboundLine(
-        JSON.stringify({ imp: 1, ev: 'hello', fw: '0.7.1-virtual', board: 'virtual_imp1_plinth', grid: '4x4' }),
+        JSON.stringify({ imp: 1, ev: 'hello', fw: '0.7.2-virtual', board: 'virtual_imp1_plinth', grid: '4x4' }),
       );
       await this.syncFromSession(this.opts.getSession(), true);
     });
@@ -881,12 +960,12 @@ export class Imp1PlinthController {
   activateVirtualSync(): void {
     this.assembler.reset();
     this.transportMode = 'virtual';
-    this.firmware = '0.7.1-virtual';
+    this.firmware = '0.7.2-virtual';
     this.lastLedPayload = '';
     this.recordTelemetry('tx', JSON.stringify({ imp: 1, cmd: 'hello' }));
     this.recordTelemetry(
       'rx',
-      JSON.stringify({ imp: 1, ev: 'hello', fw: '0.7.1-virtual', board: 'virtual_imp1_plinth', grid: '4x4' }),
+      JSON.stringify({ imp: 1, ev: 'hello', fw: '0.7.2-virtual', board: 'virtual_imp1_plinth', grid: '4x4' }),
     );
     this.recomputeLedsOnly(this.opts.getSession());
     this.emitChange();
@@ -898,6 +977,20 @@ export class Imp1PlinthController {
       pending.resolve({ imp: 1, ev: 'ack', cmd: 'write_ndef', ok: false, err: 'disconnected' });
     }
     this.pendingAcks.clear();
+
+    if (this.pendingOptPoseAck) {
+      clearTimeout(this.pendingOptPoseAck.timer);
+      this.pendingOptPoseAck.resolve({
+        imp: 1,
+        ev: 'opt_pose_ack',
+        yawDeg: this.opticalPose.yawDeg,
+        tagsCount: this.opticalPose.tagsCount,
+        ok: false,
+        err: 'disconnected',
+      });
+      this.pendingOptPoseAck = null;
+    }
+    this.opticalPose = { calibrated: false, yawDeg: 0, tagsCount: 0, acked: false };
 
     if (this.bleTxChar && this.bleNotifyHandler) {
       this.bleTxChar.removeEventListener?.('characteristicvaluechanged', this.bleNotifyHandler);
@@ -976,9 +1069,11 @@ export class Imp1PlinthController {
   }
 
   private recomputeLedsOnly(session: DuelSession | undefined): Imp1SquareLed[] {
-    const dm1 = this.computeResonance().dm1;
-    const dm1Map = dm1 ? new Map(dm1.entries.map((e) => [e.sq, e])) : null;
-    const leds = computePlinthLeds(session, this.squares, dm1Map);
+    const res = this.computeResonance();
+    const dm1Source = res.dm1 ?? res.pv2?.dm1 ?? null;
+    const dm1Map = dm1Source ? new Map(dm1Source.entries.map((e) => [e.sq, e])) : null;
+    const pv2Map = res.pv2 ? new Map(res.pv2.members.map((m) => [m.sq, m])) : null;
+    const leds = computePlinthLeds(session, this.squares, dm1Map, pv2Map);
     for (const item of leds) {
       this.squares[item.sq].led = item;
     }
@@ -1142,6 +1237,90 @@ export class Imp1PlinthController {
     return ackPromise;
   }
 
+  /**
+   * Synchronize optical camera pose calibration (`yawDeg`, `tagsCount`) onto the WebXR stage
+   * plinth and emit `{"imp":1,"cmd":"opt_pose","yaw_deg":yawDeg,"tags":tagsCount}` to the IMP1
+   * peripheral, awaiting `opt_pose_ack` (`IMP1 v0.7.2`).
+   */
+  async calibrateOpticalPose(
+    yawDeg: number,
+    tagsCount = 1,
+    timeoutMs = 4000,
+  ): Promise<Imp1OptPoseAckEvent> {
+    const cleanYaw = Number.isFinite(yawDeg) ? Math.round(yawDeg * 100) / 100 : 0;
+    const cleanTags = Number.isFinite(tagsCount)
+      ? Math.max(0, Math.min(16, Math.trunc(tagsCount)))
+      : 1;
+
+    this.opticalPose = {
+      calibrated: true,
+      yawDeg: cleanYaw,
+      tagsCount: cleanTags,
+      acked: false,
+    };
+    this.emitChange();
+
+    if (this.transportMode === 'disconnected') {
+      return {
+        imp: 1,
+        ev: 'opt_pose_ack',
+        yawDeg: cleanYaw,
+        tagsCount: cleanTags,
+        ok: false,
+        err: 'disconnected',
+      };
+    }
+
+    const ackPromise = new Promise<Imp1OptPoseAckEvent>((resolve) => {
+      if (this.pendingOptPoseAck) {
+        clearTimeout(this.pendingOptPoseAck.timer);
+        this.pendingOptPoseAck.resolve({
+          imp: 1,
+          ev: 'opt_pose_ack',
+          yawDeg: cleanYaw,
+          tagsCount: cleanTags,
+          ok: false,
+          err: 'superseded',
+        });
+      }
+      const timer = setTimeout(() => {
+        this.pendingOptPoseAck = null;
+        resolve({
+          imp: 1,
+          ev: 'opt_pose_ack',
+          yawDeg: cleanYaw,
+          tagsCount: cleanTags,
+          ok: false,
+          err: 'timeout',
+        });
+      }, timeoutMs);
+      this.pendingOptPoseAck = { resolve, timer };
+    });
+
+    await this.sendCommand({
+      imp: 1,
+      cmd: 'opt_pose',
+      yaw_deg: cleanYaw,
+      tags: cleanTags,
+    });
+
+    if (this.transportMode === 'virtual') {
+      queueMicrotask(() => {
+        void this.handleInboundLine(
+          JSON.stringify({
+            imp: 1,
+            ev: 'opt_pose_ack',
+            yaw_deg: cleanYaw,
+            tags: cleanTags,
+            ok: true,
+          }),
+        );
+      });
+    }
+
+    return ackPromise;
+  }
+
   private async handleInboundLine(line: string): Promise<Imp1InboundEvent | null> {
     this.recordTelemetry('rx', line);
     const ev = parseImp1Event(line);
@@ -1212,8 +1391,41 @@ export class Imp1PlinthController {
               pending.resolve(ev);
             }
           }
+        } else if (ev.cmd === 'opt_pose' && this.pendingOptPoseAck) {
+          clearTimeout(this.pendingOptPoseAck.timer);
+          const pending = this.pendingOptPoseAck;
+          this.pendingOptPoseAck = null;
+          this.opticalPose = {
+            ...this.opticalPose,
+            acked: ev.ok,
+          };
+          pending.resolve({
+            imp: 1,
+            ev: 'opt_pose_ack',
+            yawDeg: this.opticalPose.yawDeg,
+            tagsCount: this.opticalPose.tagsCount,
+            ok: ev.ok,
+            err: ev.err,
+          });
         }
         this.opts.onAck?.(ev);
+        this.emitChange();
+        return ev;
+      }
+
+      case 'opt_pose_ack': {
+        this.opticalPose = {
+          calibrated: ev.ok ? true : this.opticalPose.calibrated,
+          yawDeg: ev.yawDeg,
+          tagsCount: ev.tagsCount,
+          acked: ev.ok,
+        };
+        if (this.pendingOptPoseAck) {
+          clearTimeout(this.pendingOptPoseAck.timer);
+          const pending = this.pendingOptPoseAck;
+          this.pendingOptPoseAck = null;
+          pending.resolve(ev);
+        }
         this.emitChange();
         return ev;
       }
