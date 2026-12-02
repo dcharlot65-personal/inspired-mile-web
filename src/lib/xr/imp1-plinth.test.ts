@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeWaysongLpToken, parseStoryCardContext } from '../story-mode';
+import { CANONICAL_MP1_WETLAB_TOKEN, decodeWaysongLpToken, parseStoryCardContext } from '../story-mode';
 import { starterDeck } from '../verse/duel';
 import { DuelSession } from '../verse/session';
 import type { Action } from './theatre';
@@ -435,6 +435,19 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
     expect(snap.resonance.vc1?.sovereignRank).toBe('Meister Polymath');
     expect(snap.squares.d2.led).toEqual({
       sq: 'd2',
+      rgb: SK6812_COLORS.kruzhokCyan,
+      mode: 'breathe',
+    });
+
+    await plinth.injectLine(
+      JSON.stringify({ imp: 1, ev: 'place', sq: 'c3', mp: CANONICAL_MP1_WETLAB_TOKEN, rot: 0 }),
+    );
+    const mpSnap = plinth.snapshot();
+    expect(mpSnap.resonance.kind).toBe('vc1');
+    expect(mpSnap.resonance.mp1?.catalogId).toBe('MP-MIRL');
+    expect(mpSnap.resonance.mp1?.categoryName).toBe('WetLab');
+    expect(mpSnap.squares.c3.led).toEqual({
+      sq: 'c3',
       rgb: SK6812_COLORS.kruzhokCyan,
       mode: 'breathe',
     });

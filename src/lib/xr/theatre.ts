@@ -35,11 +35,13 @@ import { TextBlock } from '@babylonjs/gui/2D/controls/textBlock';
 
 import { getCardById, type Card } from '../cards';
 import {
+  type VoxelCampMp1Summary,
   type VoxelCampSp1Summary,
   type VoxelCampVc1Summary,
   type VoxelCampWb1BondKind,
   type VoxelCampWb1Summary,
   getEffectiveVc1RenderOps,
+  getMp1CategorySpec,
   getSp1SpecimenSpec,
   getVc1MaterialSpec,
   getWb1ElementSpec,
@@ -120,7 +122,7 @@ function orientYAxisToDir(unitDir: Vector3): Quaternion {
 
 export interface TheatreVc1PropInfo {
   active: boolean;
-  protocol: 'VC1' | 'WB1' | 'SP1' | null;
+  protocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | null;
   catalogId: string | null;
   renderedBlocks: number;
   bondCount: number;
@@ -153,7 +155,7 @@ export class Theatre {
   private vc1PropMeshes: Mesh[] = [];
   private vc1PropMats: StandardMaterial[] = [];
   private vc1PropTokenKey = '';
-  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | null = null;
+  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | null = null;
   private vc1PropCatalogId: string | null = null;
   private vc1PropRenderedBlocks = 0;
   private vc1PropBondCount = 0;
@@ -338,7 +340,13 @@ export class Theatre {
    * `immersive-ar` passthrough, and Vision Pro `immersive-vr` with zero network calls.
    */
   syncVc1StageProp(
-    summary: VoxelCampVc1Summary | VoxelCampWb1Summary | VoxelCampSp1Summary | null | undefined,
+    summary:
+      | VoxelCampVc1Summary
+      | VoxelCampWb1Summary
+      | VoxelCampSp1Summary
+      | VoxelCampMp1Summary
+      | null
+      | undefined,
   ): TheatreVc1PropInfo {
     if (!summary) {
       this.disposeVc1StageProp();
@@ -410,6 +418,238 @@ export class Theatre {
     turntable.parent = root;
     turntable.position = new Vector3(0, 0.012, 0);
     this.vc1PropTurntable = turntable;
+
+    if ('actuatorU8' in summary) {
+      // 3D Archival Manuscript Codex & Optical Breadboard Stage Prop beside the poet's lectern:
+      // obsidian breadboard + open parchment/obsidian codex folio on brass spine + 3 calibrated optical actuator columns + stepped OLS regression bars + SYN-01..04 corner beacons
+      const catSpec = getMp1CategorySpec(summary.categoryIdx);
+
+      const boardMat = new StandardMaterial('mp1-theatre-board-mat', this.scene);
+      boardMat.diffuseColor = new Color3(0.09, 0.12, 0.17);
+      boardMat.emissiveColor = new Color3(0.02, 0.05, 0.09);
+      boardMat.specularColor = new Color3(0.32, 0.38, 0.46);
+      this.vc1PropMats.push(boardMat);
+
+      const breadboard = MeshBuilder.CreateBox(
+        'mp1-breadboard',
+        { width: 0.184, height: 0.013, depth: 0.166 },
+        this.scene,
+      );
+      breadboard.parent = turntable;
+      breadboard.position = new Vector3(0, 0.007, 0);
+      breadboard.isPickable = false;
+      breadboard.material = boardMat;
+      this.vc1PropMeshes.push(breadboard);
+
+      const parchmentMat = new StandardMaterial('mp1-theatre-parchment-mat', this.scene);
+      parchmentMat.diffuseColor = new Color3(0.95, 0.91, 0.8);
+      parchmentMat.emissiveColor = new Color3(0.18, 0.16, 0.11);
+      parchmentMat.specularColor = new Color3(0.16, 0.14, 0.1);
+      this.vc1PropMats.push(parchmentMat);
+
+      const catMat = new StandardMaterial(`mp1-theatre-cat-${catSpec.id}`, this.scene);
+      catMat.diffuseColor = new Color3(catSpec.diffuseRgb[0], catSpec.diffuseRgb[1], catSpec.diffuseRgb[2]);
+      catMat.emissiveColor = new Color3(
+        Math.min(1, catSpec.emissiveRgb[0] * 1.25),
+        Math.min(1, catSpec.emissiveRgb[1] * 1.25),
+        Math.min(1, catSpec.emissiveRgb[2] * 1.25),
+      );
+      this.vc1PropMats.push(catMat);
+
+      const codexZ = 0.034;
+      const spine = MeshBuilder.CreateCylinder(
+        'mp1-codex-spine',
+        { height: 0.065, diameter: 0.011, tessellation: 14 },
+        this.scene,
+      );
+      spine.parent = turntable;
+      spine.position = new Vector3(0, 0.021, codexZ);
+      spine.rotation.x = Math.PI / 2 - 0.18;
+      spine.isPickable = false;
+      spine.material = rimMat;
+      this.vc1PropMeshes.push(spine);
+
+      const folioLeft = MeshBuilder.CreateBox(
+        'mp1-codex-folio-left',
+        { width: 0.049, height: 0.0055, depth: 0.062 },
+        this.scene,
+      );
+      folioLeft.parent = turntable;
+      folioLeft.position = new Vector3(-0.026, 0.026, codexZ);
+      folioLeft.rotation.z = -0.24;
+      folioLeft.rotation.x = -0.18;
+      folioLeft.isPickable = false;
+      folioLeft.material = parchmentMat;
+      this.vc1PropMeshes.push(folioLeft);
+
+      const folioRight = MeshBuilder.CreateBox(
+        'mp1-codex-folio-right',
+        { width: 0.049, height: 0.0055, depth: 0.062 },
+        this.scene,
+      );
+      folioRight.parent = turntable;
+      folioRight.position = new Vector3(0.026, 0.026, codexZ);
+      folioRight.rotation.z = 0.24;
+      folioRight.rotation.x = -0.18;
+      folioRight.isPickable = false;
+      folioRight.material = parchmentMat;
+      this.vc1PropMeshes.push(folioRight);
+
+      const seal = MeshBuilder.CreateCylinder(
+        'mp1-codex-seal',
+        { height: 0.005, diameter: 0.016, tessellation: 16 },
+        this.scene,
+      );
+      seal.parent = turntable;
+      seal.position = new Vector3(0, 0.029, codexZ + 0.013);
+      seal.rotation.x = -0.18;
+      seal.isPickable = false;
+      seal.material = catMat;
+      this.vc1PropMeshes.push(seal);
+
+      let voxelIdx = 0;
+      const actZ = -0.04;
+      for (let a = 0; a < 3; a++) {
+        const ax = (a - 1) * 0.044;
+        const normAct = summary.actuatorU8[a] / 255;
+        const colH = 0.032 + normAct * 0.054;
+        const col = MeshBuilder.CreateCylinder(
+          `mp1-actuator-col-${a}`,
+          { height: colH, diameter: 0.016, tessellation: 14 },
+          this.scene,
+        );
+        col.parent = turntable;
+        col.position = new Vector3(ax, 0.0135 + colH * 0.5, actZ);
+        col.isPickable = false;
+        col.material = rimMat;
+        this.vc1PropMeshes.push(col);
+
+        const lens = MeshBuilder.CreateSphere(
+          `vc1-voxel-${voxelIdx++}`,
+          { diameter: 0.0185, segments: 12 },
+          this.scene,
+        );
+        lens.parent = turntable;
+        lens.position = new Vector3(ax, 0.0135 + colH + 0.004, actZ);
+        lens.isPickable = false;
+        lens.material = catMat;
+        this.vc1PropMeshes.push(lens);
+
+        const pA = new Vector3(ax, 0.017, actZ);
+        const pB = new Vector3(0, 0.021, codexZ);
+        const delta = pB.subtract(pA);
+        const len = delta.length();
+        const rail = MeshBuilder.CreateCylinder(
+          `vc1-bond-${a}`,
+          { height: len, diameter: 0.0042, tessellation: 8 },
+          this.scene,
+        );
+        rail.parent = turntable;
+        rail.position = pA.add(pB).scale(0.5);
+        rail.rotationQuaternion = orientYAxisToDir(delta.scale(1 / len));
+        rail.isPickable = false;
+        rail.material = catMat;
+        this.vc1PropMeshes.push(rail);
+      }
+
+      const r2Gain = Math.max(0.35, summary.rSquaredBp / 10000);
+      const slopeSign = summary.slopeMilli >= 0 ? 1 : -1;
+      const barPositions: Vector3[] = [];
+      for (let k = 0; k < 4; k++) {
+        const bx = -0.04 + k * 0.0265;
+        const stepT = slopeSign >= 0 ? k / 3 : (3 - k) / 3;
+        const barH = (0.016 + stepT * 0.034) * (0.75 + 0.25 * r2Gain);
+        const bar = MeshBuilder.CreateBox(
+          `mp1-ols-bar-${k}`,
+          { width: 0.0135, height: barH, depth: 0.0135 },
+          this.scene,
+        );
+        bar.parent = turntable;
+        bar.position = new Vector3(bx, 0.0135 + barH * 0.5, -0.004);
+        bar.isPickable = false;
+        bar.material = catMat;
+        this.vc1PropMeshes.push(bar);
+
+        const capNode = MeshBuilder.CreateBox(
+          `vc1-voxel-${voxelIdx++}`,
+          { width: 0.015, height: 0.0036, depth: 0.015 },
+          this.scene,
+        );
+        capNode.parent = turntable;
+        const topPos = new Vector3(bx, 0.0135 + barH + 0.0018, -0.004);
+        capNode.position = topPos;
+        capNode.isPickable = false;
+        capNode.material = rimMat;
+        this.vc1PropMeshes.push(capNode);
+        barPositions.push(topPos);
+      }
+
+      const fitStart = barPositions[0];
+      const fitEnd = barPositions[3];
+      const fitDelta = fitEnd.subtract(fitStart);
+      const fitLen = fitDelta.length();
+      const fitLine = MeshBuilder.CreateCylinder(
+        'vc1-bond-3',
+        { height: fitLen, diameter: 0.0042, tessellation: 8 },
+        this.scene,
+      );
+      fitLine.parent = turntable;
+      fitLine.position = fitStart.add(fitEnd).scale(0.5);
+      fitLine.rotationQuaternion = orientYAxisToDir(fitDelta.scale(1 / fitLen));
+      fitLine.isPickable = false;
+      fitLine.material = rimMat;
+      this.vc1PropMeshes.push(fitLine);
+
+      const synLitMat = new StandardMaterial('mp1-theatre-syn-lit', this.scene);
+      synLitMat.diffuseColor = new Color3(0.22, 0.98, 0.72);
+      synLitMat.emissiveColor = new Color3(0.14, 0.78, 0.54);
+      this.vc1PropMats.push(synLitMat);
+
+      const synDimMat = new StandardMaterial('mp1-theatre-syn-dim', this.scene);
+      synDimMat.diffuseColor = new Color3(0.18, 0.22, 0.28);
+      synDimMat.emissiveColor = new Color3(0.02, 0.03, 0.05);
+      this.vc1PropMats.push(synDimMat);
+
+      const corners: ReadonlyArray<readonly [number, number]> = [
+        [-0.076, -0.067],
+        [0.076, -0.067],
+        [0.076, 0.067],
+        [-0.076, 0.067],
+      ];
+      for (let b = 0; b < 4; b++) {
+        const [cx, cz] = corners[b];
+        const isLit = (summary.synthesizedMask & (1 << b)) !== 0;
+
+        const post = MeshBuilder.CreateCylinder(
+          `mp1-syn-post-${b}`,
+          { height: 0.026, diameter: 0.006, tessellation: 8 },
+          this.scene,
+        );
+        post.parent = turntable;
+        post.position = new Vector3(cx, 0.026, cz);
+        post.isPickable = false;
+        post.material = boardMat;
+        this.vc1PropMeshes.push(post);
+
+        const beacon = MeshBuilder.CreateSphere(
+          `mp1-syn-beacon-${b}`,
+          { diameter: isLit ? 0.0145 : 0.01, segments: 10 },
+          this.scene,
+        );
+        beacon.parent = turntable;
+        beacon.position = new Vector3(cx, 0.042, cz);
+        beacon.isPickable = false;
+        beacon.material = isLit ? synLitMat : synDimMat;
+        this.vc1PropMeshes.push(beacon);
+      }
+
+      this.vc1PropTokenKey = summary.token;
+      this.vc1PropProtocol = 'MP1';
+      this.vc1PropCatalogId = summary.catalogId;
+      this.vc1PropRenderedBlocks = 3 + 4 + summary.synthesizedCount;
+      this.vc1PropBondCount = 4;
+      return this.getVc1StagePropInfo();
+    }
 
     if ('slots' in summary) {
       // 3D Cryo-Specimen Caddy Stage Prop: hexagonal manifold + central mounted ampoule + 6-slot cryo-vial ring + SYN-01..04 corner beacons
@@ -759,12 +999,16 @@ export class Theatre {
     };
   }
 
-  /** Sync the 3D Smart Plinth Miniature, VC1/WB1/SP1 Stage Prop, and Cross-Mile curtain tint from `Imp1PlinthController`. */
+  /** Sync the 3D Smart Plinth Miniature, VC1/WB1/SP1/MP1 Stage Prop, and Cross-Mile curtain tint from `Imp1PlinthController`. */
   updatePlinth(snapshot: Imp1PlinthSnapshot | null) {
     const resonanceKind = snapshot?.resonance.kind ?? 'none';
     this.syncVc1StageProp(
       resonanceKind === 'vc1'
-        ? (snapshot?.resonance.sp1 ?? snapshot?.resonance.wb1 ?? snapshot?.resonance.vc1 ?? null)
+        ? (snapshot?.resonance.mp1 ??
+            snapshot?.resonance.sp1 ??
+            snapshot?.resonance.wb1 ??
+            snapshot?.resonance.vc1 ??
+            null)
         : null,
     );
     if (this.curtainMat) {

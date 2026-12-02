@@ -12,11 +12,13 @@ import '@babylonjs/loaders';
 
 import { CARD_CATALOG } from './cards';
 import {
+  type VoxelCampMp1Summary,
   type VoxelCampSp1Summary,
   type VoxelCampVc1Summary,
   type VoxelCampWb1BondKind,
   type VoxelCampWb1Summary,
   getEffectiveVc1RenderOps,
+  getMp1CategorySpec,
   getSp1SpecimenSpec,
   getVc1MaterialSpec,
   getWb1ElementSpec,
@@ -30,7 +32,7 @@ import {
 
 export interface Vc1StagePropState {
   active: boolean;
-  protocol: 'VC1' | 'WB1' | 'SP1' | null;
+  protocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | null;
   catalogId: string | null;
   renderedBlocks: number;
   bondCount: number;
@@ -48,8 +50,8 @@ export interface VREngineOptions {
   canvas: HTMLCanvasElement;
   /** Optional Cross-Mile stage motif ('lantern', 'crown', 'rose', 'dagger', 'tempest', 'lute', 'mask', 'banner', 'ws1', 'vc1', or keyword). */
   initialMotif?: string | null;
-  /** Optional decoded VC1 blueprint, WB1 workbench, or SP1 cryo-specimen materialized as a 3D Kruzhok stage prop. */
-  initialVc1?: VoxelCampVc1Summary | VoxelCampWb1Summary | VoxelCampSp1Summary | null;
+  /** Optional decoded VC1 blueprint, WB1 workbench, SP1 cryo-specimen, or MP1 peer manuscript materialized as a 3D Kruzhok stage prop. */
+  initialVc1?: VoxelCampVc1Summary | VoxelCampWb1Summary | VoxelCampSp1Summary | VoxelCampMp1Summary | null;
   /**
    * What the gallery is doing, as a message key and its variables (src/i18n/pages/viewer),
    * never a sentence: the page says it in the interface language.
@@ -79,7 +81,7 @@ export class VRCardEngine {
   private vc1PropMeshes: Mesh[] = [];
   private vc1PropMaterials: StandardMaterial[] = [];
   private vc1PropTokenKey = '';
-  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | null = null;
+  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | null = null;
   private vc1PropCatalogId: string | null = null;
   private vc1PropRenderedBlocks = 0;
   private vc1PropBondCount = 0;
@@ -374,7 +376,13 @@ export class VRCardEngine {
    * inside the `/vr` sanctuary beside the central medallion (`x = 1.35, z = -0.35`).
    */
   syncVc1StageProp(
-    summary: VoxelCampVc1Summary | VoxelCampWb1Summary | VoxelCampSp1Summary | null | undefined,
+    summary:
+      | VoxelCampVc1Summary
+      | VoxelCampWb1Summary
+      | VoxelCampSp1Summary
+      | VoxelCampMp1Summary
+      | null
+      | undefined,
   ): Vc1StagePropState {
     if (!summary) {
       this.disposeVc1StageProp();
@@ -445,11 +453,247 @@ export class VRCardEngine {
     halo.material = haloMat;
     this.vc1PropMeshes.push(halo);
 
-    // Rotating turntable for the unpacked VC1 / WB1 / SP1 sculpture
+    // Rotating turntable for the unpacked VC1 / WB1 / SP1 / MP1 sculpture
     const turntable = new TransformNode('vc1-prop-turntable', this.scene);
     turntable.parent = root;
     turntable.position = new Vector3(0, 0.31, 0);
     this.vc1PropTurntable = turntable;
+
+    if ('actuatorU8' in summary) {
+      // 3D Archival Manuscript Codex & Optical Breadboard Stage Prop:
+      // obsidian breadboard + open parchment/obsidian codex folio on brass spine + 3 calibrated optical actuator columns + stepped OLS regression bars + SYN-01..04 corner beacons
+      const catSpec = getMp1CategorySpec(summary.categoryIdx);
+
+      const boardMat = new StandardMaterial('mp1-vr-board-mat', this.scene);
+      boardMat.diffuseColor = new Color3(0.09, 0.12, 0.17);
+      boardMat.emissiveColor = new Color3(0.02, 0.05, 0.09);
+      boardMat.specularColor = new Color3(0.32, 0.38, 0.46);
+      this.vc1PropMaterials.push(boardMat);
+
+      const breadboard = MeshBuilder.CreateBox(
+        'mp1-breadboard',
+        { width: 0.62, height: 0.044, depth: 0.56 },
+        this.scene,
+      );
+      breadboard.parent = turntable;
+      breadboard.position = new Vector3(0, 0.022, 0);
+      breadboard.isPickable = false;
+      breadboard.material = boardMat;
+      this.vc1PropMeshes.push(breadboard);
+
+      const parchmentMat = new StandardMaterial('mp1-vr-parchment-mat', this.scene);
+      parchmentMat.diffuseColor = new Color3(0.95, 0.91, 0.8);
+      parchmentMat.emissiveColor = new Color3(0.18, 0.16, 0.11);
+      parchmentMat.specularColor = new Color3(0.16, 0.14, 0.1);
+      this.vc1PropMaterials.push(parchmentMat);
+
+      const catMat = new StandardMaterial(`mp1-vr-cat-${catSpec.id}`, this.scene);
+      catMat.diffuseColor = new Color3(catSpec.diffuseRgb[0], catSpec.diffuseRgb[1], catSpec.diffuseRgb[2]);
+      catMat.emissiveColor = new Color3(
+        Math.min(1, catSpec.emissiveRgb[0] * 1.25),
+        Math.min(1, catSpec.emissiveRgb[1] * 1.25),
+        Math.min(1, catSpec.emissiveRgb[2] * 1.25),
+      );
+      this.vc1PropMaterials.push(catMat);
+
+      // Brass codex spine & open parchment folios in foreground (+z)
+      const codexZ = 0.115;
+      const spine = MeshBuilder.CreateCylinder(
+        'mp1-codex-spine',
+        { height: 0.22, diameter: 0.036, tessellation: 16 },
+        this.scene,
+      );
+      spine.parent = turntable;
+      spine.position = new Vector3(0, 0.068, codexZ);
+      spine.rotation.x = Math.PI / 2 - 0.18;
+      spine.isPickable = false;
+      spine.material = brassMat;
+      this.vc1PropMeshes.push(spine);
+
+      const folioLeft = MeshBuilder.CreateBox(
+        'mp1-codex-folio-left',
+        { width: 0.165, height: 0.018, depth: 0.21 },
+        this.scene,
+      );
+      folioLeft.parent = turntable;
+      folioLeft.position = new Vector3(-0.088, 0.086, codexZ);
+      folioLeft.rotation.z = -0.24;
+      folioLeft.rotation.x = -0.18;
+      folioLeft.isPickable = false;
+      folioLeft.material = parchmentMat;
+      this.vc1PropMeshes.push(folioLeft);
+
+      const folioRight = MeshBuilder.CreateBox(
+        'mp1-codex-folio-right',
+        { width: 0.165, height: 0.018, depth: 0.21 },
+        this.scene,
+      );
+      folioRight.parent = turntable;
+      folioRight.position = new Vector3(0.088, 0.086, codexZ);
+      folioRight.rotation.z = 0.24;
+      folioRight.rotation.x = -0.18;
+      folioRight.isPickable = false;
+      folioRight.material = parchmentMat;
+      this.vc1PropMeshes.push(folioRight);
+
+      const seal = MeshBuilder.CreateCylinder(
+        'mp1-codex-seal',
+        { height: 0.016, diameter: 0.052, tessellation: 18 },
+        this.scene,
+      );
+      seal.parent = turntable;
+      seal.position = new Vector3(0, 0.094, codexZ + 0.045);
+      seal.rotation.x = -0.18;
+      seal.isPickable = false;
+      seal.material = catMat;
+      this.vc1PropMeshes.push(seal);
+
+      // 3 calibrated optical actuator columns along rear optical rail (-z)
+      let voxelIdx = 0;
+      const actZ = -0.135;
+      for (let a = 0; a < 3; a++) {
+        const ax = (a - 1) * 0.15;
+        const normAct = summary.actuatorU8[a] / 255;
+        const colH = 0.11 + normAct * 0.18;
+        const col = MeshBuilder.CreateCylinder(
+          `mp1-actuator-col-${a}`,
+          { height: colH, diameter: 0.054, tessellation: 16 },
+          this.scene,
+        );
+        col.parent = turntable;
+        col.position = new Vector3(ax, 0.044 + colH * 0.5, actZ);
+        col.isPickable = false;
+        col.material = brassMat;
+        this.vc1PropMeshes.push(col);
+
+        const lens = MeshBuilder.CreateSphere(
+          `vc1-voxel-${voxelIdx++}`,
+          { diameter: 0.062, segments: 14 },
+          this.scene,
+        );
+        lens.parent = turntable;
+        lens.position = new Vector3(ax, 0.044 + colH + 0.014, actZ);
+        lens.isPickable = false;
+        lens.material = catMat;
+        this.vc1PropMeshes.push(lens);
+
+        const pA = new Vector3(ax, 0.056, actZ);
+        const pB = new Vector3(0, 0.068, codexZ);
+        const delta = pB.subtract(pA);
+        const len = delta.length();
+        const rail = MeshBuilder.CreateCylinder(
+          `vc1-bond-${a}`,
+          { height: len, diameter: 0.013, tessellation: 10 },
+          this.scene,
+        );
+        rail.parent = turntable;
+        rail.position = pA.add(pB).scale(0.5);
+        rail.rotationQuaternion = orientYAxisToDir(delta.scale(1 / len));
+        rail.isPickable = false;
+        rail.material = catMat;
+        this.vc1PropMeshes.push(rail);
+      }
+
+      // 4 stepped OLS regression bars along mid-rail + fitted trendline strut
+      const r2Gain = Math.max(0.35, summary.rSquaredBp / 10000);
+      const slopeSign = summary.slopeMilli >= 0 ? 1 : -1;
+      const barPositions: Vector3[] = [];
+      for (let k = 0; k < 4; k++) {
+        const bx = -0.135 + k * 0.09;
+        const stepT = slopeSign >= 0 ? k / 3 : (3 - k) / 3;
+        const barH = (0.055 + stepT * 0.115) * (0.75 + 0.25 * r2Gain);
+        const bar = MeshBuilder.CreateBox(
+          `mp1-ols-bar-${k}`,
+          { width: 0.046, height: barH, depth: 0.046 },
+          this.scene,
+        );
+        bar.parent = turntable;
+        bar.position = new Vector3(bx, 0.044 + barH * 0.5, -0.012);
+        bar.isPickable = false;
+        bar.material = catMat;
+        this.vc1PropMeshes.push(bar);
+
+        const capNode = MeshBuilder.CreateBox(
+          `vc1-voxel-${voxelIdx++}`,
+          { width: 0.05, height: 0.012, depth: 0.05 },
+          this.scene,
+        );
+        capNode.parent = turntable;
+        const topPos = new Vector3(bx, 0.044 + barH + 0.006, -0.012);
+        capNode.position = topPos;
+        capNode.isPickable = false;
+        capNode.material = brassMat;
+        this.vc1PropMeshes.push(capNode);
+        barPositions.push(topPos);
+      }
+
+      const fitStart = barPositions[0];
+      const fitEnd = barPositions[3];
+      const fitDelta = fitEnd.subtract(fitStart);
+      const fitLen = fitDelta.length();
+      const fitLine = MeshBuilder.CreateCylinder(
+        'vc1-bond-3',
+        { height: fitLen, diameter: 0.014, tessellation: 10 },
+        this.scene,
+      );
+      fitLine.parent = turntable;
+      fitLine.position = fitStart.add(fitEnd).scale(0.5);
+      fitLine.rotationQuaternion = orientYAxisToDir(fitDelta.scale(1 / fitLen));
+      fitLine.isPickable = false;
+      fitLine.material = brassMat;
+      this.vc1PropMeshes.push(fitLine);
+
+      // SYN-01..04 corner synthesis beacons
+      const synLitMat = new StandardMaterial('mp1-vr-syn-lit', this.scene);
+      synLitMat.diffuseColor = new Color3(0.22, 0.98, 0.72);
+      synLitMat.emissiveColor = new Color3(0.14, 0.78, 0.54);
+      this.vc1PropMaterials.push(synLitMat);
+
+      const synDimMat = new StandardMaterial('mp1-vr-syn-dim', this.scene);
+      synDimMat.diffuseColor = new Color3(0.18, 0.22, 0.28);
+      synDimMat.emissiveColor = new Color3(0.02, 0.03, 0.05);
+      this.vc1PropMaterials.push(synDimMat);
+
+      const corners: ReadonlyArray<readonly [number, number]> = [
+        [-0.255, -0.225],
+        [0.255, -0.225],
+        [0.255, 0.225],
+        [-0.255, 0.225],
+      ];
+      for (let b = 0; b < 4; b++) {
+        const [cx, cz] = corners[b];
+        const isLit = (summary.synthesizedMask & (1 << b)) !== 0;
+
+        const post = MeshBuilder.CreateCylinder(
+          `mp1-syn-post-${b}`,
+          { height: 0.09, diameter: 0.02, tessellation: 8 },
+          this.scene,
+        );
+        post.parent = turntable;
+        post.position = new Vector3(cx, 0.088, cz);
+        post.isPickable = false;
+        post.material = boardMat;
+        this.vc1PropMeshes.push(post);
+
+        const beacon = MeshBuilder.CreateSphere(
+          `mp1-syn-beacon-${b}`,
+          { diameter: isLit ? 0.048 : 0.034, segments: 12 },
+          this.scene,
+        );
+        beacon.parent = turntable;
+        beacon.position = new Vector3(cx, 0.142, cz);
+        beacon.isPickable = false;
+        beacon.material = isLit ? synLitMat : synDimMat;
+        this.vc1PropMeshes.push(beacon);
+      }
+
+      this.vc1PropTokenKey = summary.token;
+      this.vc1PropProtocol = 'MP1';
+      this.vc1PropCatalogId = summary.catalogId;
+      this.vc1PropRenderedBlocks = 3 + 4 + summary.synthesizedCount;
+      this.vc1PropBondCount = 4;
+      return this.getVc1PropState();
+    }
 
     if ('slots' in summary) {
       // 3D Cryo-Specimen Caddy: hexagonal manifold + central mounted ampoule + 6-slot cryo-vial ring + SYN-01..04 corner beacons

@@ -1,14 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CURATED_WAYSONG_LP } from './spoken-portal';
 import {
+  CANONICAL_MP1_NEURAL_TOKEN,
+  CANONICAL_MP1_WETLAB_TOKEN,
   CANONICAL_SP1_CRYO_TOKEN,
   CANONICAL_VCP01_TOKEN,
   CANONICAL_WB1_HALF_ADDER,
   CANONICAL_WB1_PHENOL,
+  MP1_CATEGORIES,
   SP1_SPECIMEN_CATALOG,
   VOXELCAMP_BIOMES,
   VOXELCAMP_MATERIAL_NAMES,
   decodeDigiCardSummary,
+  decodeMp1ManuscriptToken,
   decodeSp1Token,
   decodeVoxelCampVc1Token,
   decodeVoxelCampWb1Token,
@@ -20,6 +24,7 @@ import {
   getChessFighterMonumentUrl,
   getEffectiveVc1RenderOps,
   getInspiredMileCardLedgerUrl,
+  getMp1CategorySpec,
   getSp1SpecimenSpec,
   getVc1MaterialSpec,
   getVoxelCampUrl,
@@ -425,6 +430,128 @@ describe('VC1- VoxelCamp Mastery & Blueprint offline codec & Cross-Mile routing'
     expect(getBlueprintGlbUrl(CANONICAL_SP1_CRYO_TOKEN)).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=${encSp}`);
     expect(getBlueprintStlUrl(CANONICAL_SP1_CRYO_TOKEN)).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/stl?token=${encSp}`);
     expect(getBlueprint3mfUrl(CANONICAL_SP1_CRYO_TOKEN)).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/3mf?token=${encSp}`);
+    expect(getBlueprint3mfUrl(tampered)).toBeNull();
+  });
+
+  it('decodes 28-byte CANONICAL_MP1_WETLAB_TOKEN & CANONICAL_MP1_NEURAL_TOKEN (IEEE CRC-32), rejects tamper/out-of-range fields, and builds MP1 keepsake URLs', () => {
+    expect(MP1_CATEGORIES).toHaveLength(9);
+    expect(getMp1CategorySpec(0)).toMatchObject({ name: 'WetLab', hex: '#1FEBF9' });
+    expect(getMp1CategorySpec(2)).toMatchObject({ name: 'NeuralLab', hex: '#C25CFF' });
+    expect(getMp1CategorySpec(8)).toMatchObject({ name: 'MakerLab', hex: '#EBAD57' });
+
+    const wet = decodeMp1ManuscriptToken(CANONICAL_MP1_WETLAB_TOKEN);
+    expect(wet).not.toBeNull();
+    expect(wet).toMatchObject({
+      version: 1,
+      categoryIdx: 0,
+      categoryName: 'WetLab',
+      categoryHex: '#1FEBF9',
+      seasonIdx: 3,
+      seasonName: 'Winter',
+      peerReproduced: true,
+      vivaVerified: true,
+      synthesizedMask: 0x0b,
+      synthesizedCount: 3,
+      synthesizedIds: ['SYN-01', 'SYN-02', 'SYN-04'],
+      primarySpecimenId: 9,
+      primarySpecimenCode: 'FIELD-HYD',
+      actuatorU8: [92, 97, 173],
+      rSquaredBp: 9984,
+      rSquared: 0.9984,
+      slopeMilli: 1245,
+      interceptCenti: 312,
+      rmseMilli: 18,
+      nTrials: 12,
+      peerCohorts: 4,
+      vc1Seed: 0x56430006,
+      authorTag: 'MIRL',
+      catalogId: 'MP-MIRL',
+      crc32: 0x3fb24ae3,
+    });
+
+    const neu = decodeMp1ManuscriptToken(CANONICAL_MP1_NEURAL_TOKEN);
+    expect(neu).not.toBeNull();
+    expect(neu).toMatchObject({
+      version: 1,
+      categoryIdx: 2,
+      categoryName: 'NeuralLab',
+      categoryHex: '#C25CFF',
+      seasonIdx: 1,
+      seasonName: 'Summer',
+      peerReproduced: true,
+      vivaVerified: true,
+      synthesizedMask: 0x07,
+      synthesizedCount: 3,
+      synthesizedIds: ['SYN-01', 'SYN-02', 'SYN-03'],
+      primarySpecimenId: 3,
+      primarySpecimenCode: 'SPEC-NEU',
+      actuatorU8: [189, 92, 158],
+      rSquaredBp: 9962,
+      rSquared: 0.9962,
+      slopeMilli: 880,
+      interceptCenti: -45,
+      rmseMilli: 24,
+      nTrials: 16,
+      peerCohorts: 6,
+      vc1Seed: 0x56430008,
+      authorTag: 'KRUZ',
+      catalogId: 'MP-KRUZ',
+      crc32: 0xfc55be4f,
+    });
+
+    // Reject CRC-32 tamper, trailing '=', wrong length, categoryIdx > 8, rSquaredBp > 10000, and non-[A-Z0-9_] authorTag
+    const tampered = `${CANONICAL_MP1_WETLAB_TOKEN.slice(0, -1)}A`;
+    expect(decodeMp1ManuscriptToken(tampered)).toBeNull();
+    expect(decodeMp1ManuscriptToken(`${CANONICAL_MP1_WETLAB_TOKEN}=`)).toBeNull();
+    expect(decodeMp1ManuscriptToken('MP1-AAAA')).toBeNull();
+
+    const mintRawMp1 = (mutate: (buf: Uint8Array) => void): string => {
+      const b64 = CANONICAL_MP1_WETLAB_TOKEN.slice(4).replace(/-/g, '+').replace(/_/g, '/');
+      const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
+      const buf = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      mutate(buf);
+      let crc = 0xffffffff;
+      for (let i = 0; i < 24; i++) {
+        crc ^= buf[i];
+        for (let k = 0; k < 8; k++) {
+          crc = (crc & 1) !== 0 ? (0xedb88320 ^ (crc >>> 1)) >>> 0 : (crc >>> 1) >>> 0;
+        }
+      }
+      crc = (crc ^ 0xffffffff) >>> 0;
+      new DataView(buf.buffer).setUint32(24, crc, true);
+      let out = '';
+      for (let i = 0; i < buf.length; i++) out += String.fromCharCode(buf[i]);
+      return `MP1-${btoa(out).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+    };
+
+    expect(decodeMp1ManuscriptToken(mintRawMp1((b) => { b[0] = 2; }))).toBeNull();
+    expect(decodeMp1ManuscriptToken(mintRawMp1((b) => { b[1] = (9 << 4) | 0x03; }))).toBeNull();
+    expect(decodeMp1ManuscriptToken(mintRawMp1((b) => { new DataView(b.buffer).setUint16(6, 10001, true); }))).toBeNull();
+    expect(decodeMp1ManuscriptToken(mintRawMp1((b) => { b[20] = 0x61; }))).toBeNull();
+
+    for (const [s, h] of [
+      [`?mp=${CANONICAL_MP1_WETLAB_TOKEN}`, ''],
+      ['', `#mp=${CANONICAL_MP1_WETLAB_TOKEN}`],
+      [`?card=${CANONICAL_MP1_WETLAB_TOKEN}`, ''],
+      ['', `#card=${CANONICAL_MP1_WETLAB_TOKEN}`],
+    ] as const) {
+      const ctx = parseStoryCardContext(s, h);
+      expect(ctx?.format).toBe('MP1');
+      expect(ctx?.origin).toBe('voxelcamp');
+      expect(ctx?.vcCatalogId).toBe('MP-MIRL');
+      expect(ctx?.vcSovereignRank).toBe('Sovereign Architect');
+    }
+
+    const encMp = encodeURIComponent(CANONICAL_MP1_WETLAB_TOKEN);
+    expect(getVoxelCampUrl(CANONICAL_MP1_WETLAB_TOKEN)).toBe(`https://voxelcamp.inspiredmile.com/?mp=${encMp}`);
+    expect(getChessFighterMonumentUrl(CANONICAL_MP1_WETLAB_TOKEN)).toBe(`https://chessfighter.inspiredmile.com/#mp=${encMp}`);
+    expect(getWaysongUrl(CANONICAL_MP1_WETLAB_TOKEN)).toBe(`https://waysong.inspiredmile.com/#mp=${encMp}`);
+    expect(getInspiredMileCardLedgerUrl(CANONICAL_MP1_WETLAB_TOKEN)).toBe(`https://inspiredmile.com/card#mp=${encMp}`);
+    expect(getBlueprintUsdzUrl(CANONICAL_MP1_WETLAB_TOKEN)).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=${encMp}`);
+    expect(getBlueprintGlbUrl(CANONICAL_MP1_WETLAB_TOKEN)).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=${encMp}`);
+    expect(getBlueprintStlUrl(CANONICAL_MP1_WETLAB_TOKEN)).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/stl?token=${encMp}`);
+    expect(getBlueprint3mfUrl(CANONICAL_MP1_WETLAB_TOKEN)).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/3mf?token=${encMp}`);
     expect(getBlueprint3mfUrl(tampered)).toBeNull();
   });
 });

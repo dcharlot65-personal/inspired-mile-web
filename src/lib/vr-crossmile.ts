@@ -14,10 +14,12 @@
 
 import {
   type SovereignCardSummary,
+  type VoxelCampMp1Summary,
   type VoxelCampSp1Summary,
   type VoxelCampVc1Op,
   type VoxelCampVc1Summary,
   type VoxelCampWb1Summary,
+  decodeMp1ManuscriptToken,
   decodeSovereignDigiCard,
   decodeSp1Token,
   decodeVoxelCampVc1Token,
@@ -402,6 +404,7 @@ export interface VrCrossMileContext {
   vc1Summary?: VoxelCampVc1Summary | null;
   wb1Summary?: VoxelCampWb1Summary | null;
   sp1Summary?: VoxelCampSp1Summary | null;
+  mp1Summary?: VoxelCampMp1Summary | null;
   vc1Ops?: VoxelCampVc1Op[];
   keyword?: string;
   seed?: number;
@@ -445,12 +448,16 @@ export function parseVrCrossMileContext(
       extractDigiCardToken(searchParams.get('wb1')) ??
       extractDigiCardToken(searchParams.get('sp')) ??
       extractDigiCardToken(searchParams.get('sp1')) ??
+      extractDigiCardToken(searchParams.get('mp')) ??
+      extractDigiCardToken(searchParams.get('mp1')) ??
       extractDigiCardToken(searchParams.get('ws')) ??
       extractDigiCardToken(hashParams.get('card')) ??
       extractDigiCardToken(hashParams.get('vc')) ??
       extractDigiCardToken(hashParams.get('wb1')) ??
       extractDigiCardToken(hashParams.get('sp')) ??
       extractDigiCardToken(hashParams.get('sp1')) ??
+      extractDigiCardToken(hashParams.get('mp')) ??
+      extractDigiCardToken(hashParams.get('mp1')) ??
       extractDigiCardToken(hashParams.get('ws'));
 
     const rawTale = hashParams.get('tale') ?? searchParams.get('tale');
@@ -469,9 +476,10 @@ export function parseVrCrossMileContext(
         /* ignore quota / private mode */
       }
       const summary = decodeSovereignDigiCard(cardToken);
-      const isSp1 = summary?.format === 'SP1' || cardToken.startsWith('SP1-');
-      const isWb1 = !isSp1 && (summary?.format === 'WB1' || cardToken.startsWith('WB1-'));
-      const isVc1 = isSp1 || isWb1 || summary?.format === 'VC1' || cardToken.startsWith('VC1-');
+      const isMp1 = summary?.format === 'MP1' || cardToken.startsWith('MP1-');
+      const isSp1 = !isMp1 && (summary?.format === 'SP1' || cardToken.startsWith('SP1-'));
+      const isWb1 = !isMp1 && !isSp1 && (summary?.format === 'WB1' || cardToken.startsWith('WB1-'));
+      const isVc1 = isMp1 || isSp1 || isWb1 || summary?.format === 'VC1' || cardToken.startsWith('VC1-');
       const isWs1 = !isVc1 && (summary?.format === 'WS1' || cardToken.startsWith('WS1-'));
       const explicitMotif = cleanKeyword ? resolveCrossMileStageMotif(cleanKeyword) : 'default';
       const defaultCardMotif: Exclude<CrossMileStageMotif, 'default'> = isVc1
@@ -484,24 +492,27 @@ export function parseVrCrossMileContext(
       const stageMotif: Exclude<CrossMileStageMotif, 'default'> =
         explicitMotif !== 'default' ? explicitMotif : defaultCardMotif;
 
+      const mp1Summary = isMp1 ? decodeMp1ManuscriptToken(cardToken) : null;
       const sp1Summary = isSp1 ? decodeSp1Token(cardToken) : null;
       const baseChip =
-        isSp1 && sp1Summary
-          ? `SP1 · ${sp1Summary.catalogId} · ${sp1Summary.slotCount}/6 slots · SYN ${sp1Summary.synthesizedCount}/4`
-          : isWb1 && summary
-            ? `WB1 · ${summary.vcCatalogId ?? 'WB-01'} · ${summary.vcVoxelCount ?? 0} cells · ${summary.wb1BondCount ?? 0} bonds`
-            : isVc1 && summary
-              ? `VC1 · ${summary.vcCatalogId ?? 'VC-01'} · ${summary.vcSovereignRank ?? 'Wayfarer Apprentice'} · ${summary.vcMasteredCount ?? 0}/12`
-              : isWs1 && summary
-                ? `WS1 · ${summary.waysongTransit ?? 'Footpath'} · ${(summary.waysongMiles ?? 0).toFixed(2)} mi · ${summary.waysongScore ?? 0} pts · #${summary.uid}`
-                : summary
-                  ? `${summary.format} · #${summary.uid} · ${summary.elo} ELO · ${summary.rarity}`
-                  : cardToken.slice(0, 20);
+        isMp1 && mp1Summary
+          ? `MP1 · ${mp1Summary.categoryName} · ${mp1Summary.authorTag} · R² ${(mp1Summary.rSquaredBp / 10000).toFixed(4)} · N=${mp1Summary.nTrials}`
+          : isSp1 && sp1Summary
+            ? `SP1 · ${sp1Summary.catalogId} · ${sp1Summary.slotCount}/6 slots · SYN ${sp1Summary.synthesizedCount}/4`
+            : isWb1 && summary
+              ? `WB1 · ${summary.vcCatalogId ?? 'WB-01'} · ${summary.vcVoxelCount ?? 0} cells · ${summary.wb1BondCount ?? 0} bonds`
+              : isVc1 && summary
+                ? `VC1 · ${summary.vcCatalogId ?? 'VC-01'} · ${summary.vcSovereignRank ?? 'Wayfarer Apprentice'} · ${summary.vcMasteredCount ?? 0}/12`
+                : isWs1 && summary
+                  ? `WS1 · ${summary.waysongTransit ?? 'Footpath'} · ${(summary.waysongMiles ?? 0).toFixed(2)} mi · ${summary.waysongScore ?? 0} pts · #${summary.uid}`
+                  : summary
+                    ? `${summary.format} · #${summary.uid} · ${summary.elo} ELO · ${summary.rarity}`
+                    : cardToken.slice(0, 20);
       const chipText = cleanKeyword ? `${baseChip} · [${cleanKeyword}]` : baseChip;
 
       const storyHash = cleanKeyword ? `#tale=${encodeURIComponent(cleanKeyword)}${seedSuffix}` : '';
-      const paramName = isSp1 ? 'sp' : isWb1 ? 'wb1' : isVc1 ? 'vc' : 'card';
-      const vc1Summary = !isSp1 && !isWb1 && isVc1 ? decodeVoxelCampVc1Token(cardToken) : null;
+      const paramName = isMp1 ? 'mp' : isSp1 ? 'sp' : isWb1 ? 'wb1' : isVc1 ? 'vc' : 'card';
+      const vc1Summary = !isMp1 && !isSp1 && !isWb1 && isVc1 ? decodeVoxelCampVc1Token(cardToken) : null;
       const wb1Summary = isWb1 ? decodeVoxelCampWb1Token(cardToken) : null;
       return {
         kind: isVc1 ? 'vc1' : isWs1 ? 'ws1' : 'im',
@@ -512,6 +523,7 @@ export function parseVrCrossMileContext(
         vc1Summary,
         wb1Summary,
         sp1Summary,
+        mp1Summary,
         vc1Ops: vc1Summary ? getEffectiveVc1RenderOps(vc1Summary) : undefined,
         keyword: cleanKeyword || undefined,
         seed: seedNum,

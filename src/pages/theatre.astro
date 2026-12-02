@@ -349,13 +349,18 @@ await loadArea('about');
       const propInfo = theatre.getVc1StagePropInfo();
       (window as any).__theatreVc1Prop = propInfo;
       (window as any).__theatreSp1Prop = propInfo.protocol === 'SP1' ? propInfo : null;
+      (window as any).__theatreMp1Prop = propInfo.protocol === 'MP1' ? propInfo : null;
       syncPlinthDrawerVisibility();
 
       const modeTag = snap.transport === 'disconnected' ? 'OFFLINE' : snap.transport.toUpperCase();
       plinthConnBadge.textContent = snap.firmware ? `IMP1 · ${modeTag} · ${snap.firmware}` : `IMP1 · ${modeTag}`;
       plinthConnDot.className = `w-2 h-2 rounded-full ${snap.active ? 'bg-emerald-400 animate-pulse' : 'bg-obsidian-500'}`;
 
-      if (snap.resonance.kind === 'vc1' && snap.resonance.sp1) {
+      if (snap.resonance.kind === 'vc1' && snap.resonance.mp1) {
+        plinthResonancePill.classList.remove('hidden');
+        plinthResonancePill.classList.add('inline-flex');
+        plinthResonanceCode.textContent = `MP1 · ${snap.resonance.mp1.categoryName} · ${snap.resonance.mp1.authorTag} · R² ${(snap.resonance.mp1.rSquaredBp / 10000).toFixed(4)} · N=${snap.resonance.mp1.nTrials}`;
+      } else if (snap.resonance.kind === 'vc1' && snap.resonance.sp1) {
         plinthResonancePill.classList.remove('hidden');
         plinthResonancePill.classList.add('inline-flex');
         plinthResonanceCode.textContent = `SP1 · ${snap.resonance.sp1.catalogId} · ${snap.resonance.sp1.slotCount}/6 slots · SYN ${snap.resonance.sp1.synthesizedCount}/4`;
@@ -581,12 +586,16 @@ await loadArea('about');
       params.get('wb1') ??
       params.get('sp') ??
       params.get('sp1') ??
+      params.get('mp') ??
+      params.get('mp1') ??
       params.get('ws') ??
       hashParams.get('card') ??
       hashParams.get('vc') ??
       hashParams.get('wb1') ??
       hashParams.get('sp') ??
       hashParams.get('sp1') ??
+      hashParams.get('mp') ??
+      hashParams.get('mp1') ??
       hashParams.get('ws');
     if (initialCrossMileToken) {
       plinth.setUrlCrossMileToken(initialCrossMileToken);
@@ -600,12 +609,16 @@ await loadArea('about');
           sp.get('wb1') ??
           sp.get('sp') ??
           sp.get('sp1') ??
+          sp.get('mp') ??
+          sp.get('mp1') ??
           sp.get('ws') ??
           hp.get('card') ??
           hp.get('vc') ??
           hp.get('wb1') ??
           hp.get('sp') ??
           hp.get('sp1') ??
+          hp.get('mp') ??
+          hp.get('mp1') ??
           hp.get('ws'),
       );
     });
@@ -664,6 +677,7 @@ await loadArea('about');
     const initialPropInfo = theatre.getVc1StagePropInfo();
     (window as any).__theatreVc1Prop = initialPropInfo;
     (window as any).__theatreSp1Prop = initialPropInfo.protocol === 'SP1' ? initialPropInfo : null;
+    (window as any).__theatreMp1Prop = initialPropInfo.protocol === 'MP1' ? initialPropInfo : null;
     }
 
     let xrMode: 'immersive-ar' | 'immersive-vr' | null = null;
