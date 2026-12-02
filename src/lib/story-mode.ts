@@ -417,6 +417,51 @@ export type Tr1EntrantProtocol =
   | 'SP1'
   | 'MP1';
 
+/** Canonical `RP1-` Bit-Exact Match & Verse Duel Replay Cartridge test vectors. */
+export const CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN =
+  'RP1-AQJ4H6rxAxAAxAkAWaIhAsphqj9DRjQ0kNLIAdACDAAOAAIDAUtBVE9CAElNMS1KaURQQkpEaHVBRUFBQUVBQndBQUFBSUdCUUFEQUFJQUNRQUJBTkE1QUFDc0FBQUFta3NjZlRPQTd4Si05URZTT1JBHwBXUzEtQVJrZ0FHUU5YQUF3RENvb0hrNUJPbVE0S0VFPAAIBC0BGIA3BIAgKAIoADIDSghBA4BEMgUwEEsABAg8BIQgUAZ4AEYCKIBGB2oAGT32lbYAtr4ij7Oj';
+export const CANONICAL_RP1_PENTATHLON_REEL_TOKEN =
+  'RP1-AWJ4XwEAByAAiBMAAdNV6BKQxHtSRzA4zNLIAaAFCAC8AAUFOE1JUkFDAFZDMS1BVllMTUNBQUJnc0xWa01BQmhCcndCSnJZQlJzZ0Jac1lCaHNnQnBzWUJ4c1lCNXNZQ0JzWUJCdFlCSnRZSVEvTUlSTCoATVAxLUFRLTVYR0d0QUNmZEJEZ0JFZ0FNQkFZQVExWk5TVkpNNDBxeVB3tAAJCbQCKSm0A0lJtAUxMbQEhIS0BmlptAIqKrQHeXmPWk_CLCkzWJYFmNc';
+
+/** Canonical `CFS1-` Zero-Server Air-Gap WebRTC Peer-to-Peer Signal test vector. */
+export const CANONICAL_CFS1_OFFER_TOKEN =
+  'CFS1-AQAIGjFTRkOq8QMQS0FUT4gTa2F0bzc3aW1zb3ZlcmVpZ25BaXJHYXBLZXkyMDI2UDJQIaoRuyLMM91E7lX_ZneImQASNFZ4mrze8BEiM0RVZneIAcCoBBUx1AAB_kMatw';
+
+export const RP1_MILE_DOMAINS = [
+  'Chess Fighter 120Hz Duel',
+  'Waysong Northern Time-Trial',
+  'VoxelCamp Contraption Run',
+  'Sonnet Man Iambic Verse Duel',
+  'Five-Mile Pentathlon Relay',
+] as const;
+export type Rp1MileDomainName = (typeof RP1_MILE_DOMAINS)[number];
+
+export const RP1_SHELL_THEMES = [
+  'Obsidian & Gold Brass Cartridge',
+  'Kruzhok Translucent Cyan Shell',
+  'Arden Crimson Velvet Zoetrope',
+  'Ezo Forest Verdigris Reel',
+] as const;
+export type Rp1ShellThemeName = (typeof RP1_SHELL_THEMES)[number];
+
+export type Rp1ActorProtocol =
+  | 'TR1'
+  | 'PV2'
+  | 'PV1'
+  | 'IM1'
+  | 'IM2'
+  | 'WS1'
+  | 'VC1'
+  | 'WB1'
+  | 'SP1'
+  | 'MP1';
+
+export const CFS1_DTLS_SETUPS = ['actpass', 'active', 'passive', 'holdconn'] as const;
+export type Cfs1DtlsSetup = (typeof CFS1_DTLS_SETUPS)[number];
+
+export const CFS1_CANDIDATE_TYPES = ['host', 'srflx', 'prflx', 'relay'] as const;
+export type Cfs1CandidateType = (typeof CFS1_CANDIDATE_TYPES)[number];
+
 /** Canonical 9 `MP1` Peer Manuscript lab categories (`0..=8`). */
 export const MP1_CATEGORIES = [
   { id: 0, name: 'WetLab', hex: '#1FEBF9' },
@@ -758,6 +803,102 @@ export interface DecodedTr1 {
 
 export type VoxelCampTr1Summary = DecodedTr1 & { token: string };
 
+export interface Rp1ActorEntry {
+  actorIdx: number;
+  sqRot: number;
+  rotQuarter: 0 | 1 | 2 | 3;
+  rotationDeg: 0 | 90 | 180 | 270;
+  sqIdx: number;
+  sq: string;
+  fileIdx: number;
+  rankIdx: number;
+  callsign: string;
+  cleanCallsign: string;
+  actorProtocol: Rp1ActorProtocol;
+  actorToken: string;
+  accentHex: string;
+  isWinner: boolean;
+}
+
+export interface Rp1RleEntry {
+  rleIdx: number;
+  holdFrames: number;
+  eventCode: number;
+  inputsMask: number;
+}
+
+export interface DecodedRp1 {
+  version: 1;
+  cartridgeFlags: number;
+  shellTheme: 0 | 1 | 2 | 3;
+  shellThemeName: Rp1ShellThemeName;
+  mileDomain: 0 | 1 | 2 | 3 | 4;
+  mileDomainName: Rp1MileDomainName;
+  actorCount: 1 | 2;
+  tickRateHz: 30 | 60 | 120;
+  winnerAndMiles: number;
+  winnerActor: 0 | 1 | 2;
+  winnerCallsign: string;
+  milesMask: number;
+  milesCount: number;
+  simSeed: number;
+  totalUj: number;
+  totalJoules: number;
+  stateFingerprint: string;
+  replayTag: string;
+  cleanReplay: string;
+  issuedEpochMin: number;
+  totalFrames: number;
+  durationSec: number;
+  rleCount: number;
+  peakComboOrSpeed: number;
+  finalScorePacked: number;
+  scoreA: number;
+  scoreB: number;
+  catalogId: string;
+  squaresLabel: string;
+  callsignsLabel: string;
+  actors: Rp1ActorEntry[];
+  rleStream: Rp1RleEntry[];
+  replayHash: string;
+  crc32: number;
+  hasRefereeSig: boolean;
+}
+
+export type VoxelCampRp1Summary = DecodedRp1 & { token: string };
+
+export interface Cfs1IceCandidate {
+  ip: string;
+  port: number;
+  candType: Cfs1CandidateType;
+  component: number;
+}
+
+export interface DecodedCfs1Signal {
+  version: 1;
+  flags: number;
+  dtlsSetup: Cfs1DtlsSetup;
+  gameMode: number;
+  isAnswer: boolean;
+  sdpType: 'offer' | 'answer';
+  ufragLen: number;
+  pwdLen: number;
+  sessionId: number;
+  roomSeed: number;
+  callsign: string;
+  cleanCallsign: string;
+  sctpPort: number;
+  ufrag: string;
+  pwd: string;
+  dtlsSha256Hex: string;
+  dtlsSdpFingerprint: string;
+  candCount: number;
+  candidates: Cfs1IceCandidate[];
+  crc32: number;
+}
+
+export type Cfs1SignalSummary = DecodedCfs1Signal & { token: string };
+
 /** Canonical `WB1` workbench element kinds (`1..=8`). */
 export const VOXELCAMP_WB1_ELEMENTS = [
   'Empty',
@@ -858,7 +999,19 @@ export function getWb1ElementSpec(kind: number): VoxelCampWb1ElementSpec {
 
 export interface SovereignCardSummary {
   token: string;
-  format: 'IM1' | 'IM2' | 'WS1' | 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | 'PV2' | 'TR1';
+  format:
+    | 'IM1'
+    | 'IM2'
+    | 'WS1'
+    | 'VC1'
+    | 'WB1'
+    | 'SP1'
+    | 'MP1'
+    | 'DM1'
+    | 'PV1'
+    | 'PV2'
+    | 'TR1'
+    | 'RP1';
   origin?: 'sonnetman' | 'chessfighter' | 'waysong' | 'voxelcamp';
   uid: string;
   elo: number;
@@ -896,6 +1049,7 @@ export interface SovereignCardSummary {
   pv1Summary?: VoxelCampPv1Summary;
   pv2Summary?: VoxelCampPv2Summary;
   tr1Summary?: VoxelCampTr1Summary;
+  rp1Summary?: VoxelCampRp1Summary;
 }
 
 /**
@@ -942,6 +1096,7 @@ const DIGICARD_STORAGE_KEYS = [
   'pv1-digicard',
   'pv2-digicard',
   'tr1-digicard',
+  'rp1-digicard',
   'digicard',
   'inspired-mile-digicard',
   'sovereign-card',
@@ -956,6 +1111,7 @@ const DIGICARD_STORAGE_KEYS = [
   'pv1_token',
   'pv2_token',
   'tr1_token',
+  'rp1_token',
 ] as const;
 
 function decodeBase64UrlBytes(b64url: string): Uint8Array | null {
@@ -1794,6 +1950,9 @@ const PV2_CHARTER_PREFIX = new Uint8Array(
 const TR1_BRACKET_PREFIX = new Uint8Array(
   Array.from('IM-TR1-BRACKET-v1|', (c) => c.charCodeAt(0)),
 );
+const RP1_CARTRIDGE_PREFIX = new Uint8Array(
+  Array.from('IM-RP1-CARTRIDGE-v1|', (c) => c.charCodeAt(0)),
+);
 
 function bytesEqual8(a: Uint8Array, aOff: number, b: Uint8Array, bOff = 0): boolean {
   for (let i = 0; i < 8; i++) {
@@ -2352,6 +2511,328 @@ function decodeTr1Payload(token: string): DecodedTr1 | null {
   };
 }
 
+function validateRp1ActorToken(
+  token: string,
+): { protocol: Rp1ActorProtocol; accentHex: string } | null {
+  if (token.startsWith('TR1-')) {
+    return decodeTr1Payload(token) ? { protocol: 'TR1', accentHex: '#FBBF24' } : null;
+  }
+  const sub = validateTr1EntrantToken(token);
+  return sub ? { protocol: sub.protocol, accentHex: sub.accentHex } : null;
+}
+
+function decodeRp1Payload(token: string): DecodedRp1 | null {
+  if (!token.startsWith('RP1-')) return null;
+  const rawRest = token.slice(4);
+  if (!rawRest) return null;
+
+  let bodyB64 = rawRest;
+  let refereeSigB64: string | null = null;
+  const dotIdx = rawRest.indexOf('.');
+  if (dotIdx !== -1) {
+    if (dotIdx === 0 || rawRest.indexOf('.', dotIdx + 1) !== -1) return null;
+    bodyB64 = rawRest.slice(0, dotIdx);
+    refereeSigB64 = rawRest.slice(dotIdx + 1);
+    if (!refereeSigB64) return null;
+  }
+
+  let hasRefereeSig = false;
+  if (refereeSigB64 !== null) {
+    const sigBuf = decodeBase64UrlBytes(refereeSigB64);
+    if (!sigBuf || sigBuf.length !== 96) return null;
+    hasRefereeSig = true;
+  }
+
+  const buf = decodeBase64UrlBytes(bodyB64);
+  if (!buf || buf.length < 63 || buf[0] !== 0x01) return null;
+
+  const cartridgeFlags = buf[1];
+  const shellTheme = ((cartridgeFlags >> 6) & 0x03) as 0 | 1 | 2 | 3;
+  const mileDomainRaw = (cartridgeFlags >> 3) & 0x07;
+  const actorCountRaw = cartridgeFlags & 0x07;
+  if (mileDomainRaw > 4 || (actorCountRaw !== 1 && actorCountRaw !== 2)) return null;
+  const mileDomain = mileDomainRaw as 0 | 1 | 2 | 3 | 4;
+  const actorCount = actorCountRaw as 1 | 2;
+
+  const tickRateRaw = buf[2];
+  if (tickRateRaw !== 30 && tickRateRaw !== 60 && tickRateRaw !== 120) return null;
+  const tickRateHz = tickRateRaw as 30 | 60 | 120;
+
+  const winnerAndMiles = buf[3];
+  if ((winnerAndMiles & 0x80) !== 0) return null;
+  const winnerActorRaw = (winnerAndMiles >> 5) & 0x03;
+  const milesMask = winnerAndMiles & 0x1f;
+  if (milesMask < 0x01 || milesMask > 0x1f) return null;
+  if (winnerActorRaw > 2 || (winnerActorRaw === 1 && actorCount < 2)) return null;
+  const winnerActor = winnerActorRaw as 0 | 1 | 2;
+
+  let replayTag = '';
+  for (let i = 20; i < 24; i++) {
+    const ch = buf[i];
+    const ok = (ch >= 0x41 && ch <= 0x5a) || (ch >= 0x30 && ch <= 0x39) || ch === 0x5f;
+    if (!ok) return null;
+    replayTag += String.fromCharCode(ch);
+  }
+
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const crcOffset = buf.length - 4;
+  const digestOffset = buf.length - 12;
+  const expectedCrc32 = dv.getUint32(crcOffset, true) >>> 0;
+  if (computeIeeeCrc32(buf, crcOffset) !== expectedCrc32) return null;
+
+  const computedReplaySha = computeSha256Bytes(RP1_CARTRIDGE_PREFIX, buf.subarray(0, digestOffset));
+  if (!bytesEqual8(buf, digestOffset, computedReplaySha, 0)) return null;
+
+  const simSeed = dv.getUint32(4, true) >>> 0;
+  const totalUj = dv.getUint32(8, true) >>> 0;
+  const sfpLo = dv.getUint32(12, true) >>> 0;
+  const sfpHi = dv.getUint32(16, true) >>> 0;
+  const stateFingerprint = `0x${sfpHi.toString(16).padStart(8, '0')}${sfpLo.toString(16).padStart(8, '0')}`;
+  const issuedEpochMin = dv.getUint32(24, true) >>> 0;
+  const totalFrames = dv.getUint16(28, true);
+  const rleCount = dv.getUint16(30, true);
+  const peakComboOrSpeed = dv.getUint16(32, true);
+  const finalScorePacked = dv.getUint16(34, true);
+  if (totalFrames === 0 || rleCount === 0) return null;
+
+  const actors: Rp1ActorEntry[] = [];
+  const seenSquares = new Set<number>();
+  let off = 36;
+
+  for (let idx = 0; idx < actorCount; idx++) {
+    if (off + 7 > digestOffset) return null;
+    const sqRot = buf[off];
+    if ((sqRot & 0xc0) !== 0) return null;
+    const rotQuarter = ((sqRot >> 4) & 0x03) as 0 | 1 | 2 | 3;
+    const sqIdx = sqRot & 0x0f;
+    if (seenSquares.has(sqIdx)) return null;
+    seenSquares.add(sqIdx);
+
+    let callsign = '';
+    for (let k = 0; k < 4; k++) {
+      const ch = buf[off + 1 + k];
+      const ok = (ch >= 0x41 && ch <= 0x5a) || (ch >= 0x30 && ch <= 0x39) || ch === 0x5f;
+      if (!ok) return null;
+      callsign += String.fromCharCode(ch);
+    }
+
+    const tokenLen = dv.getUint16(off + 5, true);
+    if (tokenLen < 4 || off + 7 + tokenLen > digestOffset) return null;
+
+    let actorToken = '';
+    for (let j = 0; j < tokenLen; j++) {
+      const b = buf[off + 7 + j];
+      if (b < 0x21 || b > 0x7e) return null;
+      actorToken += String.fromCharCode(b);
+    }
+
+    const validActor = validateRp1ActorToken(actorToken);
+    if (!validActor) return null;
+
+    const fileIdx = sqIdx & 0x03;
+    const rankIdx = (sqIdx >> 2) & 0x03;
+    const sq = `${String.fromCharCode(97 + fileIdx)}${rankIdx + 1}`;
+    const cleanCallsign = callsign.replace(/_+$/, '') || callsign;
+
+    actors.push({
+      actorIdx: idx,
+      sqRot,
+      rotQuarter,
+      rotationDeg: (rotQuarter * 90) as 0 | 90 | 180 | 270,
+      sqIdx,
+      sq,
+      fileIdx,
+      rankIdx,
+      callsign,
+      cleanCallsign,
+      actorProtocol: validActor.protocol,
+      actorToken,
+      accentHex: validActor.accentHex,
+      isWinner: winnerActor === idx,
+    });
+
+    off += 7 + tokenLen;
+  }
+
+  if (off + rleCount * 4 !== digestOffset) return null;
+
+  const rleStream: Rp1RleEntry[] = [];
+  let holdSum = 0;
+  for (let r = 0; r < rleCount; r++) {
+    const holdFrames = buf[off];
+    const eventCode = buf[off + 1];
+    const inputsMask = dv.getUint16(off + 2, true);
+    if (holdFrames < 1 || eventCode > 7) return null;
+    holdSum += holdFrames;
+    rleStream.push({
+      rleIdx: r,
+      holdFrames,
+      eventCode,
+      inputsMask,
+    });
+    off += 4;
+  }
+
+  if (holdSum !== totalFrames) return null;
+
+  let milesCount = 0;
+  for (let m = 0; m < 5; m++) {
+    if ((milesMask & (1 << m)) !== 0) milesCount++;
+  }
+
+  const cleanReplay = replayTag.replace(/_+$/, '') || replayTag;
+  const winnerCallsign =
+    winnerActor === 0
+      ? (actors[0]?.cleanCallsign ?? cleanReplay)
+      : winnerActor === 1
+        ? (actors[1]?.cleanCallsign ?? cleanReplay)
+        : actors.map((a) => a.cleanCallsign).join('+');
+
+  return {
+    version: 1,
+    cartridgeFlags,
+    shellTheme,
+    shellThemeName: RP1_SHELL_THEMES[shellTheme],
+    mileDomain,
+    mileDomainName: RP1_MILE_DOMAINS[mileDomain],
+    actorCount,
+    tickRateHz,
+    winnerAndMiles,
+    winnerActor,
+    winnerCallsign,
+    milesMask,
+    milesCount,
+    simSeed,
+    totalUj,
+    totalJoules: Math.round((totalUj / 1_000_000) * 100) / 100,
+    stateFingerprint,
+    replayTag,
+    cleanReplay,
+    issuedEpochMin,
+    totalFrames,
+    durationSec: Math.round((totalFrames / tickRateHz) * 100) / 100,
+    rleCount,
+    peakComboOrSpeed,
+    finalScorePacked,
+    scoreA: (finalScorePacked >> 8) & 0xff,
+    scoreB: finalScorePacked & 0xff,
+    catalogId: `RP1-${cleanReplay}`,
+    squaresLabel: actors.map((a) => a.sq).join('·'),
+    callsignsLabel: actors.map((a) => a.cleanCallsign).join(' vs '),
+    actors,
+    rleStream,
+    replayHash: bytesToUpperHex(buf, digestOffset, 8),
+    crc32: expectedCrc32,
+    hasRefereeSig,
+  };
+}
+
+function decodeCfs1Payload(token: string): DecodedCfs1Signal | null {
+  if (!token.startsWith('CFS1-')) return null;
+  const bodyB64 = token.slice(5);
+  if (!bodyB64) return null;
+  const buf = decodeBase64UrlBytes(bodyB64);
+  if (!buf || buf.length < 18 + 4 + 22 + 32 + 1 + 4 || buf[0] !== 0x01) return null;
+
+  const flags = buf[1];
+  if ((flags & 0x02) !== 0) return null;
+  const dtlsIdx = (flags >> 6) & 0x03;
+  const gameMode = (flags >> 2) & 0x07;
+  const isAnswer = (flags & 0x01) === 1;
+
+  const ufragLen = buf[2];
+  const pwdLen = buf[3];
+  if (ufragLen < 4 || ufragLen > 32 || pwdLen < 22 || pwdLen > 64) return null;
+
+  let callsign = '';
+  for (let i = 12; i < 16; i++) {
+    const ch = buf[i];
+    const ok = (ch >= 0x41 && ch <= 0x5a) || (ch >= 0x30 && ch <= 0x39) || ch === 0x5f;
+    if (!ok) return null;
+    callsign += String.fromCharCode(ch);
+  }
+
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const crcOffset = buf.length - 4;
+  const expectedCrc32 = dv.getUint32(crcOffset, true) >>> 0;
+  if (computeIeeeCrc32(buf, crcOffset) !== expectedCrc32) return null;
+
+  const sessionId = dv.getUint32(4, true) >>> 0;
+  const roomSeed = dv.getUint32(8, true) >>> 0;
+  const sctpPort = dv.getUint16(16, true);
+  if (sctpPort === 0) return null;
+
+  let off = 18;
+  if (off + ufragLen + pwdLen + 32 + 1 > crcOffset) return null;
+
+  let ufrag = '';
+  for (let i = 0; i < ufragLen; i++) {
+    const b = buf[off + i];
+    if (b < 0x21 || b > 0x7e) return null;
+    ufrag += String.fromCharCode(b);
+  }
+  off += ufragLen;
+
+  let pwd = '';
+  for (let i = 0; i < pwdLen; i++) {
+    const b = buf[off + i];
+    if (b < 0x21 || b > 0x7e) return null;
+    pwd += String.fromCharCode(b);
+  }
+  off += pwdLen;
+
+  const dtlsSha256Hex = bytesToUpperHex(buf, off, 32);
+  const fpOctets: string[] = [];
+  for (let i = 0; i < 32; i++) {
+    fpOctets.push(buf[off + i].toString(16).padStart(2, '0').toUpperCase());
+  }
+  const dtlsSdpFingerprint = fpOctets.join(':');
+  off += 32;
+
+  const candCount = buf[off];
+  off += 1;
+  if (candCount > 8 || off + candCount * 8 !== crcOffset) return null;
+
+  const candidates: Cfs1IceCandidate[] = [];
+  for (let c = 0; c < candCount; c++) {
+    const ip = `${buf[off]}.${buf[off + 1]}.${buf[off + 2]}.${buf[off + 3]}`;
+    const port = dv.getUint16(off + 4, true);
+    const candTypeByte = buf[off + 6];
+    const component = buf[off + 7];
+    if (port === 0 || candTypeByte > 3 || component === 0) return null;
+    candidates.push({
+      ip,
+      port,
+      candType: CFS1_CANDIDATE_TYPES[candTypeByte],
+      component,
+    });
+    off += 8;
+  }
+
+  return {
+    version: 1,
+    flags,
+    dtlsSetup: CFS1_DTLS_SETUPS[dtlsIdx],
+    gameMode,
+    isAnswer,
+    sdpType: isAnswer ? 'answer' : 'offer',
+    ufragLen,
+    pwdLen,
+    sessionId,
+    roomSeed,
+    callsign,
+    cleanCallsign: callsign.replace(/_+$/, '') || callsign,
+    sctpPort,
+    ufrag,
+    pwd,
+    dtlsSha256Hex,
+    dtlsSdpFingerprint,
+    candCount,
+    candidates,
+    crc32: expectedCrc32,
+  };
+}
+
 function isValidCardTokenCandidate(candidate: string): boolean {
   if (DIGICARD_TOKEN_RE.test(candidate)) return true;
   if (candidate.startsWith('WS1-')) return decodeWs1Payload(candidate) !== null;
@@ -2363,6 +2844,7 @@ function isValidCardTokenCandidate(candidate: string): boolean {
   if (candidate.startsWith('PV1-')) return decodePv1Payload(candidate) !== null;
   if (candidate.startsWith('PV2-')) return decodePv2Payload(candidate) !== null;
   if (candidate.startsWith('TR1-')) return decodeTr1Payload(candidate) !== null;
+  if (candidate.startsWith('RP1-')) return decodeRp1Payload(candidate) !== null;
   return false;
 }
 
@@ -2396,6 +2878,10 @@ export function extractDigiCardToken(raw: string | null | undefined): string | n
         'pv1_token',
         'pv2_token',
         'tr1_token',
+        'rp1_token',
+        'rp1_code',
+        'rp1',
+        'rp',
         'tr1_code',
         'tr1',
         'tr',
@@ -2439,6 +2925,44 @@ export function extractDigiCardToken(raw: string | null | undefined): string | n
 export function decodeDigiCardSummary(rawToken: string | null | undefined): SovereignCardSummary | null {
   const token = extractDigiCardToken(rawToken);
   if (!token) return null;
+
+  if (token.startsWith('RP1-')) {
+    const rp1 = decodeRp1Payload(token);
+    if (!rp1) return null;
+    const rp1Summary: VoxelCampRp1Summary = { token, ...rp1 };
+    const rank: VoxelCampSovereignRank =
+      rp1.milesCount >= 5 || rp1.totalFrames >= 1000
+        ? 'Sovereign Architect'
+        : rp1.actorCount >= 2 || rp1.rleCount >= 8
+          ? 'Meister Polymath'
+          : 'Kruzhok Inventor';
+    return {
+      token,
+      format: 'RP1',
+      origin: 'voxelcamp',
+      uid: rp1.cleanReplay,
+      elo: 1200 + rp1.peakComboOrSpeed,
+      wins: rp1.scoreA,
+      losses: rp1.scoreB,
+      captures: 0,
+      promotions: 0,
+      verses: rp1.rleCount,
+      stage: Math.min(5, Math.max(1, rp1.milesCount)),
+      rarity: rank,
+      hasChessFeats: false,
+      hasVoxelCampFeats: true,
+      vcCatalogId: rp1.catalogId,
+      vcBiome: 'Signal Foundry',
+      vcSovereignRank: rank,
+      vcMasteredCount: Math.min(12, rp1.rleCount),
+      vcVivaPassed: true,
+      vcShadowboxPassed: rp1.actorCount >= 2,
+      vcJoulesUj: rp1.totalUj,
+      vcVoxelCount: rp1.rleCount,
+      vcDesignSeed: rp1.simSeed,
+      rp1Summary,
+    };
+  }
 
   if (token.startsWith('TR1-')) {
     const tr1 = decodeTr1Payload(token);
@@ -2939,6 +3463,45 @@ export function decodeTr1BracketToken(
 export const decodeTr1Token = decodeTr1BracketToken;
 export const decodeVoxelCampTr1Token = decodeTr1BracketToken;
 
+/** Decode a FIPS 180-4 SHA-256 & IEEE-CRC-32-verified RP1- Bit-Exact Match & Verse Duel Replay Cartridge token completely offline in browser memory. */
+export function decodeRp1ReplayToken(
+  rawToken: string | null | undefined,
+): VoxelCampRp1Summary | null {
+  const token = extractDigiCardToken(rawToken);
+  if (!token || !token.startsWith('RP1-')) return null;
+  const rp1 = decodeRp1Payload(token);
+  return rp1 ? { token, ...rp1 } : null;
+}
+
+export const decodeRp1Token = decodeRp1ReplayToken;
+export const decodeVoxelCampRp1Token = decodeRp1ReplayToken;
+
+/** Decode an IEEE-CRC-32-verified CFS1- Zero-Server Air-Gap WebRTC Peer-to-Peer Stage Handshake token completely offline in browser memory. */
+export function decodeCfs1SignalToken(
+  rawToken: string | null | undefined,
+): Cfs1SignalSummary | null {
+  if (!rawToken) return null;
+  let candidate = rawToken.trim();
+  if (candidate.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(candidate) as Record<string, unknown>;
+      for (const k of ['cfs1_token', 'cfs1', 'signal', 'token', 'im']) {
+        if (typeof parsed[k] === 'string' && (parsed[k] as string).trim().startsWith('CFS1-')) {
+          candidate = (parsed[k] as string).trim();
+          break;
+        }
+      }
+    } catch {
+      return null;
+    }
+  }
+  if (!candidate.startsWith('CFS1-')) return null;
+  const cfs1 = decodeCfs1Payload(candidate);
+  return cfs1 ? { token: candidate, ...cfs1 } : null;
+}
+
+export const decodeCfs1Token = decodeCfs1SignalToken;
+
 function parseCardFromQueryFragment(fragment: string | null | undefined): SovereignCardSummary | null {
   if (!fragment) return null;
   const direct = decodeDigiCardSummary(fragment);
@@ -2957,6 +3520,8 @@ function parseCardFromQueryFragment(fragment: string | null | undefined): Sovere
       'mp1',
       'dm',
       'dm1',
+      'rp1',
+      'rp',
       'tr1',
       'tr',
       'pv2',
@@ -3014,6 +3579,8 @@ export function getActiveDigiCardToken(
         extractDigiCardToken(searchParams.get('mp1')) ??
         extractDigiCardToken(searchParams.get('dm')) ??
         extractDigiCardToken(searchParams.get('dm1')) ??
+        extractDigiCardToken(searchParams.get('rp1')) ??
+        extractDigiCardToken(searchParams.get('rp')) ??
         extractDigiCardToken(searchParams.get('tr1')) ??
         extractDigiCardToken(searchParams.get('tr')) ??
         extractDigiCardToken(searchParams.get('pv2')) ??
@@ -3029,6 +3596,8 @@ export function getActiveDigiCardToken(
         extractDigiCardToken(hashParams.get('mp1')) ??
         extractDigiCardToken(hashParams.get('dm')) ??
         extractDigiCardToken(hashParams.get('dm1')) ??
+        extractDigiCardToken(hashParams.get('rp1')) ??
+        extractDigiCardToken(hashParams.get('rp')) ??
         extractDigiCardToken(hashParams.get('tr1')) ??
         extractDigiCardToken(hashParams.get('tr')) ??
         extractDigiCardToken(hashParams.get('pv2')) ??
@@ -3059,7 +3628,7 @@ export function getActiveDigiCardToken(
     }
     for (let i = 0; i < storage.length; i++) {
       const key = storage.key(i);
-      if (key && /digicard|sovereign|(?:im[12]|ws1?|vc1?|wb1?|sp1?|mp1?|dm1?|pv[12]?|tr1?)[_-]?token/i.test(key)) {
+      if (key && /digicard|sovereign|(?:im[12]|ws1?|vc1?|wb1?|sp1?|mp1?|dm1?|pv[12]?|tr1?|rp1?)[_-]?token/i.test(key)) {
         const token = extractDigiCardToken(storage.getItem(key));
         if (token) return token;
       }
@@ -3103,6 +3672,9 @@ export function getChessFighterWorldTourUrl(tokenOverride?: string | null): stri
  */
 export function getChessFighterMonumentUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
+  if (token && token.startsWith('RP1-')) {
+    return `https://chessfighter.inspiredmile.com/#rp1=${encodeURIComponent(token)}`;
+  }
   if (token && token.startsWith('TR1-')) {
     return `https://chessfighter.inspiredmile.com/#tr1=${encodeURIComponent(token)}`;
   }
@@ -3132,8 +3704,9 @@ export function getChessFighterMonumentUrl(tokenOverride?: string | null): strin
 
 function resolve3dExportCollection(
   token: string | null,
-): 'blueprints' | 'dioramas' | 'passports' | 'convoys' | 'brackets' | null {
+): 'blueprints' | 'dioramas' | 'passports' | 'convoys' | 'brackets' | 'replays' | null {
   if (!token) return null;
+  if (token.startsWith('RP1-')) return 'replays';
   if (token.startsWith('TR1-')) return 'brackets';
   if (token.startsWith('PV2-')) return 'convoys';
   if (token.startsWith('PV1-')) return 'passports';
@@ -3223,12 +3796,27 @@ export function getBracketWallchartSvgUrl(tokenOverride?: string | null): string
 export const getBlueprintWallchartSvgUrl = getBracketWallchartSvgUrl;
 
 /**
+ * Build the Printable Replay Cartridge Zoetrope Storyboard `.SVG` keepsake endpoint URL
+ * (`/ws/replays/storyboard.svg?token=<RP1>`) when a verified `RP1-` token is active, or `null` otherwise.
+ */
+export function getReplayStoryboardSvgUrl(tokenOverride?: string | null): string | null {
+  const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
+  if (!token || !token.startsWith('RP1-')) return null;
+  return `https://chessfighter.inspiredmile.com/ws/replays/storyboard.svg?token=${encodeURIComponent(token)}`;
+}
+
+export const getBlueprintStoryboardSvgUrl = getReplayStoryboardSvgUrl;
+
+/**
  * Build the Fourth-Mile VoxelCamp Kruzhok URL, carrying `?wb1=<WB1>` for WB1 Workbenches,
  * `#vc=<VC1>` for VC1 Blueprints, `#ws=<WS1>` for WS1 Vinyl LPs, or `#card=<IM>` for DigiCards.
  */
 export function getVoxelCampUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (!token) return 'https://voxelcamp.inspiredmile.com/';
+  if (token.startsWith('RP1-')) {
+    return `https://voxelcamp.inspiredmile.com/?rp1=${encodeURIComponent(token)}`;
+  }
   if (token.startsWith('TR1-')) {
     return `https://voxelcamp.inspiredmile.com/?tr1=${encodeURIComponent(token)}`;
   }
@@ -3261,13 +3849,16 @@ export function getVoxelCampUrl(tokenOverride?: string | null): string {
 
 /**
  * Build the Waysong Ezo Road-Song URL, carrying `#ws=<WS1>` for WS1 Vinyl LPs,
- * `#vc=<VC1>`, `#wb1=<WB1>`, `#sp=<SP1>`, `#mp=<MP1>`, `#dm=<DM1>`, `#pv=<PV1>`, `#pv2=<PV2>`, `#tr1=<TR1>`, or `#card=<IM>`.
+ * `#vc=<VC1>`, `#wb1=<WB1>`, `#sp=<SP1>`, `#mp=<MP1>`, `#dm=<DM1>`, `#pv=<PV1>`, `#pv2=<PV2>`, `#tr1=<TR1>`, `#rp1=<RP1>`, or `#card=<IM>`.
  */
 export function getWaysongUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (!token) return 'https://waysong.inspiredmile.com/';
   if (token.startsWith('WS1-')) {
     return `https://waysong.inspiredmile.com/#ws=${encodeURIComponent(token)}`;
+  }
+  if (token.startsWith('RP1-')) {
+    return `https://waysong.inspiredmile.com/#rp1=${encodeURIComponent(token)}`;
   }
   if (token.startsWith('TR1-')) {
     return `https://waysong.inspiredmile.com/#tr1=${encodeURIComponent(token)}`;
@@ -3298,13 +3889,16 @@ export function getWaysongUrl(tokenOverride?: string | null): string {
 
 /**
  * Build the Inspired Mile Card Ledger URL, carrying `#ws=<WS1>` for WS1 Vinyl LPs,
- * `#vc=<VC1>`, `#wb1=<WB1>`, `#sp=<SP1>`, `#mp=<MP1>`, `#dm=<DM1>`, `#pv=<PV1>`, `#pv2=<PV2>`, `#tr1=<TR1>`, or `#card=<IM>`.
+ * `#vc=<VC1>`, `#wb1=<WB1>`, `#sp=<SP1>`, `#mp=<MP1>`, `#dm=<DM1>`, `#pv=<PV1>`, `#pv2=<PV2>`, `#tr1=<TR1>`, `#rp1=<RP1>`, or `#card=<IM>`.
  */
 export function getInspiredMileCardLedgerUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (!token) return 'https://inspiredmile.com/card';
   if (token.startsWith('WS1-')) {
     return `https://inspiredmile.com/card#ws=${encodeURIComponent(token)}`;
+  }
+  if (token.startsWith('RP1-')) {
+    return `https://inspiredmile.com/card#rp1=${encodeURIComponent(token)}`;
   }
   if (token.startsWith('TR1-')) {
     return `https://inspiredmile.com/card#tr1=${encodeURIComponent(token)}`;

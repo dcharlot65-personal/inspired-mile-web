@@ -9,6 +9,8 @@ import {
   CANONICAL_PV1_PASSPORT_TOKEN,
   CANONICAL_PV2_CONVOY_COMPACT_TOKEN,
   CANONICAL_PV2_GUILD_CHARTER_TOKEN,
+  CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN,
+  CANONICAL_RP1_PENTATHLON_REEL_TOKEN,
   CANONICAL_SP1_CRYO_TOKEN,
   CANONICAL_TR1_FINAL_FOUR_TOKEN,
   CANONICAL_TR1_GRAND_REGATTA_TOKEN,
@@ -500,6 +502,65 @@ describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
       expect(
         parseVrCrossMileContext({
           search: `?tr1=${CANONICAL_TR1_GRAND_REGATTA_TOKEN.slice(0, -1)}${flip}`,
+          hash: '',
+        }),
+      ).toBeNull();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('parses ?rp1=RP1-..., #rp1=RP1-..., and ?card=RP1-... Replay Cartridge tokens offline with zero fetch calls', () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    const store: Record<string, string> = {};
+    const mockStorage = {
+      getItem: (k: string) => store[k] ?? null,
+      setItem: (k: string, v: string) => {
+        store[k] = v;
+      },
+    };
+    try {
+      const enc = encodeURIComponent(CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN);
+      for (const loc of [
+        { search: `?rp1=${CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN}`, hash: '' },
+        { search: '', hash: `#rp1=${CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN}` },
+        { search: `?rp=${CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN}`, hash: '' },
+        { search: `?card=${CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN}`, hash: '' },
+        { search: '', hash: `#card=${CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN}` },
+      ]) {
+        const ctx = parseVrCrossMileContext(loc, mockStorage);
+        expect(ctx).not.toBeNull();
+        expect(ctx?.kind).toBe('vc1');
+        expect(ctx?.stageMotif).toBe('vc1');
+        expect(ctx?.rp1Summary?.catalogId).toBe('RP1-CF44');
+        expect(ctx?.rp1Summary?.totalFrames).toBe(720);
+        expect(ctx?.rp1Summary?.tickRateHz).toBe(120);
+        expect(ctx?.chipText).toBe('RP1 · RP1-CF44 · 720f@120Hz · KATO vs SORA · #193DF695');
+        expect(ctx?.storyHref).toBe(`/story?rp1=${enc}`);
+        expect(ctx?.theatreHref).toBe(`/theatre?rp1=${enc}`);
+        expect(ctx?.voxelcampHref).toBe(`https://voxelcamp.inspiredmile.com/?rp1=${enc}`);
+        expect(ctx?.usdzHref).toBe(`https://chessfighter.inspiredmile.com/ws/replays/usdz?token=${enc}`);
+        expect(ctx?.glbHref).toBe(`https://chessfighter.inspiredmile.com/ws/replays/glb?token=${enc}`);
+        expect(ctx?.stlHref).toBe(`https://chessfighter.inspiredmile.com/ws/replays/stl?token=${enc}`);
+        expect(ctx?.threeMfHref).toBe(`https://chessfighter.inspiredmile.com/ws/replays/3mf?token=${enc}`);
+        expect(ctx?.storyboardSvgHref).toBe(
+          `https://chessfighter.inspiredmile.com/ws/replays/storyboard.svg?token=${enc}`,
+        );
+        expect(ctx?.wallchartSvgHref).toBeNull();
+        expect(ctx?.charterSvgHref).toBeNull();
+        expect(ctx?.chessHref).toBe(`https://chessfighter.inspiredmile.com/#rp1=${enc}`);
+      }
+      expect(store['cf-digicard']).toBe(CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN);
+      expect(
+        parseVrCrossMileContext({ search: `?rp1=${CANONICAL_RP1_PENTATHLON_REEL_TOKEN}`, hash: '' })
+          ?.rp1Summary?.totalFrames,
+      ).toBe(1440);
+      const flip = CANONICAL_RP1_PENTATHLON_REEL_TOKEN.endsWith('A') ? 'B' : 'A';
+      expect(
+        parseVrCrossMileContext({
+          search: `?rp1=${CANONICAL_RP1_PENTATHLON_REEL_TOKEN.slice(0, -1)}${flip}`,
           hash: '',
         }),
       ).toBeNull();

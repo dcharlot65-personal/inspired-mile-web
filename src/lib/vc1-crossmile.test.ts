@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CURATED_WAYSONG_LP } from './spoken-portal';
 import {
+  CANONICAL_CFS1_OFFER_TOKEN,
   CANONICAL_DM1_KRUZHOK_TOKEN,
   CANONICAL_DM1_SHOWCASE_TOKEN,
   CANONICAL_MP1_NEURAL_TOKEN,
@@ -9,6 +10,8 @@ import {
   CANONICAL_PV1_PASSPORT_TOKEN,
   CANONICAL_PV2_CONVOY_COMPACT_TOKEN,
   CANONICAL_PV2_GUILD_CHARTER_TOKEN,
+  CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN,
+  CANONICAL_RP1_PENTATHLON_REEL_TOKEN,
   CANONICAL_SP1_CRYO_TOKEN,
   CANONICAL_TR1_FINAL_FOUR_TOKEN,
   CANONICAL_TR1_GRAND_REGATTA_TOKEN,
@@ -18,17 +21,21 @@ import {
   MP1_CATEGORIES,
   PV1_SLOT_SPECS,
   PV2_FORMATIONS,
+  RP1_MILE_DOMAINS,
+  RP1_SHELL_THEMES,
   SP1_SPECIMEN_CATALOG,
   TR1_FORMATS,
   TR1_TROPHY_THEMES,
   VOXELCAMP_BIOMES,
   VOXELCAMP_MATERIAL_NAMES,
   computeSha256Bytes,
+  decodeCfs1SignalToken,
   decodeDigiCardSummary,
   decodeDm1DioramaToken,
   decodeMp1ManuscriptToken,
   decodePv1PassportToken,
   decodePv2ConvoyToken,
+  decodeRp1ReplayToken,
   decodeSp1Token,
   decodeTr1BracketToken,
   decodeVoxelCampVc1Token,
@@ -43,6 +50,7 @@ import {
   getConvoyCharterSvgUrl,
   getEffectiveVc1RenderOps,
   getInspiredMileCardLedgerUrl,
+  getReplayStoryboardSvgUrl,
   getMp1CategorySpec,
   getSp1SpecimenSpec,
   getVc1MaterialSpec,
@@ -1234,5 +1242,201 @@ describe('VC1- VoxelCamp Mastery & Blueprint offline codec & Cross-Mile routing'
     );
     expect(getConvoyCharterSvgUrl(CANONICAL_TR1_FINAL_FOUR_TOKEN)).toBeNull();
     expect(getBracketWallchartSvgUrl(tamperedTr1)).toBeNull();
+    expect(getReplayStoryboardSvgUrl(CANONICAL_TR1_FINAL_FOUR_TOKEN)).toBeNull();
+  });
+
+  it('decodes CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN, CANONICAL_RP1_PENTATHLON_REEL_TOKEN & CANONICAL_CFS1_OFFER_TOKEN, enforces RLE/SHA-256/CRC-32 invariants, and routes RP1 to /ws/replays/* keepsakes', () => {
+    expect(RP1_MILE_DOMAINS).toEqual([
+      'Chess Fighter 120Hz Duel',
+      'Waysong Northern Time-Trial',
+      'VoxelCamp Contraption Run',
+      'Sonnet Man Iambic Verse Duel',
+      'Five-Mile Pentathlon Relay',
+    ]);
+    expect(RP1_SHELL_THEMES).toEqual([
+      'Obsidian & Gold Brass Cartridge',
+      'Kruzhok Translucent Cyan Shell',
+      'Arden Crimson Velvet Zoetrope',
+      'Ezo Forest Verdigris Reel',
+    ]);
+
+    expect(CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN.length).toBe(280);
+    expect(CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN.length).toBeLessThanOrEqual(416);
+    const duel = decodeRp1ReplayToken(CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN);
+    expect(duel).not.toBeNull();
+    expect(duel).toMatchObject({
+      version: 1,
+      actorCount: 2,
+      mileDomain: 0,
+      mileDomainName: 'Chess Fighter 120Hz Duel',
+      shellTheme: 0,
+      shellThemeName: 'Obsidian & Gold Brass Cartridge',
+      tickRateHz: 120,
+      winnerActor: 0,
+      milesMask: 0x1f,
+      milesCount: 5,
+      simSeed: 0x1003f1aa,
+      totalUj: 640_000,
+      stateFingerprint: '0x3faa61ca0221a259',
+      replayTag: 'CF44',
+      catalogId: 'RP1-CF44',
+      totalFrames: 720,
+      rleCount: 12,
+      peakComboOrSpeed: 14,
+      finalScorePacked: 0x0302,
+      scoreA: 3,
+      scoreB: 2,
+      replayHash: '193DF695B600B6BE',
+      crc32: 0xa3b38f22,
+      squaresLabel: 'b1·c2',
+      callsignsLabel: 'KATO vs SORA',
+    });
+    expect(duel?.actors.map((a) => [a.callsign, a.sq, a.rotationDeg, a.actorProtocol, a.isWinner])).toEqual([
+      ['KATO', 'b1', 0, 'IM1', true],
+      ['SORA', 'c2', 90, 'WS1', false],
+    ]);
+    expect(duel?.rleStream.reduce((acc, s) => acc + s.holdFrames, 0)).toBe(720);
+
+    expect(CANONICAL_RP1_PENTATHLON_REEL_TOKEN.length).toBe(275);
+    expect(CANONICAL_RP1_PENTATHLON_REEL_TOKEN.length).toBeLessThanOrEqual(416);
+    const reel = decodeRp1ReplayToken(CANONICAL_RP1_PENTATHLON_REEL_TOKEN);
+    expect(reel).not.toBeNull();
+    expect(reel).toMatchObject({
+      version: 1,
+      actorCount: 2,
+      mileDomain: 4,
+      mileDomainName: 'Five-Mile Pentathlon Relay',
+      shellTheme: 1,
+      shellThemeName: 'Kruzhok Translucent Cyan Shell',
+      tickRateHz: 120,
+      winnerActor: 2,
+      milesMask: 0x1f,
+      totalUj: 1_280_000,
+      stateFingerprint: '0x7bc49012e855d301',
+      replayTag: 'RG08',
+      catalogId: 'RP1-RG08',
+      totalFrames: 1440,
+      rleCount: 8,
+      peakComboOrSpeed: 188,
+      finalScorePacked: 0x0505,
+      replayHash: '8F5A4FC22C293358',
+      crc32: 0xd7980596,
+      squaresLabel: 'a3·d4',
+      callsignsLabel: 'MIRA vs MIRL',
+    });
+    expect(reel?.actors.map((a) => [a.callsign, a.sq, a.rotationDeg, a.actorProtocol, a.isWinner])).toEqual([
+      ['MIRA', 'a3', 270, 'VC1', false],
+      ['MIRL', 'd4', 180, 'MP1', false],
+    ]);
+
+    const toB64Url = (bytes: Uint8Array): string => {
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    };
+    const sig96 = new Uint8Array(96);
+    sig96[0] = 0x77;
+    const withRefereeSig = `${CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN}.${toB64Url(sig96)}`;
+    expect(decodeRp1ReplayToken(withRefereeSig)?.hasRefereeSig).toBe(true);
+    expect(decodeRp1ReplayToken(`${CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN}.${toB64Url(new Uint8Array(95))}`)).toBeNull();
+    expect(decodeRp1ReplayToken(`${CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN}.${toB64Url(new Uint8Array(97))}`)).toBeNull();
+
+    const rawDuelBin = atob(
+      CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN.slice(4)
+        .replace(/-/g, '+')
+        .replace(/_/g, '/')
+        .padEnd(Math.ceil((CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN.length - 4) / 4) * 4, '='),
+    );
+    const resealRp1 = (mutator: (b: Uint8Array) => void): string => {
+      const b = Uint8Array.from(rawDuelBin, (c) => c.charCodeAt(0));
+      mutator(b);
+      const sha = computeSha256Bytes(
+        new TextEncoder().encode('IM-RP1-CARTRIDGE-v1|'),
+        b.subarray(0, b.length - 12),
+      );
+      b.set(sha.subarray(0, 8), b.length - 12);
+      let crc = 0xffffffff;
+      for (let i = 0; i < b.length - 4; i++) {
+        crc ^= b[i];
+        for (let k = 0; k < 8; k++) {
+          crc = (crc & 1) !== 0 ? (0xedb88320 ^ (crc >>> 1)) >>> 0 : (crc >>> 1) >>> 0;
+        }
+      }
+      new DataView(b.buffer).setUint32(b.length - 4, (crc ^ 0xffffffff) >>> 0, true);
+      return `RP1-${toB64Url(b)}`;
+    };
+    // RLE stream starts at 207 - 12 - 48 = 147
+    expect(decodeRp1ReplayToken(resealRp1((b) => { b[147] += 1; }))).toBeNull(); // sum(holdFrames) != totalFrames
+    expect(decodeRp1ReplayToken(resealRp1((b) => { b[147 + 1] = 8; }))).toBeNull(); // event_code > 7
+    expect(decodeRp1ReplayToken(resealRp1((b) => { b[2] = 45; }))).toBeNull(); // invalid tick_rate_hz
+
+    const flipRp1 = CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN.endsWith('A') ? 'B' : 'A';
+    const tamperedRp1 = `${CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN.slice(0, -1)}${flipRp1}`;
+    expect(decodeRp1ReplayToken(tamperedRp1)).toBeNull();
+
+    // CFS1 Air-Gap WebRTC Signal Token
+    const cfs1 = decodeCfs1SignalToken(CANONICAL_CFS1_OFFER_TOKEN);
+    expect(cfs1).not.toBeNull();
+    expect(cfs1).toMatchObject({
+      version: 1,
+      dtlsSetup: 'actpass',
+      gameMode: 0,
+      isAnswer: false,
+      ufrag: 'kato77im',
+      pwd: 'sovereignAirGapKey2026P2P!',
+      sessionId: 0x43465331,
+      roomSeed: 0x1003f1aa,
+      callsign: 'KATO',
+      sctpPort: 5000,
+      dtlsSha256Hex: 'AA11BB22CC33DD44EE55FF6677889900123456789ABCDEF01122334455667788',
+      candCount: 1,
+      crc32: 0xb71a43fe,
+    });
+    expect(cfs1?.candidates).toEqual([
+      { ip: '192.168.4.21', port: 54321, candType: 'host', component: 1 },
+    ]);
+    expect(decodeCfs1SignalToken(`${CANONICAL_CFS1_OFFER_TOKEN.slice(0, -1)}A`)).toBeNull();
+
+    for (const [s, h] of [
+      [`?rp1=${CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN}`, ''],
+      ['', `#rp1=${CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN}`],
+      [`?card=${CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN}`, ''],
+      ['', `#card=${CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN}`],
+    ] as const) {
+      const ctx = parseStoryCardContext(s, h);
+      expect(ctx?.format).toBe('RP1');
+      expect(ctx?.vcCatalogId).toBe('RP1-CF44');
+      expect(ctx?.rp1Summary?.replayHash).toBe('193DF695B600B6BE');
+    }
+
+    const encRp1 = encodeURIComponent(CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN);
+    expect(getVoxelCampUrl(CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN)).toBe(
+      `https://voxelcamp.inspiredmile.com/?rp1=${encRp1}`,
+    );
+    expect(getChessFighterMonumentUrl(CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/#rp1=${encRp1}`,
+    );
+    expect(getWaysongUrl(CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN)).toBe(
+      `https://waysong.inspiredmile.com/#rp1=${encRp1}`,
+    );
+    expect(getInspiredMileCardLedgerUrl(CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN)).toBe(
+      `https://inspiredmile.com/card#rp1=${encRp1}`,
+    );
+    expect(getBlueprintUsdzUrl(CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/replays/usdz?token=${encRp1}`,
+    );
+    expect(getBlueprintGlbUrl(CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/replays/glb?token=${encRp1}`,
+    );
+    expect(getBlueprintStlUrl(CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/replays/stl?token=${encRp1}`,
+    );
+    expect(getBlueprint3mfUrl(CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/replays/3mf?token=${encRp1}`,
+    );
+    expect(getReplayStoryboardSvgUrl(CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/replays/storyboard.svg?token=${encRp1}`,
+    );
+    expect(getReplayStoryboardSvgUrl(tamperedRp1)).toBeNull();
   });
 });

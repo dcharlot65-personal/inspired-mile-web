@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CANONICAL_CFS1_OFFER_TOKEN,
   CANONICAL_DM1_SHOWCASE_TOKEN,
   CANONICAL_MP1_WETLAB_TOKEN,
   CANONICAL_PV1_PASSPORT_TOKEN,
   CANONICAL_PV2_CONVOY_COMPACT_TOKEN,
+  CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN,
   CANONICAL_TR1_FINAL_FOUR_TOKEN,
   decodeWaysongLpToken,
   parseStoryCardContext,
@@ -467,7 +469,7 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
     dmPlinth.setUrlCrossMileToken(CANONICAL_DM1_SHOWCASE_TOKEN);
     dmPlinth.activateVirtualSync();
     const dmSnap = dmPlinth.snapshot();
-    expect(dmSnap.firmware).toBe('0.7.3-virtual');
+    expect(dmSnap.firmware).toBe('0.7.4-virtual');
     expect(dmSnap.resonance.kind).toBe('vc1');
     expect(dmSnap.resonance.dm1?.catalogId).toBe('DM-5MIL');
     expect(dmSnap.squares.c3.led).toEqual({ sq: 'c3', rgb: SK6812_COLORS.meijiBrass, mode: 'breathe' });
@@ -587,7 +589,7 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
       imp: 1,
       ev: 'chirp_ack',
       ok: true,
-      fw: '0.7.3',
+      fw: '0.7.4',
       profile: 'audible-harp',
       token: CANONICAL_TR1_FINAL_FOUR_TOKEN,
       frames: Math.ceil(CANONICAL_TR1_FINAL_FOUR_TOKEN.length / 16),
@@ -609,6 +611,72 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
       cmd: 'chirp_tx',
       profile: 'audible-harp',
       token: CANONICAL_TR1_FINAL_FOUR_TOKEN,
+    });
+
+    // Seat RP1 Replay Cartridge & CFS1 Air-Gap Signal -> lights actor square c2 (SORA WS1 brass), stamps RP1 & CFS1 NDEF, and runs syncPeerPlinth (p2p_sync / p2p_ack, fw 0.7.4)
+    await dmPlinth.injectLine(
+      JSON.stringify({ imp: 1, ev: 'place', sq: 'a4', rp1: CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN, rot: 0 }),
+    );
+    await dmPlinth.injectLine(
+      JSON.stringify({ imp: 1, ev: 'place', sq: 'b3', cfs1: CANONICAL_CFS1_OFFER_TOKEN, rot: 0 }),
+    );
+    const rp1Snap = dmPlinth.snapshot();
+    expect(rp1Snap.resonance.kind).toBe('vc1');
+    expect(rp1Snap.resonance.rp1?.catalogId).toBe('RP1-CF44');
+    expect(rp1Snap.resonance.rp1?.totalFrames).toBe(720);
+    expect(rp1Snap.resonance.cfs1?.callsign).toBe('KATO');
+    expect(rp1Snap.squares.a4.led).toEqual({
+      sq: 'a4',
+      rgb: SK6812_COLORS.kruzhokCyan,
+      mode: 'pulse',
+    });
+    expect(rp1Snap.squares.b3.led).toEqual({
+      sq: 'b3',
+      rgb: SK6812_COLORS.emerald,
+      mode: 'breathe',
+    });
+    expect(rp1Snap.squares.c2.led).toEqual({
+      sq: 'c2',
+      rgb: SK6812_COLORS.meijiBrass,
+      mode: 'breathe',
+    });
+
+    const rp1NdefAck = await dmPlinth.stampSeatedCard('c3', CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN);
+    expect(rp1NdefAck).toEqual({ imp: 1, ev: 'ack', cmd: 'write_ndef', sq: 'c3', ok: true, err: undefined });
+    expect(dmPlinth.snapshot().squares.c3.im).toBe(CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN);
+
+    const cfs1NdefAck = await dmPlinth.stampSeatedCard('b3', CANONICAL_CFS1_OFFER_TOKEN);
+    expect(cfs1NdefAck).toEqual({ imp: 1, ev: 'ack', cmd: 'write_ndef', sq: 'b3', ok: true, err: undefined });
+    expect(dmPlinth.snapshot().squares.b3.im).toBe(CANONICAL_CFS1_OFFER_TOKEN);
+
+    const p2pAck = await dmPlinth.syncPeerPlinth('KATO', 720, 420);
+    expect(p2pAck).toEqual({
+      imp: 1,
+      ev: 'p2p_ack',
+      ok: true,
+      fw: '0.7.4',
+      peer: 'KATO',
+      frame: 720,
+      rttUs: 420,
+      err: undefined,
+    });
+    expect(dmPlinth.snapshot().peerSync).toEqual({
+      synced: true,
+      peer: 'KATO',
+      frame: 720,
+      rttUs: 420,
+      acked: true,
+    });
+    const p2pTx = dmPlinth
+      .snapshot()
+      .telemetry.find((t) => t.dir === 'tx' && t.line.includes('"cmd":"p2p_sync"'));
+    expect(p2pTx).toBeDefined();
+    expect(JSON.parse(p2pTx!.line)).toEqual({
+      imp: 1,
+      cmd: 'p2p_sync',
+      peer: 'KATO',
+      frame: 720,
+      rtt_us: 420,
     });
   });
 });

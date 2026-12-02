@@ -1,6 +1,6 @@
 /**
  * IMP1 Smart Plinth Wire Protocol v1.0 & Theatre Duel Controller
- * (`esp32s3_imp1_plinth.ino`, firmware >= 0.7.3).
+ * (`esp32s3_imp1_plinth.ino`, firmware >= 0.7.4).
  *
  * Supports three zero-network local transports:
  *   1. Web Bluetooth GATT (`494d5031-0001-4000-8000-564f59414745`,
@@ -9,29 +9,34 @@
  *   2. WebSerial USB-CDC (`115200 8N1`, Espressif `usbVendorId: 0x303a`).
  *   3. Virtual 4x4 Tabletop Simulator (`connectVirtual()`, `injectLine()`,
  *      `tapSquare()`, `rotateSquare()`, `liftSquare()`, `calibrateOpticalPose()`,
- *      `beamAcousticChirp()`).
+ *      `beamAcousticChirp()`, `syncPeerPlinth()`).
  *
  * Zero HTTP/WebSocket requests are ever made by this module.
  */
 import {
+  type Cfs1SignalSummary,
   type DecodedVc1,
   type DecodedWs1,
   type Dm1SquareEntry,
   type Pv2MemberEntry,
+  type Rp1ActorEntry,
   type SovereignCardSummary,
   type Tr1EntrantEntry,
   type VoxelCampDm1Summary,
   type VoxelCampMp1Summary,
   type VoxelCampPv1Summary,
   type VoxelCampPv2Summary,
+  type VoxelCampRp1Summary,
   type VoxelCampSp1Summary,
   type VoxelCampTr1Summary,
   type VoxelCampWb1Summary,
+  decodeCfs1SignalToken,
   decodeDigiCardSummary,
   decodeDm1DioramaToken,
   decodeMp1ManuscriptToken,
   decodePv1PassportToken,
   decodePv2ConvoyToken,
+  decodeRp1ReplayToken,
   decodeSp1Token,
   decodeTr1BracketToken,
   decodeVoxelCampVc1Token,
@@ -165,6 +170,17 @@ export interface Imp1ChirpAckEvent {
   err?: string;
 }
 
+export interface Imp1P2pAckEvent {
+  imp: 1;
+  ev: 'p2p_ack';
+  ok: boolean;
+  fw: string;
+  peer: string;
+  frame: number;
+  rttUs: number;
+  err?: string;
+}
+
 export type Imp1InboundEvent =
   | Imp1HelloEvent
   | Imp1PlaceEvent
@@ -172,7 +188,8 @@ export type Imp1InboundEvent =
   | Imp1LiftEvent
   | Imp1AckEvent
   | Imp1OptPoseAckEvent
-  | Imp1ChirpAckEvent;
+  | Imp1ChirpAckEvent
+  | Imp1P2pAckEvent;
 
 export interface Imp1TelemetryEntry {
   dir: 'rx' | 'tx';
@@ -195,6 +212,14 @@ export interface Imp1AcousticChirpState {
   acked: boolean;
 }
 
+export interface Imp1PeerSyncState {
+  synced: boolean;
+  peer: string | null;
+  frame: number;
+  rttUs: number;
+  acked: boolean;
+}
+
 export interface Imp1StageResonance {
   kind: 'none' | 'vc1' | 'ws1' | 'im';
   token: string | null;
@@ -206,6 +231,8 @@ export interface Imp1StageResonance {
   pv1?: VoxelCampPv1Summary | null;
   pv2?: VoxelCampPv2Summary | null;
   tr1?: VoxelCampTr1Summary | null;
+  rp1?: VoxelCampRp1Summary | null;
+  cfs1?: Cfs1SignalSummary | null;
   ws1: (DecodedWs1 & { token: string }) | null;
   card: SovereignCardSummary | null;
 }
@@ -218,6 +245,7 @@ export interface Imp1PlinthSnapshot {
   resonance: Imp1StageResonance;
   opticalPose: Imp1OpticalPoseState;
   acousticChirp: Imp1AcousticChirpState;
+  peerSync: Imp1PeerSyncState;
   telemetry: readonly Imp1TelemetryEntry[];
   lastAck: Imp1AckEvent | null;
 }
@@ -335,7 +363,7 @@ export function parseImp1Event(line: string): Imp1InboundEvent | null {
     return {
       imp: 1,
       ev: 'hello',
-      fw: typeof raw.fw === 'string' && raw.fw.trim() ? raw.fw.trim() : '0.7.3',
+      fw: typeof raw.fw === 'string' && raw.fw.trim() ? raw.fw.trim() : '0.7.4',
       board: typeof raw.board === 'string' ? raw.board : undefined,
       grid: typeof raw.grid === 'string' ? raw.grid : '4x4',
     };
@@ -347,11 +375,17 @@ export function parseImp1Event(line: string): Imp1InboundEvent | null {
     const rawIm =
       typeof raw.im === 'string'
         ? raw.im.trim()
-        : typeof raw.tr1 === 'string'
-          ? raw.tr1.trim()
-          : typeof raw.tr === 'string'
-            ? raw.tr.trim()
-            : typeof raw.pv2 === 'string'
+        : typeof raw.rp1 === 'string'
+          ? raw.rp1.trim()
+          : typeof raw.rp === 'string'
+            ? raw.rp.trim()
+            : typeof raw.cfs1 === 'string'
+              ? raw.cfs1.trim()
+              : typeof raw.tr1 === 'string'
+                ? raw.tr1.trim()
+                : typeof raw.tr === 'string'
+                  ? raw.tr.trim()
+                  : typeof raw.pv2 === 'string'
               ? raw.pv2.trim()
               : typeof raw.vc === 'string'
             ? raw.vc.trim()
@@ -453,11 +487,28 @@ export function parseImp1Event(line: string): Imp1InboundEvent | null {
       imp: 1,
       ev: 'chirp_ack',
       ok: raw.ok === undefined ? true : Boolean(raw.ok),
-      fw: typeof raw.fw === 'string' && raw.fw.trim() ? raw.fw.trim() : '0.7.3',
+      fw: typeof raw.fw === 'string' && raw.fw.trim() ? raw.fw.trim() : '0.7.4',
       profile:
         typeof raw.profile === 'string' && raw.profile.trim() ? raw.profile.trim() : 'audible-harp',
       token: typeof raw.token === 'string' ? raw.token.trim() : '',
       frames: Number.isFinite(framesNum) && framesNum > 0 ? Math.trunc(framesNum) : undefined,
+      err: typeof raw.err === 'string' ? raw.err : undefined,
+    };
+  }
+
+  if (ev === 'p2p_ack') {
+    const rawFrame = raw.frame ?? raw.frame_idx ?? 0;
+    const frameNum = typeof rawFrame === 'number' ? rawFrame : Number(rawFrame);
+    const rawRtt = raw.rtt_us ?? raw.rttUs ?? raw.rtt ?? 0;
+    const rttNum = typeof rawRtt === 'number' ? rawRtt : Number(rawRtt);
+    return {
+      imp: 1,
+      ev: 'p2p_ack',
+      ok: raw.ok === undefined ? true : Boolean(raw.ok),
+      fw: typeof raw.fw === 'string' && raw.fw.trim() ? raw.fw.trim() : '0.7.4',
+      peer: typeof raw.peer === 'string' && raw.peer.trim() ? raw.peer.trim() : 'PEER',
+      frame: Number.isFinite(frameNum) ? Math.max(0, Math.trunc(frameNum)) : 0,
+      rttUs: Number.isFinite(rttNum) ? Math.max(0, Math.trunc(rttNum)) : 0,
       err: typeof raw.err === 'string' ? raw.err : undefined,
     };
   }
@@ -522,17 +573,40 @@ function tr1EntrantToLed(sq: Imp1Square, entrant: Tr1EntrantEntry): Imp1SquareLe
   return { sq, rgb: SK6812_COLORS.kruzhokCyan, mode: 'breathe' };
 }
 
-/** Compute the 16-square SK6812 LED ring state from the current DuelSession, seated cards, and optional DM1 / PV2 / TR1 bays. */
+function rp1ActorToLed(sq: Imp1Square, actor: Rp1ActorEntry): Imp1SquareLed {
+  if (actor.isWinner) {
+    return { sq, rgb: SK6812_COLORS.gold, mode: 'pulse' };
+  }
+  if (actor.actorProtocol === 'WS1') {
+    return { sq, rgb: SK6812_COLORS.meijiBrass, mode: 'breathe' };
+  }
+  if (actor.actorProtocol === 'IM1' || actor.actorProtocol === 'IM2') {
+    return { sq, rgb: SK6812_COLORS.gold, mode: 'breathe' };
+  }
+  return { sq, rgb: SK6812_COLORS.kruzhokCyan, mode: 'breathe' };
+}
+
+function extractImp1Token(raw: string | null | undefined): string | null {
+  const card = extractDigiCardToken(raw);
+  if (card) return card;
+  const cfs1 = decodeCfs1SignalToken(raw);
+  return cfs1 ? cfs1.token : null;
+}
+
+/** Compute the 16-square SK6812 LED ring state from the current DuelSession, seated cards, and optional DM1 / PV2 / TR1 / RP1 bays. */
 export function computePlinthLeds(
   session: DuelSession | undefined,
   squares: Readonly<Record<Imp1Square, Omit<Imp1SquareState, 'led'>>>,
   dm1Entries?: ReadonlyMap<string, Dm1SquareEntry> | null,
   pv2Members?: ReadonlyMap<string, Pv2MemberEntry> | null,
   tr1Entrants?: ReadonlyMap<string, Tr1EntrantEntry> | null,
+  rp1Actors?: ReadonlyMap<string, Rp1ActorEntry> | null,
 ): Imp1SquareLed[] {
   if (!session) {
     return IMP1_SQUARES.map((sq) => {
       if (squares[sq].occupied) return { sq, rgb: SK6812_COLORS.gold, mode: 'solid' };
+      const rp1Actor = rp1Actors?.get(sq);
+      if (rp1Actor) return rp1ActorToLed(sq, rp1Actor);
       const tr1Entrant = tr1Entrants?.get(sq);
       if (tr1Entrant) return tr1EntrantToLed(sq, tr1Entrant);
       const pv2Member = pv2Members?.get(sq);
@@ -622,6 +696,8 @@ export function computePlinthLeds(
     }
 
     if (st.occupied && st.im) {
+      if (decodeRp1ReplayToken(st.im)) return { sq, rgb: SK6812_COLORS.kruzhokCyan, mode: 'pulse' };
+      if (decodeCfs1SignalToken(st.im)) return { sq, rgb: SK6812_COLORS.emerald, mode: 'breathe' };
       if (decodeTr1BracketToken(st.im)) return { sq, rgb: SK6812_COLORS.gold, mode: 'pulse' };
       if (decodePv2ConvoyToken(st.im)) return { sq, rgb: SK6812_COLORS.kruzhokCyan, mode: 'breathe' };
       if (decodePv1PassportToken(st.im)) return { sq, rgb: SK6812_COLORS.kruzhokCyan, mode: 'breathe' };
@@ -635,6 +711,11 @@ export function computePlinthLeds(
       const ws = decodeWaysongLpToken(st.im);
       if (ws) return { sq, rgb: SK6812_COLORS.meijiBrass, mode: 'breathe' };
       if (decodeDigiCardSummary(st.im)) return { sq, rgb: SK6812_COLORS.gold, mode: 'solid' };
+    }
+
+    const rp1Actor = rp1Actors?.get(sq);
+    if (!st.occupied && rp1Actor) {
+      return rp1ActorToLed(sq, rp1Actor);
     }
 
     const tr1Entrant = tr1Entrants?.get(sq);
@@ -723,6 +804,13 @@ export class Imp1PlinthController {
     frames: 0,
     acked: false,
   };
+  private peerSync: Imp1PeerSyncState = {
+    synced: false,
+    peer: null,
+    frame: 0,
+    rttUs: 0,
+    acked: false,
+  };
 
   private bleDevice: GattDeviceLike | null = null;
   private bleTxChar: GattCharacteristicLike | null = null;
@@ -745,6 +833,10 @@ export class Imp1PlinthController {
   } | null = null;
   private pendingChirpAck: {
     resolve: (ack: Imp1ChirpAckEvent) => void;
+    timer: ReturnType<typeof setTimeout>;
+  } | null = null;
+  private pendingP2pAck: {
+    resolve: (ack: Imp1P2pAckEvent) => void;
     timer: ReturnType<typeof setTimeout>;
   } | null = null;
 
@@ -773,123 +865,147 @@ export class Imp1PlinthController {
     return this.transportMode !== 'disconnected';
   }
 
-  /** Optional URL/hash Cross-Mile token (`?card=WS1-...`, `?dm=DM1-...`) inspected with zero network calls. */
+  /** Optional URL/hash Cross-Mile token (`?card=WS1-...`, `?dm=DM1-...`, `?rp1=RP1-...`, `?cfs1=CFS1-...`) inspected with zero network calls. */
   setUrlCrossMileToken(rawToken: string | null | undefined): void {
-    this.urlTokenResonance = extractDigiCardToken(rawToken);
+    this.urlTokenResonance = extractImp1Token(rawToken);
     this.recomputeLedsOnly(this.opts.getSession());
     this.emitChange();
   }
 
   private computeResonance(): Imp1StageResonance {
-    // Prefer any seated TR1 Bracket, PV2 Convoy, PV1 Passport, DM1 Diorama, MP1 Manuscript, SP1 Cryo-Specimen, WB1 Workbench, VC1 Blueprint, or WS1 LP on the board first, then IM1/IM2 card, then URL token.
+    // Prefer any seated RP1 Replay Cartridge, CFS1 Air-Gap Signal, TR1 Bracket, PV2 Convoy, PV1 Passport, DM1 Diorama, MP1 Manuscript, SP1 Cryo-Specimen, WB1 Workbench, VC1 Blueprint, or WS1 LP on the board first, then IM1/IM2 card, then URL token.
     const seatedTokens: string[] = [];
     for (const sq of IMP1_SQUARES) {
       const im = this.squares[sq].occupied ? this.squares[sq].im : null;
       if (im) seatedTokens.push(im);
     }
+    let seatedCfs1: Cfs1SignalSummary | null = null;
+    for (const im of seatedTokens) {
+      const c = decodeCfs1SignalToken(im);
+      if (c && !seatedCfs1) seatedCfs1 = c;
+    }
+    const urlCfs1 = this.urlTokenResonance ? decodeCfs1SignalToken(this.urlTokenResonance) : null;
+    const activeCfs1 = seatedCfs1 ?? urlCfs1 ?? null;
+
+    for (const im of seatedTokens) {
+      const rp1 = decodeRp1ReplayToken(im);
+      if (rp1) {
+        return { kind: 'vc1', token: rp1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, rp1, cfs1: activeCfs1, ws1: null, card: decodeDigiCardSummary(rp1.token) };
+      }
+    }
     for (const im of seatedTokens) {
       const tr1 = decodeTr1BracketToken(im);
       if (tr1) {
-        return { kind: 'vc1', token: tr1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1, ws1: null, card: decodeDigiCardSummary(tr1.token) };
+        return { kind: 'vc1', token: tr1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1, rp1: null, cfs1: activeCfs1, ws1: null, card: decodeDigiCardSummary(tr1.token) };
       }
     }
     for (const im of seatedTokens) {
       const pv2 = decodePv2ConvoyToken(im);
       if (pv2) {
-        return { kind: 'vc1', token: pv2.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2, tr1: null, ws1: null, card: decodeDigiCardSummary(pv2.token) };
+        return { kind: 'vc1', token: pv2.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2, tr1: null, rp1: null, cfs1: activeCfs1, ws1: null, card: decodeDigiCardSummary(pv2.token) };
       }
     }
     for (const im of seatedTokens) {
       const pv1 = decodePv1PassportToken(im);
       if (pv1) {
-        return { kind: 'vc1', token: pv1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1, pv2: null, tr1: null, ws1: null, card: decodeDigiCardSummary(pv1.token) };
+        return { kind: 'vc1', token: pv1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1, pv2: null, tr1: null, rp1: null, cfs1: activeCfs1, ws1: null, card: decodeDigiCardSummary(pv1.token) };
       }
     }
     for (const im of seatedTokens) {
       const dm1 = decodeDm1DioramaToken(im);
       if (dm1) {
-        return { kind: 'vc1', token: dm1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1, pv1: null, pv2: null, tr1: null, ws1: null, card: decodeDigiCardSummary(dm1.token) };
+        return { kind: 'vc1', token: dm1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1, pv1: null, pv2: null, tr1: null, rp1: null, cfs1: activeCfs1, ws1: null, card: decodeDigiCardSummary(dm1.token) };
       }
     }
     for (const im of seatedTokens) {
       const mp1 = decodeMp1ManuscriptToken(im);
       if (mp1) {
-        return { kind: 'vc1', token: mp1.token, vc1: null, wb1: null, sp1: null, mp1, dm1: null, pv1: null, pv2: null, tr1: null, ws1: null, card: decodeDigiCardSummary(mp1.token) };
+        return { kind: 'vc1', token: mp1.token, vc1: null, wb1: null, sp1: null, mp1, dm1: null, pv1: null, pv2: null, tr1: null, rp1: null, cfs1: activeCfs1, ws1: null, card: decodeDigiCardSummary(mp1.token) };
       }
     }
     for (const im of seatedTokens) {
       const sp1 = decodeSp1Token(im);
       if (sp1) {
-        return { kind: 'vc1', token: sp1.token, vc1: null, wb1: null, sp1, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, ws1: null, card: decodeDigiCardSummary(sp1.token) };
+        return { kind: 'vc1', token: sp1.token, vc1: null, wb1: null, sp1, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, rp1: null, cfs1: activeCfs1, ws1: null, card: decodeDigiCardSummary(sp1.token) };
       }
     }
     for (const im of seatedTokens) {
       const wb1 = decodeVoxelCampWb1Token(im);
       if (wb1) {
-        return { kind: 'vc1', token: wb1.token, vc1: null, wb1, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, ws1: null, card: decodeDigiCardSummary(wb1.token) };
+        return { kind: 'vc1', token: wb1.token, vc1: null, wb1, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, rp1: null, cfs1: activeCfs1, ws1: null, card: decodeDigiCardSummary(wb1.token) };
       }
     }
     for (const im of seatedTokens) {
       const vc1 = decodeVoxelCampVc1Token(im);
       if (vc1) {
-        return { kind: 'vc1', token: vc1.token, vc1, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, ws1: null, card: decodeDigiCardSummary(vc1.token) };
+        return { kind: 'vc1', token: vc1.token, vc1, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, rp1: null, cfs1: activeCfs1, ws1: null, card: decodeDigiCardSummary(vc1.token) };
       }
     }
     for (const im of seatedTokens) {
       const ws1 = decodeWaysongLpToken(im);
       if (ws1) {
-        return { kind: 'ws1', token: ws1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, ws1, card: decodeDigiCardSummary(ws1.token) };
+        return { kind: 'ws1', token: ws1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, rp1: null, cfs1: activeCfs1, ws1, card: decodeDigiCardSummary(ws1.token) };
       }
     }
     for (const im of seatedTokens) {
       const card = decodeDigiCardSummary(im);
       if (card) {
-        return { kind: 'im', token: card.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, ws1: null, card };
+        return { kind: 'im', token: card.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, rp1: null, cfs1: activeCfs1, ws1: null, card };
       }
     }
+    if (seatedCfs1) {
+      return { kind: 'vc1', token: seatedCfs1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, rp1: null, cfs1: seatedCfs1, ws1: null, card: null };
+    }
     if (this.urlTokenResonance) {
+      const rp1 = decodeRp1ReplayToken(this.urlTokenResonance);
+      if (rp1) {
+        return { kind: 'vc1', token: rp1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, rp1, cfs1: activeCfs1, ws1: null, card: decodeDigiCardSummary(rp1.token) };
+      }
       const tr1 = decodeTr1BracketToken(this.urlTokenResonance);
       if (tr1) {
-        return { kind: 'vc1', token: tr1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1, ws1: null, card: decodeDigiCardSummary(tr1.token) };
+        return { kind: 'vc1', token: tr1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1, rp1: null, cfs1: activeCfs1, ws1: null, card: decodeDigiCardSummary(tr1.token) };
       }
       const pv2 = decodePv2ConvoyToken(this.urlTokenResonance);
       if (pv2) {
-        return { kind: 'vc1', token: pv2.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2, tr1: null, ws1: null, card: decodeDigiCardSummary(pv2.token) };
+        return { kind: 'vc1', token: pv2.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2, tr1: null, rp1: null, cfs1: activeCfs1, ws1: null, card: decodeDigiCardSummary(pv2.token) };
       }
       const pv1 = decodePv1PassportToken(this.urlTokenResonance);
       if (pv1) {
-        return { kind: 'vc1', token: pv1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1, pv2: null, tr1: null, ws1: null, card: decodeDigiCardSummary(pv1.token) };
+        return { kind: 'vc1', token: pv1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1, pv2: null, tr1: null, rp1: null, cfs1: activeCfs1, ws1: null, card: decodeDigiCardSummary(pv1.token) };
       }
       const dm1 = decodeDm1DioramaToken(this.urlTokenResonance);
       if (dm1) {
-        return { kind: 'vc1', token: dm1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1, pv1: null, pv2: null, tr1: null, ws1: null, card: decodeDigiCardSummary(dm1.token) };
+        return { kind: 'vc1', token: dm1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1, pv1: null, pv2: null, tr1: null, rp1: null, cfs1: activeCfs1, ws1: null, card: decodeDigiCardSummary(dm1.token) };
       }
       const mp1 = decodeMp1ManuscriptToken(this.urlTokenResonance);
       if (mp1) {
-        return { kind: 'vc1', token: mp1.token, vc1: null, wb1: null, sp1: null, mp1, dm1: null, pv1: null, pv2: null, tr1: null, ws1: null, card: decodeDigiCardSummary(mp1.token) };
+        return { kind: 'vc1', token: mp1.token, vc1: null, wb1: null, sp1: null, mp1, dm1: null, pv1: null, pv2: null, tr1: null, rp1: null, cfs1: activeCfs1, ws1: null, card: decodeDigiCardSummary(mp1.token) };
       }
       const sp1 = decodeSp1Token(this.urlTokenResonance);
       if (sp1) {
-        return { kind: 'vc1', token: sp1.token, vc1: null, wb1: null, sp1, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, ws1: null, card: decodeDigiCardSummary(sp1.token) };
+        return { kind: 'vc1', token: sp1.token, vc1: null, wb1: null, sp1, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, rp1: null, cfs1: activeCfs1, ws1: null, card: decodeDigiCardSummary(sp1.token) };
       }
       const wb1 = decodeVoxelCampWb1Token(this.urlTokenResonance);
       if (wb1) {
-        return { kind: 'vc1', token: wb1.token, vc1: null, wb1, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, ws1: null, card: decodeDigiCardSummary(wb1.token) };
+        return { kind: 'vc1', token: wb1.token, vc1: null, wb1, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, rp1: null, cfs1: activeCfs1, ws1: null, card: decodeDigiCardSummary(wb1.token) };
       }
       const vc1 = decodeVoxelCampVc1Token(this.urlTokenResonance);
       if (vc1) {
-        return { kind: 'vc1', token: vc1.token, vc1, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, ws1: null, card: decodeDigiCardSummary(vc1.token) };
+        return { kind: 'vc1', token: vc1.token, vc1, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, rp1: null, cfs1: activeCfs1, ws1: null, card: decodeDigiCardSummary(vc1.token) };
       }
       const ws1 = decodeWaysongLpToken(this.urlTokenResonance);
       if (ws1) {
-        return { kind: 'ws1', token: ws1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, ws1, card: decodeDigiCardSummary(ws1.token) };
+        return { kind: 'ws1', token: ws1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, rp1: null, cfs1: activeCfs1, ws1, card: decodeDigiCardSummary(ws1.token) };
       }
       const card = decodeDigiCardSummary(this.urlTokenResonance);
       if (card) {
-        return { kind: 'im', token: card.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, ws1: null, card };
+        return { kind: 'im', token: card.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, rp1: null, cfs1: activeCfs1, ws1: null, card };
+      }
+      if (urlCfs1) {
+        return { kind: 'vc1', token: urlCfs1.token, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, rp1: null, cfs1: urlCfs1, ws1: null, card: null };
       }
     }
-    return { kind: 'none', token: null, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, ws1: null, card: null };
+    return { kind: 'none', token: null, vc1: null, wb1: null, sp1: null, mp1: null, dm1: null, pv1: null, pv2: null, tr1: null, rp1: null, cfs1: null, ws1: null, card: null };
   }
 
   snapshot(): Imp1PlinthSnapshot {
@@ -908,6 +1024,7 @@ export class Imp1PlinthController {
       resonance: this.computeResonance(),
       opticalPose: { ...this.opticalPose },
       acousticChirp: { ...this.acousticChirp },
+      peerSync: { ...this.peerSync },
       telemetry: [...this.telemetryLog],
       lastAck: this.lastAck ? { ...this.lastAck } : null,
     };
@@ -971,7 +1088,7 @@ export class Imp1PlinthController {
     this.bleNotifyHandler = onNotify;
     this.bleDisconnectHandler = onDisconnected;
     this.transportMode = 'ble';
-    this.firmware = '0.7.3';
+    this.firmware = '0.7.4';
     this.lastLedPayload = '';
 
     await this.sendCommand({ imp: 1, cmd: 'hello' });
@@ -1002,7 +1119,7 @@ export class Imp1PlinthController {
     this.usbPort = port;
     this.usbWriter = port.writable ? port.writable.getWriter() : null;
     this.transportMode = 'usb';
-    this.firmware = '0.7.3';
+    this.firmware = '0.7.4';
     this.lastLedPayload = '';
 
     if (port.readable) {
@@ -1038,11 +1155,11 @@ export class Imp1PlinthController {
     void this.disconnect().then(async () => {
       this.assembler.reset();
       this.transportMode = 'virtual';
-      this.firmware = '0.7.3-virtual';
+      this.firmware = '0.7.4-virtual';
       this.lastLedPayload = '';
       await this.sendCommand({ imp: 1, cmd: 'hello' });
       await this.handleInboundLine(
-        JSON.stringify({ imp: 1, ev: 'hello', fw: '0.7.3-virtual', board: 'virtual_imp1_plinth', grid: '4x4' }),
+        JSON.stringify({ imp: 1, ev: 'hello', fw: '0.7.4-virtual', board: 'virtual_imp1_plinth', grid: '4x4' }),
       );
       await this.syncFromSession(this.opts.getSession(), true);
     });
@@ -1052,12 +1169,12 @@ export class Imp1PlinthController {
   activateVirtualSync(): void {
     this.assembler.reset();
     this.transportMode = 'virtual';
-    this.firmware = '0.7.3-virtual';
+    this.firmware = '0.7.4-virtual';
     this.lastLedPayload = '';
     this.recordTelemetry('tx', JSON.stringify({ imp: 1, cmd: 'hello' }));
     this.recordTelemetry(
       'rx',
-      JSON.stringify({ imp: 1, ev: 'hello', fw: '0.7.3-virtual', board: 'virtual_imp1_plinth', grid: '4x4' }),
+      JSON.stringify({ imp: 1, ev: 'hello', fw: '0.7.4-virtual', board: 'virtual_imp1_plinth', grid: '4x4' }),
     );
     this.recomputeLedsOnly(this.opts.getSession());
     this.emitChange();
@@ -1090,7 +1207,7 @@ export class Imp1PlinthController {
         imp: 1,
         ev: 'chirp_ack',
         ok: false,
-        fw: this.firmware ?? '0.7.3',
+        fw: this.firmware ?? '0.7.4',
         profile: this.acousticChirp.profile,
         token: this.acousticChirp.token ?? '',
         frames: this.acousticChirp.frames,
@@ -1103,6 +1220,28 @@ export class Imp1PlinthController {
       profile: 'audible-harp',
       token: null,
       frames: 0,
+      acked: false,
+    };
+
+    if (this.pendingP2pAck) {
+      clearTimeout(this.pendingP2pAck.timer);
+      this.pendingP2pAck.resolve({
+        imp: 1,
+        ev: 'p2p_ack',
+        ok: false,
+        fw: this.firmware ?? '0.7.4',
+        peer: this.peerSync.peer ?? 'PEER',
+        frame: this.peerSync.frame,
+        rttUs: this.peerSync.rttUs,
+        err: 'disconnected',
+      });
+      this.pendingP2pAck = null;
+    }
+    this.peerSync = {
+      synced: false,
+      peer: null,
+      frame: 0,
+      rttUs: 0,
       acked: false,
     };
 
@@ -1188,7 +1327,8 @@ export class Imp1PlinthController {
     const dm1Map = dm1Source ? new Map(dm1Source.entries.map((e) => [e.sq, e])) : null;
     const pv2Map = res.pv2 ? new Map(res.pv2.members.map((m) => [m.sq, m])) : null;
     const tr1Map = res.tr1 ? new Map(res.tr1.entrants.map((e) => [e.sq, e])) : null;
-    const leds = computePlinthLeds(session, this.squares, dm1Map, pv2Map, tr1Map);
+    const rp1Map = res.rp1 ? new Map(res.rp1.actors.map((a) => [a.sq, a])) : null;
+    const leds = computePlinthLeds(session, this.squares, dm1Map, pv2Map, tr1Map, rp1Map);
     for (const item of leds) {
       this.squares[item.sq].led = item;
     }
@@ -1297,7 +1437,7 @@ export class Imp1PlinthController {
   }
 
   /**
-   * Stamp an NDEF Sovereign token (`IM1-` / `IM2-` / `WS1-`) onto a seated card on `sq`
+   * Stamp an NDEF Sovereign or Air-Gap token (`IM1-` / `IM2-` / `WS1-` / `RP1-` / `CFS1-` / ...) onto a seated card on `sq`
    * via `{"imp":1,"cmd":"write_ndef","sq":sq,"im":token}` and await the Plinth's `ack`.
    */
   async stampSeatedCard(sq?: Imp1Square, tokenOverride?: string, timeoutMs = 4000): Promise<Imp1AckEvent> {
@@ -1307,8 +1447,8 @@ export class Imp1PlinthController {
         : (IMP1_SQUARES.find((s) => this.squares[s].occupied) ?? 'a1');
 
     const session = this.opts.getSession();
-    const existingIm = extractDigiCardToken(this.squares[targetSq].im);
-    const cleanOverride = extractDigiCardToken(tokenOverride);
+    const existingIm = extractImp1Token(this.squares[targetSq].im);
+    const cleanOverride = extractImp1Token(tokenOverride);
     const fallbackCardId = session?.move.charId || session?.duel.player.characters[0] || 'SM-001';
     const roundTag = (session?.roundIndex ?? 0) + 1;
     const winsTag = session?.playerRounds ?? 0;
@@ -1452,9 +1592,9 @@ export class Imp1PlinthController {
     const session = this.opts.getSession();
     const resonanceToken = this.computeResonance().token;
     const seatedSq = IMP1_SQUARES.find((s) => this.squares[s].occupied && this.squares[s].im);
-    const existingIm = seatedSq ? extractDigiCardToken(this.squares[seatedSq].im) : null;
+    const existingIm = seatedSq ? extractImp1Token(this.squares[seatedSq].im) : null;
     const cleanOverride =
-      extractDigiCardToken(tokenOverride) ??
+      extractImp1Token(tokenOverride) ??
       (typeof tokenOverride === 'string' && tokenOverride.trim() ? tokenOverride.trim() : null);
     const fallbackCardId =
       session?.move.charId || session?.duel.player.characters[0] || 'SM-001';
@@ -1481,7 +1621,7 @@ export class Imp1PlinthController {
         imp: 1,
         ev: 'chirp_ack',
         ok: false,
-        fw: '0.7.3',
+        fw: '0.7.4',
         profile: cleanProfile,
         token: cleanToken,
         frames,
@@ -1496,7 +1636,7 @@ export class Imp1PlinthController {
           imp: 1,
           ev: 'chirp_ack',
           ok: false,
-          fw: this.firmware ?? '0.7.3',
+          fw: this.firmware ?? '0.7.4',
           profile: cleanProfile,
           token: cleanToken,
           frames,
@@ -1509,7 +1649,7 @@ export class Imp1PlinthController {
           imp: 1,
           ev: 'chirp_ack',
           ok: false,
-          fw: this.firmware ?? '0.7.3',
+          fw: this.firmware ?? '0.7.4',
           profile: cleanProfile,
           token: cleanToken,
           frames,
@@ -1533,10 +1673,112 @@ export class Imp1PlinthController {
             imp: 1,
             ev: 'chirp_ack',
             ok: true,
-            fw: '0.7.3',
+            fw: '0.7.4',
             profile: cleanProfile,
             token: cleanToken,
             frames,
+          }),
+        );
+      });
+    }
+
+    return ackPromise;
+  }
+
+  /**
+   * Synchronize a zero-server air-gap WebRTC peer plinth (`CFS1-...` / `RP1-...`) frame and RTT
+   * onto the IMP1 Smart Plinth via `{"imp":1,"cmd":"p2p_sync","peer":peer,"frame":frame,"rtt_us":rttUs}`
+   * and await `p2p_ack` (`IMP1 v0.7.4`).
+   */
+  async syncPeerPlinth(
+    peerCallsign?: string | null,
+    frame?: number,
+    rttUs = 850,
+    timeoutMs = 4000,
+  ): Promise<Imp1P2pAckEvent> {
+    const res = this.computeResonance();
+    const fallbackPeer =
+      res.cfs1?.callsign || res.rp1?.actors[0]?.callsign || res.tr1?.entrants[0]?.callsign || 'KATO';
+    const cleanPeer = (
+      typeof peerCallsign === 'string' && peerCallsign.trim() ? peerCallsign.trim() : fallbackPeer
+    ).slice(0, 16);
+    const cleanFrame =
+      frame !== undefined && Number.isFinite(frame)
+        ? Math.max(0, Math.trunc(frame))
+        : (res.rp1?.totalFrames ?? 0);
+    const cleanRtt = Number.isFinite(rttUs) ? Math.max(0, Math.trunc(rttUs)) : 850;
+
+    this.peerSync = {
+      synced: true,
+      peer: cleanPeer,
+      frame: cleanFrame,
+      rttUs: cleanRtt,
+      acked: false,
+    };
+    this.emitChange();
+
+    if (this.transportMode === 'disconnected') {
+      return {
+        imp: 1,
+        ev: 'p2p_ack',
+        ok: false,
+        fw: '0.7.4',
+        peer: cleanPeer,
+        frame: cleanFrame,
+        rttUs: cleanRtt,
+        err: 'disconnected',
+      };
+    }
+
+    const ackPromise = new Promise<Imp1P2pAckEvent>((resolve) => {
+      if (this.pendingP2pAck) {
+        clearTimeout(this.pendingP2pAck.timer);
+        this.pendingP2pAck.resolve({
+          imp: 1,
+          ev: 'p2p_ack',
+          ok: false,
+          fw: this.firmware ?? '0.7.4',
+          peer: cleanPeer,
+          frame: cleanFrame,
+          rttUs: cleanRtt,
+          err: 'superseded',
+        });
+      }
+      const timer = setTimeout(() => {
+        this.pendingP2pAck = null;
+        resolve({
+          imp: 1,
+          ev: 'p2p_ack',
+          ok: false,
+          fw: this.firmware ?? '0.7.4',
+          peer: cleanPeer,
+          frame: cleanFrame,
+          rttUs: cleanRtt,
+          err: 'timeout',
+        });
+      }, timeoutMs);
+      this.pendingP2pAck = { resolve, timer };
+    });
+
+    await this.sendCommand({
+      imp: 1,
+      cmd: 'p2p_sync',
+      peer: cleanPeer,
+      frame: cleanFrame,
+      rtt_us: cleanRtt,
+    });
+
+    if (this.transportMode === 'virtual') {
+      queueMicrotask(() => {
+        void this.handleInboundLine(
+          JSON.stringify({
+            imp: 1,
+            ev: 'p2p_ack',
+            ok: true,
+            fw: '0.7.4',
+            peer: cleanPeer,
+            frame: cleanFrame,
+            rtt_us: cleanRtt,
           }),
         );
       });
@@ -1643,10 +1885,28 @@ export class Imp1PlinthController {
             imp: 1,
             ev: 'chirp_ack',
             ok: ev.ok,
-            fw: this.firmware ?? '0.7.3',
+            fw: this.firmware ?? '0.7.4',
             profile: this.acousticChirp.profile,
             token: this.acousticChirp.token ?? '',
             frames: this.acousticChirp.frames,
+            err: ev.err,
+          });
+        } else if (ev.cmd === 'p2p_sync' && this.pendingP2pAck) {
+          clearTimeout(this.pendingP2pAck.timer);
+          const pending = this.pendingP2pAck;
+          this.pendingP2pAck = null;
+          this.peerSync = {
+            ...this.peerSync,
+            acked: ev.ok,
+          };
+          pending.resolve({
+            imp: 1,
+            ev: 'p2p_ack',
+            ok: ev.ok,
+            fw: this.firmware ?? '0.7.4',
+            peer: this.peerSync.peer ?? 'PEER',
+            frame: this.peerSync.frame,
+            rttUs: this.peerSync.rttUs,
             err: ev.err,
           });
         }
@@ -1684,6 +1944,24 @@ export class Imp1PlinthController {
           clearTimeout(this.pendingChirpAck.timer);
           const pending = this.pendingChirpAck;
           this.pendingChirpAck = null;
+          pending.resolve(ev);
+        }
+        this.emitChange();
+        return ev;
+      }
+
+      case 'p2p_ack': {
+        this.peerSync = {
+          synced: ev.ok ? true : this.peerSync.synced,
+          peer: ev.peer || this.peerSync.peer,
+          frame: ev.frame,
+          rttUs: ev.rttUs,
+          acked: ev.ok,
+        };
+        if (this.pendingP2pAck) {
+          clearTimeout(this.pendingP2pAck.timer);
+          const pending = this.pendingP2pAck;
+          this.pendingP2pAck = null;
           pending.resolve(ev);
         }
         this.emitChange();
