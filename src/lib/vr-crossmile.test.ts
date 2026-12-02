@@ -10,6 +10,8 @@ import {
   CANONICAL_PV2_CONVOY_COMPACT_TOKEN,
   CANONICAL_PV2_GUILD_CHARTER_TOKEN,
   CANONICAL_SP1_CRYO_TOKEN,
+  CANONICAL_TR1_FINAL_FOUR_TOKEN,
+  CANONICAL_TR1_GRAND_REGATTA_TOKEN,
   CANONICAL_VCP01_TOKEN,
   CANONICAL_WB1_PHENOL,
 } from './story-mode';
@@ -445,6 +447,59 @@ describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
       expect(
         parseVrCrossMileContext({
           search: `?pv2=${CANONICAL_PV2_GUILD_CHARTER_TOKEN.slice(0, -1)}${flip}`,
+          hash: '',
+        }),
+      ).toBeNull();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('parses ?tr1=TR1-..., #tr1=TR1-..., ?card=TR1-..., and #card=TR1-... into Championship Tournament Bracket context & /ws/brackets/{usdz,glb,stl,3mf,wallchart.svg} URLs with zero fetch calls', () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    try {
+      const store: Record<string, string> = {};
+      const mockStorage = { setItem: (k: string, v: string) => { store[k] = v; } };
+      const enc = encodeURIComponent(CANONICAL_TR1_FINAL_FOUR_TOKEN);
+
+      for (const loc of [
+        { search: `?tr1=${CANONICAL_TR1_FINAL_FOUR_TOKEN}`, hash: '' },
+        { search: '', hash: `#tr1=${CANONICAL_TR1_FINAL_FOUR_TOKEN}` },
+        { search: `?card=${CANONICAL_TR1_FINAL_FOUR_TOKEN}`, hash: '' },
+        { search: '', hash: `#card=${CANONICAL_TR1_FINAL_FOUR_TOKEN}` },
+      ]) {
+        const ctx = parseVrCrossMileContext(loc, mockStorage);
+        expect(ctx).not.toBeNull();
+        expect(ctx?.kind).toBe('vc1');
+        expect(ctx?.stageMotif).toBe('vc1');
+        expect(ctx?.tr1Summary?.catalogId).toBe('TR1-CF44');
+        expect(ctx?.tr1Summary?.entrantCount).toBe(4);
+        expect(ctx?.tr1Summary?.championCallsign).toBe('KATO');
+        expect(ctx?.chipText).toBe('TR1 · TR1-CF44 · 4-seed · ★ KATO · #40278DCC');
+        expect(ctx?.storyHref).toBe(`/story?tr1=${enc}`);
+        expect(ctx?.theatreHref).toBe(`/theatre?tr1=${enc}`);
+        expect(ctx?.voxelcampHref).toBe(`https://voxelcamp.inspiredmile.com/?tr1=${enc}`);
+        expect(ctx?.usdzHref).toBe(`https://chessfighter.inspiredmile.com/ws/brackets/usdz?token=${enc}`);
+        expect(ctx?.glbHref).toBe(`https://chessfighter.inspiredmile.com/ws/brackets/glb?token=${enc}`);
+        expect(ctx?.stlHref).toBe(`https://chessfighter.inspiredmile.com/ws/brackets/stl?token=${enc}`);
+        expect(ctx?.threeMfHref).toBe(`https://chessfighter.inspiredmile.com/ws/brackets/3mf?token=${enc}`);
+        expect(ctx?.wallchartSvgHref).toBe(
+          `https://chessfighter.inspiredmile.com/ws/brackets/wallchart.svg?token=${enc}`,
+        );
+        expect(ctx?.charterSvgHref).toBeNull();
+        expect(ctx?.chessHref).toBe(`https://chessfighter.inspiredmile.com/#tr1=${enc}`);
+      }
+      expect(store['cf-digicard']).toBe(CANONICAL_TR1_FINAL_FOUR_TOKEN);
+      expect(
+        parseVrCrossMileContext({ search: `?tr1=${CANONICAL_TR1_GRAND_REGATTA_TOKEN}`, hash: '' })
+          ?.tr1Summary?.entrantCount,
+      ).toBe(8);
+      const flip = CANONICAL_TR1_GRAND_REGATTA_TOKEN.endsWith('A') ? 'B' : 'A';
+      expect(
+        parseVrCrossMileContext({
+          search: `?tr1=${CANONICAL_TR1_GRAND_REGATTA_TOKEN.slice(0, -1)}${flip}`,
           hash: '',
         }),
       ).toBeNull();

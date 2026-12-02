@@ -4,6 +4,7 @@ import {
   CANONICAL_MP1_WETLAB_TOKEN,
   CANONICAL_PV1_PASSPORT_TOKEN,
   CANONICAL_PV2_CONVOY_COMPACT_TOKEN,
+  CANONICAL_TR1_FINAL_FOUR_TOKEN,
   decodeWaysongLpToken,
   parseStoryCardContext,
 } from '../story-mode';
@@ -466,7 +467,7 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
     dmPlinth.setUrlCrossMileToken(CANONICAL_DM1_SHOWCASE_TOKEN);
     dmPlinth.activateVirtualSync();
     const dmSnap = dmPlinth.snapshot();
-    expect(dmSnap.firmware).toBe('0.7.2-virtual');
+    expect(dmSnap.firmware).toBe('0.7.3-virtual');
     expect(dmSnap.resonance.kind).toBe('vc1');
     expect(dmSnap.resonance.dm1?.catalogId).toBe('DM-5MIL');
     expect(dmSnap.squares.c3.led).toEqual({ sq: 'c3', rgb: SK6812_COLORS.meijiBrass, mode: 'breathe' });
@@ -545,6 +546,69 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
       cmd: 'opt_pose',
       yaw_deg: 27.5,
       tags: 3,
+    });
+
+    // Seat TR1 Tournament Bracket -> lights entrant seed squares (c2 SORA WS1 brass, a3 MIRA VC1 cyan, d4 CHEM WB1 cyan) + beams CF-CHIRP acoustic token (chirp_tx / chirp_ack, fw 0.7.3)
+    await dmPlinth.injectLine(
+      JSON.stringify({ imp: 1, ev: 'place', sq: 'd3', tr1: CANONICAL_TR1_FINAL_FOUR_TOKEN, rot: 0 }),
+    );
+    const tr1Snap = dmPlinth.snapshot();
+    expect(tr1Snap.resonance.kind).toBe('vc1');
+    expect(tr1Snap.resonance.tr1?.catalogId).toBe('TR1-CF44');
+    expect(tr1Snap.resonance.tr1?.entrantCount).toBe(4);
+    expect(tr1Snap.resonance.tr1?.championCallsign).toBe('KATO');
+    expect(tr1Snap.squares.d3.led).toEqual({
+      sq: 'd3',
+      rgb: SK6812_COLORS.gold,
+      mode: 'pulse',
+    });
+    expect(tr1Snap.squares.c2.led).toEqual({
+      sq: 'c2',
+      rgb: SK6812_COLORS.meijiBrass,
+      mode: 'breathe',
+    });
+    expect(tr1Snap.squares.a3.led).toEqual({
+      sq: 'a3',
+      rgb: SK6812_COLORS.kruzhokCyan,
+      mode: 'breathe',
+    });
+    expect(tr1Snap.squares.d4.led).toEqual({
+      sq: 'd4',
+      rgb: SK6812_COLORS.kruzhokCyan,
+      mode: 'breathe',
+    });
+
+    const tr1NdefAck = await dmPlinth.stampSeatedCard('b4', CANONICAL_TR1_FINAL_FOUR_TOKEN);
+    expect(tr1NdefAck).toEqual({ imp: 1, ev: 'ack', cmd: 'write_ndef', sq: 'b4', ok: true, err: undefined });
+    expect(dmPlinth.snapshot().squares.b4.im).toBe(CANONICAL_TR1_FINAL_FOUR_TOKEN);
+
+    const chirpAck = await dmPlinth.beamAcousticChirp(CANONICAL_TR1_FINAL_FOUR_TOKEN, 'audible-harp');
+    expect(chirpAck).toEqual({
+      imp: 1,
+      ev: 'chirp_ack',
+      ok: true,
+      fw: '0.7.3',
+      profile: 'audible-harp',
+      token: CANONICAL_TR1_FINAL_FOUR_TOKEN,
+      frames: Math.ceil(CANONICAL_TR1_FINAL_FOUR_TOKEN.length / 16),
+      err: undefined,
+    });
+    expect(dmPlinth.snapshot().acousticChirp).toEqual({
+      beamed: true,
+      profile: 'audible-harp',
+      token: CANONICAL_TR1_FINAL_FOUR_TOKEN,
+      frames: Math.ceil(CANONICAL_TR1_FINAL_FOUR_TOKEN.length / 16),
+      acked: true,
+    });
+    const chirpTx = dmPlinth
+      .snapshot()
+      .telemetry.find((t) => t.dir === 'tx' && t.line.includes('"cmd":"chirp_tx"'));
+    expect(chirpTx).toBeDefined();
+    expect(JSON.parse(chirpTx!.line)).toEqual({
+      imp: 1,
+      cmd: 'chirp_tx',
+      profile: 'audible-harp',
+      token: CANONICAL_TR1_FINAL_FOUR_TOKEN,
     });
   });
 });

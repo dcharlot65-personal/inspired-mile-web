@@ -10,6 +10,8 @@ import {
   CANONICAL_PV2_CONVOY_COMPACT_TOKEN,
   CANONICAL_PV2_GUILD_CHARTER_TOKEN,
   CANONICAL_SP1_CRYO_TOKEN,
+  CANONICAL_TR1_FINAL_FOUR_TOKEN,
+  CANONICAL_TR1_GRAND_REGATTA_TOKEN,
   CANONICAL_VCP01_TOKEN,
   CANONICAL_WB1_HALF_ADDER,
   CANONICAL_WB1_PHENOL,
@@ -17,6 +19,8 @@ import {
   PV1_SLOT_SPECS,
   PV2_FORMATIONS,
   SP1_SPECIMEN_CATALOG,
+  TR1_FORMATS,
+  TR1_TROPHY_THEMES,
   VOXELCAMP_BIOMES,
   VOXELCAMP_MATERIAL_NAMES,
   computeSha256Bytes,
@@ -26,6 +30,7 @@ import {
   decodePv1PassportToken,
   decodePv2ConvoyToken,
   decodeSp1Token,
+  decodeTr1BracketToken,
   decodeVoxelCampVc1Token,
   decodeVoxelCampWb1Token,
   getActiveDigiCardToken,
@@ -33,6 +38,7 @@ import {
   getBlueprintGlbUrl,
   getBlueprintStlUrl,
   getBlueprintUsdzUrl,
+  getBracketWallchartSvgUrl,
   getChessFighterMonumentUrl,
   getConvoyCharterSvgUrl,
   getEffectiveVc1RenderOps,
@@ -1038,5 +1044,195 @@ describe('VC1- VoxelCamp Mastery & Blueprint offline codec & Cross-Mile routing'
       `https://chessfighter.inspiredmile.com/ws/convoys/charter.svg?token=${encPv2}`,
     );
     expect(getConvoyCharterSvgUrl(tamperedPv2)).toBeNull();
+    expect(getBracketWallchartSvgUrl(CANONICAL_PV2_CONVOY_COMPACT_TOKEN)).toBeNull();
+  });
+
+  it('decodes CANONICAL_TR1_FINAL_FOUR_TOKEN & CANONICAL_TR1_GRAND_REGATTA_TOKEN (24B LE header, 4/8 entrants, 3/7 deterministic bouts, SHA-256 + CRC-32 + optional 96B arbiter sig) and routes TR1 to /ws/brackets/* keepsakes', () => {
+    expect(TR1_FORMATS).toEqual([
+      'Single-Elimination Duel',
+      'Waysong Northern Regatta',
+      'Kruzhok Makers Olympiad',
+      'Five-Mile Pentathlon',
+    ]);
+    expect(TR1_TROPHY_THEMES).toEqual([
+      'Aureate Sovereign Chalice',
+      'Kruzhok Sapphire Obelisk',
+      'Arden Laurel Amphora',
+      'Ezo Jade Lantern Cup',
+    ]);
+
+    expect(CANONICAL_TR1_FINAL_FOUR_TOKEN.length).toBe(410);
+    expect(CANONICAL_TR1_FINAL_FOUR_TOKEN.length).toBeLessThanOrEqual(416);
+    const ff = decodeTr1BracketToken(CANONICAL_TR1_FINAL_FOUR_TOKEN);
+    expect(ff).not.toBeNull();
+    expect(ff?.version).toBe(1);
+    expect(ff?.tourneyTag).toBe('CF44');
+    expect(ff?.catalogId).toBe('TR1-CF44');
+    expect(ff?.entrantCount).toBe(4);
+    expect(ff?.matchCount).toBe(3);
+    expect(ff?.formatId).toBe(0);
+    expect(ff?.formatName).toBe('Single-Elimination Duel');
+    expect(ff?.trophyTheme).toBe(0);
+    expect(ff?.trophyThemeName).toBe('Aureate Sovereign Chalice');
+    expect(ff?.championSeedIdx).toBe(0);
+    expect(ff?.championCallsign).toBe('KATO');
+    expect(ff?.totalBoutUj).toBe(1_520_000);
+    expect(ff?.championEloAfter).toBe(1642);
+    expect(ff?.eloDeltaTotal).toBe(42);
+    expect(ff?.bracketHash).toBe('40278DCC85158622');
+    expect(ff?.crc32).toBe(0xa5c6c035);
+    expect(ff?.squaresLabel).toBe('b1·c2·a3·d4');
+    expect(ff?.entrants.map((e) => [e.callsign, e.sq, e.rotationDeg, e.entrantProtocol, e.isChampion])).toEqual([
+      ['KATO', 'b1', 0, 'IM1', true],
+      ['SORA', 'c2', 90, 'WS1', false],
+      ['MIRA', 'a3', 270, 'VC1', false],
+      ['CHEM', 'd4', 180, 'WB1', false],
+    ]);
+    expect(ff?.matches.map((m) => [m.slotA, m.slotB, m.scoreA, m.scoreB, m.winnerSlot, m.boutUj])).toEqual([
+      [0, 3, 3, 1, 0, 420_000],
+      [1, 2, 2, 3, 2, 460_000],
+      [0, 2, 3, 2, 0, 640_000],
+    ]);
+
+    expect(CANONICAL_TR1_GRAND_REGATTA_TOKEN.length).toBe(1602);
+    const rg = decodeTr1BracketToken(CANONICAL_TR1_GRAND_REGATTA_TOKEN);
+    expect(rg).not.toBeNull();
+    expect(rg?.tourneyTag).toBe('RG08');
+    expect(rg?.catalogId).toBe('TR1-RG08');
+    expect(rg?.entrantCount).toBe(8);
+    expect(rg?.matchCount).toBe(7);
+    expect(rg?.formatId).toBe(3);
+    expect(rg?.formatName).toBe('Five-Mile Pentathlon');
+    expect(rg?.trophyTheme).toBe(1);
+    expect(rg?.trophyThemeName).toBe('Kruzhok Sapphire Obelisk');
+    expect(rg?.championSeedIdx).toBe(0);
+    expect(rg?.championCallsign).toBe('VG01');
+    expect(rg?.totalBoutUj).toBe(3_500_000);
+    expect(rg?.championEloAfter).toBe(1756);
+    expect(rg?.eloDeltaTotal).toBe(56);
+    expect(rg?.bracketHash).toBe('7F93E7B5C94B7EE9');
+    expect(rg?.crc32).toBe(0x7e4a8901);
+    expect(rg?.entrants.map((e) => [e.callsign, e.sq, e.entrantProtocol])).toEqual([
+      ['VG01', 'a1', 'PV2'],
+      ['VOYG', 'd1', 'PV1'],
+      ['MIRL', 'd4', 'MP1'],
+      ['CRYO', 'c4', 'SP1'],
+      ['KATO', 'b1', 'IM1'],
+      ['SORA', 'c2', 'WS1'],
+      ['MIRA', 'a3', 'VC1'],
+      ['CHEM', 'b2', 'WB1'],
+    ]);
+
+    // Optional .<arbiter_sig_b64url> suffix (exact 96 raw bytes)
+    const toB64Url = (bytes: Uint8Array): string => {
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    };
+    const sig96 = new Uint8Array(96);
+    sig96[0] = 0x5a;
+    sig96[95] = 0xa5;
+    const withSig = `${CANONICAL_TR1_FINAL_FOUR_TOKEN}.${toB64Url(sig96)}`;
+    const decodedSig = decodeTr1BracketToken(withSig);
+    expect(decodedSig?.hasArbiterSig).toBe(true);
+    expect(decodedSig?.bracketHash).toBe('40278DCC85158622');
+    expect(decodeTr1BracketToken(`${CANONICAL_TR1_FINAL_FOUR_TOKEN}.${toB64Url(new Uint8Array(95))}`)).toBeNull();
+    expect(decodeTr1BracketToken(`${CANONICAL_TR1_FINAL_FOUR_TOKEN}.${toB64Url(new Uint8Array(97))}`)).toBeNull();
+
+    // Helper to re-seal mutated TR1 bytes (recomputing SHA-256 bracket_digest + IEEE CRC-32) to verify structural invariants!
+    const rawFfBin = atob(
+      CANONICAL_TR1_FINAL_FOUR_TOKEN.slice(4)
+        .replace(/-/g, '+')
+        .replace(/_/g, '/')
+        .padEnd(Math.ceil((CANONICAL_TR1_FINAL_FOUR_TOKEN.length - 4) / 4) * 4, '='),
+    );
+    const resealTr1 = (mutator: (b: Uint8Array) => void): string => {
+      const b = Uint8Array.from(rawFfBin, (c) => c.charCodeAt(0));
+      mutator(b);
+      const sha = computeSha256Bytes(
+        new TextEncoder().encode('IM-TR1-BRACKET-v1|'),
+        b.subarray(0, b.length - 12),
+      );
+      b.set(sha.subarray(0, 8), b.length - 12);
+      let crc = 0xffffffff;
+      for (let i = 0; i < b.length - 4; i++) {
+        crc ^= b[i];
+        for (let k = 0; k < 8; k++) {
+          crc = (crc & 1) !== 0 ? (0xedb88320 ^ (crc >>> 1)) >>> 0 : (crc >>> 1) >>> 0;
+        }
+      }
+      new DataView(b.buffer).setUint32(b.length - 4, (crc ^ 0xffffffff) >>> 0, true);
+      return `TR1-${toB64Url(b)}`;
+    };
+
+    // Match[0] starts at byte 256 in TRNY-01 (304 - 12 - 36 = 256)
+    // 1. Wrong pairing slot (0,2 instead of 0,3) -> rejected
+    expect(decodeTr1BracketToken(resealTr1((b) => { b[256 + 1] = 2; }))).toBeNull();
+    // 2. Tied score (3-3) -> rejected
+    expect(decodeTr1BracketToken(resealTr1((b) => { b[256 + 2] = 0x33; }))).toBeNull();
+    // 3. sum(bout_uj) != total_bout_uj -> rejected
+    expect(decodeTr1BracketToken(resealTr1((b) => { b[4] ^= 0x01; }))).toBeNull();
+    // 4. champion_seed_idx != winner(last) -> rejected
+    expect(decodeTr1BracketToken(resealTr1((b) => { b[2] = 2; }))).toBeNull();
+    // 5. Digest tamper (with recomputed CRC-32) -> rejected
+    const badDigestBytes = Uint8Array.from(rawFfBin, (c) => c.charCodeAt(0));
+    badDigestBytes[badDigestBytes.length - 12] ^= 0xff;
+    let badCrc = 0xffffffff;
+    for (let i = 0; i < badDigestBytes.length - 4; i++) {
+      badCrc ^= badDigestBytes[i];
+      for (let k = 0; k < 8; k++) {
+        badCrc = (badCrc & 1) !== 0 ? (0xedb88320 ^ (badCrc >>> 1)) >>> 0 : (badCrc >>> 1) >>> 0;
+      }
+    }
+    new DataView(badDigestBytes.buffer).setUint32(badDigestBytes.length - 4, (badCrc ^ 0xffffffff) >>> 0, true);
+    expect(decodeTr1BracketToken(`TR1-${toB64Url(badDigestBytes)}`)).toBeNull();
+
+    const flip = CANONICAL_TR1_FINAL_FOUR_TOKEN.endsWith('A') ? 'B' : 'A';
+    const tamperedTr1 = `${CANONICAL_TR1_FINAL_FOUR_TOKEN.slice(0, -1)}${flip}`;
+    expect(decodeTr1BracketToken(tamperedTr1)).toBeNull();
+
+    for (const [s, h] of [
+      [`?tr1=${CANONICAL_TR1_FINAL_FOUR_TOKEN}`, ''],
+      ['', `#tr1=${CANONICAL_TR1_FINAL_FOUR_TOKEN}`],
+      [`?card=${CANONICAL_TR1_FINAL_FOUR_TOKEN}`, ''],
+      ['', `#card=${CANONICAL_TR1_FINAL_FOUR_TOKEN}`],
+    ] as const) {
+      const ctx = parseStoryCardContext(s, h);
+      expect(ctx?.format).toBe('TR1');
+      expect(ctx?.vcCatalogId).toBe('TR1-CF44');
+      expect(ctx?.elo).toBe(1642);
+      expect(ctx?.tr1Summary?.bracketHash).toBe('40278DCC85158622');
+    }
+
+    const encTr1 = encodeURIComponent(CANONICAL_TR1_FINAL_FOUR_TOKEN);
+    expect(getVoxelCampUrl(CANONICAL_TR1_FINAL_FOUR_TOKEN)).toBe(
+      `https://voxelcamp.inspiredmile.com/?tr1=${encTr1}`,
+    );
+    expect(getChessFighterMonumentUrl(CANONICAL_TR1_FINAL_FOUR_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/#tr1=${encTr1}`,
+    );
+    expect(getWaysongUrl(CANONICAL_TR1_FINAL_FOUR_TOKEN)).toBe(
+      `https://waysong.inspiredmile.com/#tr1=${encTr1}`,
+    );
+    expect(getInspiredMileCardLedgerUrl(CANONICAL_TR1_FINAL_FOUR_TOKEN)).toBe(
+      `https://inspiredmile.com/card#tr1=${encTr1}`,
+    );
+    expect(getBlueprintUsdzUrl(CANONICAL_TR1_FINAL_FOUR_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/brackets/usdz?token=${encTr1}`,
+    );
+    expect(getBlueprintGlbUrl(CANONICAL_TR1_FINAL_FOUR_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/brackets/glb?token=${encTr1}`,
+    );
+    expect(getBlueprintStlUrl(CANONICAL_TR1_FINAL_FOUR_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/brackets/stl?token=${encTr1}`,
+    );
+    expect(getBlueprint3mfUrl(CANONICAL_TR1_FINAL_FOUR_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/brackets/3mf?token=${encTr1}`,
+    );
+    expect(getBracketWallchartSvgUrl(CANONICAL_TR1_FINAL_FOUR_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/brackets/wallchart.svg?token=${encTr1}`,
+    );
+    expect(getConvoyCharterSvgUrl(CANONICAL_TR1_FINAL_FOUR_TOKEN)).toBeNull();
+    expect(getBracketWallchartSvgUrl(tamperedTr1)).toBeNull();
   });
 });

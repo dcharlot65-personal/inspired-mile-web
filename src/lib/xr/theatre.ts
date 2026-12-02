@@ -40,6 +40,7 @@ import {
   type VoxelCampPv1Summary,
   type VoxelCampPv2Summary,
   type VoxelCampSp1Summary,
+  type VoxelCampTr1Summary,
   type VoxelCampVc1Summary,
   type VoxelCampWb1BondKind,
   type VoxelCampWb1Summary,
@@ -125,7 +126,7 @@ function orientYAxisToDir(unitDir: Vector3): Quaternion {
 
 export interface TheatreVc1PropInfo {
   active: boolean;
-  protocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | 'PV2' | null;
+  protocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | 'PV2' | 'TR1' | null;
   catalogId: string | null;
   renderedBlocks: number;
   bondCount: number;
@@ -168,7 +169,7 @@ export class Theatre {
   private vc1PropMeshes: Mesh[] = [];
   private vc1PropMats: StandardMaterial[] = [];
   private vc1PropTokenKey = '';
-  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | 'PV2' | null = null;
+  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | 'PV2' | 'TR1' | null = null;
   private vc1PropCatalogId: string | null = null;
   private vc1PropRenderedBlocks = 0;
   private vc1PropBondCount = 0;
@@ -364,6 +365,7 @@ export class Theatre {
       | VoxelCampDm1Summary
       | VoxelCampPv1Summary
       | VoxelCampPv2Summary
+      | VoxelCampTr1Summary
       | null
       | undefined,
   ): TheatreVc1PropInfo {
@@ -437,6 +439,243 @@ export class Theatre {
     turntable.parent = root;
     turntable.position = new Vector3(0, 0.012, 0);
     this.vc1PropTurntable = turntable;
+
+    if ('entrants' in summary) {
+      // 3D TR1 Championship Trophy Chalice & 4/8-Seed Bracket Obelisk beside the poet's lectern:
+      // stepped championship dais + central tapered 4-sided Bracket Obelisk + crowning Trophy Chalice + 4×4 seed pads + 4/8 entrant pillars highlighting the crowned champion pillar in radiant gold/cyan + match energy arcs
+      const daisMat = new StandardMaterial('tr1-theatre-dais-mat', this.scene);
+      if (summary.trophyTheme === 1) {
+        daisMat.diffuseColor = new Color3(0.07, 0.16, 0.32);
+        daisMat.emissiveColor = new Color3(0.025, 0.085, 0.2);
+      } else if (summary.trophyTheme === 2) {
+        daisMat.diffuseColor = new Color3(0.08, 0.24, 0.16);
+        daisMat.emissiveColor = new Color3(0.025, 0.11, 0.07);
+      } else if (summary.trophyTheme === 3) {
+        daisMat.diffuseColor = new Color3(0.09, 0.26, 0.24);
+        daisMat.emissiveColor = new Color3(0.03, 0.12, 0.11);
+      } else {
+        daisMat.diffuseColor = new Color3(0.15, 0.12, 0.07);
+        daisMat.emissiveColor = new Color3(0.065, 0.048, 0.02);
+      }
+      daisMat.specularColor = new Color3(0.42, 0.46, 0.52);
+      this.vc1PropMats.push(daisMat);
+
+      const bracketDais = MeshBuilder.CreateCylinder(
+        'tr1-bracket-dais',
+        { height: 0.0165, diameter: 0.22, tessellation: 12 },
+        this.scene,
+      );
+      bracketDais.parent = turntable;
+      bracketDais.position = new Vector3(0, 0.0082, 0);
+      bracketDais.isPickable = false;
+      bracketDais.material = daisMat;
+      this.vc1PropMeshes.push(bracketDais);
+
+      const champGoldMat = new StandardMaterial('tr1-theatre-champ-gold', this.scene);
+      champGoldMat.diffuseColor = new Color3(1.0, 0.86, 0.3);
+      champGoldMat.emissiveColor = new Color3(0.78, 0.62, 0.14);
+      champGoldMat.specularColor = new Color3(0.95, 0.9, 0.55);
+      this.vc1PropMats.push(champGoldMat);
+
+      const champCyanMat = new StandardMaterial('tr1-theatre-champ-cyan', this.scene);
+      champCyanMat.diffuseColor = new Color3(0.18, 0.9, 1.0);
+      champCyanMat.emissiveColor = new Color3(0.14, 0.78, 0.98);
+      champCyanMat.specularColor = new Color3(0.5, 0.95, 1.0);
+      this.vc1PropMats.push(champCyanMat);
+
+      const obeliskMat = new StandardMaterial('tr1-theatre-obelisk-mat', this.scene);
+      if (summary.trophyTheme === 1) {
+        obeliskMat.diffuseColor = new Color3(0.12, 0.36, 0.68);
+        obeliskMat.emissiveColor = new Color3(0.06, 0.22, 0.48);
+      } else {
+        obeliskMat.diffuseColor = new Color3(0.2, 0.23, 0.3);
+        obeliskMat.emissiveColor = new Color3(0.05, 0.09, 0.16);
+      }
+      obeliskMat.specularColor = new Color3(0.48, 0.54, 0.65);
+      this.vc1PropMats.push(obeliskMat);
+
+      const obeliskH = summary.entrantCount === 8 ? 0.096 : 0.082;
+      const bracketObelisk = MeshBuilder.CreateCylinder(
+        'tr1-bracket-obelisk',
+        { height: obeliskH, diameterTop: 0.02, diameterBottom: 0.04, tessellation: 4 },
+        this.scene,
+      );
+      bracketObelisk.parent = turntable;
+      bracketObelisk.position = new Vector3(0, 0.0165 + obeliskH * 0.5, 0);
+      bracketObelisk.rotation.y = Math.PI / 4;
+      bracketObelisk.isPickable = false;
+      bracketObelisk.material = obeliskMat;
+      this.vc1PropMeshes.push(bracketObelisk);
+
+      const stemY = 0.0165 + obeliskH;
+      const chaliceStem = MeshBuilder.CreateCylinder(
+        'tr1-chalice-stem',
+        { height: 0.016, diameterTop: 0.008, diameterBottom: 0.016, tessellation: 14 },
+        this.scene,
+      );
+      chaliceStem.parent = turntable;
+      chaliceStem.position = new Vector3(0, stemY + 0.008, 0);
+      chaliceStem.isPickable = false;
+      chaliceStem.material = champGoldMat;
+      this.vc1PropMeshes.push(chaliceStem);
+
+      const trophyChalice = MeshBuilder.CreateCylinder(
+        'tr1-trophy-chalice',
+        { height: 0.029, diameterTop: 0.038, diameterBottom: 0.011, tessellation: 18 },
+        this.scene,
+      );
+      trophyChalice.parent = turntable;
+      trophyChalice.position = new Vector3(0, stemY + 0.029, 0);
+      trophyChalice.isPickable = false;
+      trophyChalice.material = summary.trophyTheme === 1 ? champCyanMat : champGoldMat;
+      this.vc1PropMeshes.push(trophyChalice);
+
+      const chaliceHalo = MeshBuilder.CreateTorus(
+        'tr1-chalice-halo',
+        { diameter: 0.056, thickness: 0.0046, tessellation: 28 },
+        this.scene,
+      );
+      chaliceHalo.parent = turntable;
+      chaliceHalo.position = new Vector3(0, stemY + 0.044, 0);
+      chaliceHalo.isPickable = false;
+      chaliceHalo.material = summary.trophyTheme === 1 ? champGoldMat : champCyanMat;
+      this.vc1PropMeshes.push(chaliceHalo);
+
+      const parseHex01 = (hex: string): [number, number, number] => {
+        const clean = hex.replace(/^#/, '');
+        return [
+          Number.parseInt(clean.slice(0, 2), 16) / 255,
+          Number.parseInt(clean.slice(2, 4), 16) / 255,
+          Number.parseInt(clean.slice(4, 6), 16) / 255,
+        ];
+      };
+
+      const dimBayMat = new StandardMaterial('tr1-theatre-bay-dim', this.scene);
+      dimBayMat.diffuseColor = new Color3(0.14, 0.17, 0.22);
+      dimBayMat.emissiveColor = new Color3(0.02, 0.03, 0.045);
+      this.vc1PropMats.push(dimBayMat);
+
+      const entrantBySq = new Map(summary.entrants.map((e) => [e.sqIdx, e]));
+      const step = 0.036;
+
+      for (let sqIdx = 0; sqIdx < 16; sqIdx++) {
+        const col = sqIdx & 3;
+        const row = (sqIdx >> 2) & 3;
+        const sq = `${String.fromCharCode(97 + col)}${row + 1}`;
+        const bx = (col - 1.5) * step;
+        const bz = (1.5 - row) * step;
+        const ent = entrantBySq.get(sqIdx);
+
+        const pad = MeshBuilder.CreateBox(
+          `tr1-seed-sq-${sq}`,
+          { width: 0.027, height: 0.0035, depth: 0.027 },
+          this.scene,
+        );
+        pad.parent = turntable;
+        pad.position = new Vector3(bx, 0.0175, bz);
+        pad.isPickable = false;
+
+        if (ent) {
+          if (ent.isChampion) {
+            pad.material = champGoldMat;
+          } else {
+            const [r, g, b] = parseHex01(ent.accentHex);
+            const litMat = new StandardMaterial(`tr1-theatre-sq-mat-${sq}`, this.scene);
+            litMat.diffuseColor = new Color3(r, g, b);
+            litMat.emissiveColor = new Color3(r * 0.62, g * 0.62, b * 0.62);
+            this.vc1PropMats.push(litMat);
+            pad.material = litMat;
+          }
+        } else {
+          pad.material = dimBayMat;
+        }
+        this.vc1PropMeshes.push(pad);
+      }
+
+      const pillarPositions: Vector3[] = [];
+      summary.entrants.forEach((ent, idx) => {
+        const px = (ent.fileIdx - 1.5) * step;
+        const pz = (1.5 - ent.rankIdx) * step;
+        const pillarH = ent.isChampion ? 0.08 : 0.052;
+        const [r, g, b] = parseHex01(ent.accentHex);
+
+        const entMat = new StandardMaterial(`tr1-theatre-entrant-${idx}`, this.scene);
+        entMat.diffuseColor = new Color3(r, g, b);
+        entMat.emissiveColor = new Color3(r * 0.54, g * 0.54, b * 0.54);
+        this.vc1PropMats.push(entMat);
+
+        const pillar = MeshBuilder.CreateCylinder(
+          `tr1-entrant-pillar-${idx}`,
+          {
+            height: pillarH,
+            diameterTop: ent.isChampion ? 0.0128 : 0.009,
+            diameterBottom: ent.isChampion ? 0.017 : 0.012,
+            tessellation: 6,
+          },
+          this.scene,
+        );
+        pillar.parent = turntable;
+        pillar.position = new Vector3(px, 0.018 + pillarH * 0.5, pz);
+        pillar.rotation.y = (ent.rotQuarter * Math.PI) / 2;
+        pillar.isPickable = false;
+        pillar.material = ent.isChampion ? champGoldMat : entMat;
+        this.vc1PropMeshes.push(pillar);
+        pillarPositions.push(new Vector3(px, 0.018 + pillarH, pz));
+
+        if (ent.isChampion) {
+          const champCrown = MeshBuilder.CreateTorus(
+            'tr1-champion-crown',
+            { diameter: 0.026, thickness: 0.0038, tessellation: 20 },
+            this.scene,
+          );
+          champCrown.parent = turntable;
+          champCrown.position = new Vector3(px, 0.018 + pillarH + 0.0055, pz);
+          champCrown.isPickable = false;
+          champCrown.material = champCyanMat;
+          this.vc1PropMeshes.push(champCrown);
+        }
+
+        const capGem = MeshBuilder.CreateSphere(
+          `vc1-voxel-${idx}`,
+          { diameter: ent.isChampion ? 0.014 : 0.0098, segments: 8 },
+          this.scene,
+        );
+        capGem.parent = turntable;
+        capGem.position = new Vector3(px, 0.018 + pillarH + (ent.isChampion ? 0.013 : 0.006), pz);
+        capGem.isPickable = false;
+        capGem.material = ent.isChampion ? champCyanMat : champGoldMat;
+        this.vc1PropMeshes.push(capGem);
+      });
+
+      summary.matches.forEach((m, mIdx) => {
+        const pWin = pillarPositions[m.winnerSlot];
+        const tierY = 0.032 + (m.roundIdx + 1) * 0.02;
+        const pCenter = new Vector3(0, tierY, 0);
+        if (!pWin) return;
+        const delta = pCenter.subtract(pWin);
+        const len = delta.length();
+        if (len > 1e-4) {
+          const arc = MeshBuilder.CreateCylinder(
+            `vc1-bond-${mIdx}`,
+            { height: len, diameter: mIdx === summary.matchCount - 1 ? 0.005 : 0.0035, tessellation: 8 },
+            this.scene,
+          );
+          arc.parent = turntable;
+          arc.position = pWin.add(pCenter).scale(0.5);
+          arc.rotationQuaternion = orientYAxisToDir(delta.scale(1 / len));
+          arc.isPickable = false;
+          arc.material = mIdx === summary.matchCount - 1 ? champGoldMat : champCyanMat;
+          this.vc1PropMeshes.push(arc);
+        }
+      });
+
+      this.vc1PropTokenKey = summary.token;
+      this.vc1PropProtocol = 'TR1';
+      this.vc1PropCatalogId = summary.catalogId;
+      this.vc1PropRenderedBlocks = summary.entrantCount;
+      this.vc1PropBondCount = summary.matchCount;
+      return this.getVc1StagePropInfo();
+    }
 
     if ('members' in summary) {
       // 3D PV2 Multi-Banner Guild Standard & Formation Dais beside the poet's lectern:
@@ -1644,9 +1883,12 @@ export class Theatre {
     };
   }
 
-  /** Sync the 3D Smart Plinth Miniature, VC1/WB1/SP1/MP1/DM1/PV1/PV2 Stage Prop, opt_pose yaw, and Cross-Mile curtain tint from `Imp1PlinthController`. */
+  /** Sync the 3D Smart Plinth Miniature, VC1/WB1/SP1/MP1/DM1/PV1/PV2/TR1 Stage Prop, opt_pose yaw, and Cross-Mile curtain tint from `Imp1PlinthController`. */
   updatePlinth(snapshot: Imp1PlinthSnapshot | null) {
     const resonanceKind = snapshot?.resonance.kind ?? 'none';
+    const tr1BySq = snapshot?.resonance.tr1
+      ? new Map(snapshot.resonance.tr1.entrants.map((e) => [e.sq, e]))
+      : null;
     const pv2BySq = snapshot?.resonance.pv2
       ? new Map(snapshot.resonance.pv2.members.map((m) => [m.sq, m]))
       : null;
@@ -1654,7 +1896,8 @@ export class Theatre {
     const dm1BySq = dm1Source ? new Map(dm1Source.entries.map((e) => [e.sq, e])) : null;
     this.syncVc1StageProp(
       resonanceKind === 'vc1'
-        ? (snapshot?.resonance.pv2 ??
+        ? (snapshot?.resonance.tr1 ??
+            snapshot?.resonance.pv2 ??
             snapshot?.resonance.pv1 ??
             snapshot?.resonance.dm1 ??
             snapshot?.resonance.mp1 ??
@@ -1750,14 +1993,18 @@ export class Theatre {
       };
 
       if (token) {
+        const tr1Entrant = tr1BySq?.get(sq);
         const pv2Member = pv2BySq?.get(sq);
         const dmEntry = dm1BySq?.get(sq);
-        const showToken = sqState.occupied || Boolean(pv2Member) || Boolean(dmEntry);
+        const showToken =
+          sqState.occupied || Boolean(tr1Entrant) || Boolean(pv2Member) || Boolean(dmEntry);
         const rotDeg = sqState.occupied
           ? sqState.rot
-          : pv2Member
-            ? pv2Member.rotationDeg
-            : (dmEntry?.rotationDeg ?? 0);
+          : tr1Entrant
+            ? tr1Entrant.rotationDeg
+            : pv2Member
+              ? pv2Member.rotationDeg
+              : (dmEntry?.rotationDeg ?? 0);
         token.setEnabled(showToken);
         token.rotation.z = -(rotDeg * Math.PI) / 180;
       }

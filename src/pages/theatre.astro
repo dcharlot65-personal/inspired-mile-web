@@ -208,6 +208,13 @@ await loadArea('about');
                 >
                   <span data-proper-name translate="no" lang="en" dir="ltr" class="font-mono">IMP1 opt_pose</span>
                 </button>
+                <button
+                  id="cftag-chirp-beam"
+                  type="button"
+                  class="min-h-[44px] min-w-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-amber-400/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 transition-colors"
+                >
+                  <span data-proper-name translate="no" lang="en" dir="ltr" class="font-mono">CF-CHIRP Beam</span>
+                </button>
               </div>
 
               <div id="cftag-synth-rot" class="flex flex-wrap items-center gap-2" role="group" aria-label="CF-TAG rotation">
@@ -360,6 +367,7 @@ await loadArea('about');
       (window as any).__theatreDm1Prop = propInfo.protocol === 'DM1' ? propInfo : null;
       (window as any).__theatrePv1Prop = propInfo.protocol === 'PV1' ? propInfo : null;
       (window as any).__theatrePv2Prop = propInfo.protocol === 'PV2' ? propInfo : null;
+      (window as any).__theatreTr1Prop = propInfo.protocol === 'TR1' ? propInfo : null;
       (window as any).__theatrePlinthPose = theatre.getPlinthPoseInfo();
       syncPlinthDrawerVisibility();
 
@@ -367,7 +375,11 @@ await loadArea('about');
       plinthConnBadge.textContent = snap.firmware ? `IMP1 · ${modeTag} · ${snap.firmware}` : `IMP1 · ${modeTag}`;
       plinthConnDot.className = `w-2 h-2 rounded-full ${snap.active ? 'bg-emerald-400 animate-pulse' : 'bg-obsidian-500'}`;
 
-      if (snap.resonance.kind === 'vc1' && snap.resonance.pv2) {
+      if (snap.resonance.kind === 'vc1' && snap.resonance.tr1) {
+        plinthResonancePill.classList.remove('hidden');
+        plinthResonancePill.classList.add('inline-flex');
+        plinthResonanceCode.textContent = `TR1 · ${snap.resonance.tr1.catalogId} · ${snap.resonance.tr1.entrantCount}-seed · ★ ${snap.resonance.tr1.championCallsign} · #${snap.resonance.tr1.bracketHash.slice(0, 8)}`;
+      } else if (snap.resonance.kind === 'vc1' && snap.resonance.pv2) {
         plinthResonancePill.classList.remove('hidden');
         plinthResonancePill.classList.add('inline-flex');
         plinthResonanceCode.textContent = `PV2 · ${snap.resonance.pv2.catalogId} · ${snap.resonance.pv2.memberCount} members · ${snap.resonance.pv2.formationName} · #${snap.resonance.pv2.charterHash.slice(0, 8)}`;
@@ -406,6 +418,9 @@ await loadArea('about');
 
       plinthSelectedLabel.textContent = selectedPlinthSq;
 
+      const tr1BySq = snap.resonance.tr1
+        ? new Map(snap.resonance.tr1.entrants.map((e) => [e.sq, e]))
+        : null;
       const pv2BySq = snap.resonance.pv2
         ? new Map(snap.resonance.pv2.members.map((m) => [m.sq, m]))
         : null;
@@ -419,6 +434,7 @@ await loadArea('about');
         if (!btn || !sqState) continue;
         const [r, g, b] = sqState.led.rgb;
         const isSel = sq === selectedPlinthSq;
+        const tr1Entrant = tr1BySq?.get(sq);
         const pv2Member = pv2BySq?.get(sq);
         const dmEntry = dm1BySq?.get(sq);
         btn.setAttribute('aria-pressed', isSel ? 'true' : 'false');
@@ -428,14 +444,19 @@ await loadArea('about');
         if (meta) {
           meta.textContent = sqState.occupied
             ? `${sqState.rot}°`
-            : pv2Member
-              ? `${pv2Member.cleanCallsign}·${pv2Member.rotationDeg}°`
-              : dmEntry
-                ? `${dmEntry.childProtocol}·${dmEntry.rotationDeg}°`
-                : sqState.led.mode === 'off'
-                  ? '—'
-                  : '·';
-          meta.style.color = sqState.occupied || pv2Member || dmEntry ? `rgb(${r}, ${g}, ${b})` : '';
+            : tr1Entrant
+              ? `${tr1Entrant.isChampion ? '★' : ''}${tr1Entrant.cleanCallsign}·${tr1Entrant.rotationDeg}°`
+              : pv2Member
+                ? `${pv2Member.cleanCallsign}·${pv2Member.rotationDeg}°`
+                : dmEntry
+                  ? `${dmEntry.childProtocol}·${dmEntry.rotationDeg}°`
+                  : sqState.led.mode === 'off'
+                    ? '—'
+                    : '·';
+          meta.style.color =
+            sqState.occupied || tr1Entrant || pv2Member || dmEntry
+              ? `rgb(${r}, ${g}, ${b})`
+              : '';
         }
       }
 
@@ -596,6 +617,7 @@ await loadArea('about');
       act,
       plinth,
       cftagScanner,
+      beamAcousticChirp: (tok?: string, prof?: string) => plinth.beamAcousticChirp(tok, prof),
       get plinthPose() {
         return theatre.getPlinthPoseInfo();
       },
@@ -610,6 +632,7 @@ await loadArea('about');
     (window as any).__theatreVc1Prop = initialPropInfo;
     (window as any).__theatreSp1Prop = initialPropInfo.protocol === 'SP1' ? initialPropInfo : null;
     (window as any).__theatrePv2Prop = initialPropInfo.protocol === 'PV2' ? initialPropInfo : null;
+    (window as any).__theatreTr1Prop = initialPropInfo.protocol === 'TR1' ? initialPropInfo : null;
     (window as any).__theatrePlinthPose = theatre.getPlinthPoseInfo();
 
     async function renderPreviewSyntheticCard(commitToPlinth: boolean) {
@@ -634,6 +657,8 @@ await loadArea('about');
       params.get('mp1') ??
       params.get('dm') ??
       params.get('dm1') ??
+      params.get('tr1') ??
+      params.get('tr') ??
       params.get('pv2') ??
       params.get('pv') ??
       params.get('pv1') ??
@@ -647,6 +672,8 @@ await loadArea('about');
       hashParams.get('mp1') ??
       hashParams.get('dm') ??
       hashParams.get('dm1') ??
+      hashParams.get('tr1') ??
+      hashParams.get('tr') ??
       hashParams.get('pv2') ??
       hashParams.get('pv') ??
       hashParams.get('pv1') ??
@@ -667,6 +694,8 @@ await loadArea('about');
           sp.get('mp1') ??
           sp.get('dm') ??
           sp.get('dm1') ??
+          sp.get('tr1') ??
+          sp.get('tr') ??
           sp.get('pv2') ??
           sp.get('pv') ??
           sp.get('pv1') ??
@@ -680,6 +709,8 @@ await loadArea('about');
           hp.get('mp1') ??
           hp.get('dm') ??
           hp.get('dm1') ??
+          hp.get('tr1') ??
+          hp.get('tr') ??
           hp.get('pv2') ??
           hp.get('pv') ??
           hp.get('pv1') ??
@@ -731,6 +762,7 @@ await loadArea('about');
       act,
       plinth,
       cftagScanner,
+      beamAcousticChirp: (tok?: string, prof?: string) => plinth.beamAcousticChirp(tok, prof),
       get plinthPose() {
         return theatre.getPlinthPoseInfo();
       },
@@ -745,6 +777,7 @@ await loadArea('about');
     (window as any).__theatreVc1Prop = initialPropInfo;
     (window as any).__theatreSp1Prop = initialPropInfo.protocol === 'SP1' ? initialPropInfo : null;
     (window as any).__theatrePv2Prop = initialPropInfo.protocol === 'PV2' ? initialPropInfo : null;
+    (window as any).__theatreTr1Prop = initialPropInfo.protocol === 'TR1' ? initialPropInfo : null;
     (window as any).__theatrePlinthPose = theatre.getPlinthPoseInfo();
     (window as any).__theatreMp1Prop = initialPropInfo.protocol === 'MP1' ? initialPropInfo : null;
     (window as any).__theatreDm1Prop = initialPropInfo.protocol === 'DM1' ? initialPropInfo : null;
@@ -770,7 +803,7 @@ await loadArea('about');
       try {
         const ok = await plinth.connectBle();
         if (ok) {
-          setPlinthStatus('about.plinth.statusBle', { fw: plinth.snapshot().firmware ?? '0.7.2' }, true);
+          setPlinthStatus('about.plinth.statusBle', { fw: plinth.snapshot().firmware ?? '0.7.3' }, true);
         }
       } catch (err) {
         console.error('[theatre ble]', err);
@@ -781,7 +814,7 @@ await loadArea('about');
       try {
         const ok = await plinth.connectUsb();
         if (ok) {
-          setPlinthStatus('about.plinth.statusUsb', { fw: plinth.snapshot().firmware ?? '0.7.2' }, true);
+          setPlinthStatus('about.plinth.statusUsb', { fw: plinth.snapshot().firmware ?? '0.7.3' }, true);
         }
       } catch (err) {
         console.error('[theatre usb]', err);
@@ -864,6 +897,14 @@ await loadArea('about');
     document.getElementById('cftag-opt-pose')!.addEventListener('click', async () => {
       if (!plinth.active) plinth.activateVirtualSync();
       await plinth.calibrateOpticalPose(synthCardState.rotationDeg, 1);
+    });
+
+    document.getElementById('cftag-chirp-beam')!.addEventListener('click', async () => {
+      if (!plinth.active) plinth.activateVirtualSync();
+      const ack = await plinth.beamAcousticChirp(undefined, 'audible-harp');
+      if (ack.ok) {
+        cftagReadout.textContent = `CF-CHIRP · ${ack.profile} · ${ack.frames ?? 1}f · ${ack.fw}`;
+      }
     });
 
     document.querySelectorAll<HTMLButtonElement>('[data-cftag-synth-rot]').forEach((btn) => {

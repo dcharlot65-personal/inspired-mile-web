@@ -133,6 +133,17 @@ import BaseLayout from '../layouts/BaseLayout.astro';
               <span aria-hidden="true">&#x2197;</span>
             </a>
             <a
+              id="vr-link-wallchart-svg"
+              data-vr-wallchart-svg-link
+              href="https://chessfighter.inspiredmile.com/ws/brackets/wallchart.svg"
+              target="_blank"
+              rel="noopener"
+              class="hidden min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-gold-400/55 bg-obsidian-900/90 text-gold-200 hover:border-gold-300 transition-colors whitespace-nowrap"
+            >
+              <span lang="en" dir="ltr" data-proper-name translate="no">Wallchart SVG</span>
+              <span aria-hidden="true">&#x2197;</span>
+            </a>
+            <a
               id="vr-link-waysong"
               href="https://waysong.inspiredmile.com/"
               target="_blank"
@@ -271,6 +282,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     const linkStl = document.getElementById('vr-link-stl') as HTMLAnchorElement | null;
     const link3mf = document.getElementById('vr-link-3mf') as HTMLAnchorElement | null;
     const linkCharterSvg = document.getElementById('vr-link-charter-svg') as HTMLAnchorElement | null;
+    const linkWallchartSvg = document.getElementById('vr-link-wallchart-svg') as HTMLAnchorElement | null;
     const linkWaysong = document.getElementById('vr-link-waysong') as HTMLAnchorElement | null;
     const linkLedger = document.getElementById('vr-link-ledger') as HTMLAnchorElement | null;
     const motifButtons = document.querySelectorAll<HTMLButtonElement>('[data-vr-motif]');
@@ -326,6 +338,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       (window as any).__sonnetVrDm1Prop = state.protocol === 'DM1' ? state : null;
       (window as any).__sonnetVrPv1Prop = state.protocol === 'PV1' ? state : null;
       (window as any).__sonnetVrPv2Prop = state.protocol === 'PV2' ? state : null;
+      (window as any).__sonnetVrTr1Prop = state.protocol === 'TR1' ? state : null;
     }
 
     function syncCrossMileBanner(): {
@@ -337,7 +350,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['mp1Summary']
         | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['dm1Summary']
         | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['pv1Summary']
-        | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['pv2Summary'];
+        | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['pv2Summary']
+        | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['tr1Summary'];
     } {
       const ctx = parseVrCrossMileContext(window.location, window.localStorage);
       if (!ctx) {
@@ -407,6 +421,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           ctx.charterSvgHref ?? 'https://chessfighter.inspiredmile.com/ws/convoys/charter.svg';
         togglePill(linkCharterSvg, Boolean(ctx.charterSvgHref));
       }
+      if (linkWallchartSvg) {
+        linkWallchartSvg.href =
+          ctx.wallchartSvgHref ??
+          'https://chessfighter.inspiredmile.com/ws/brackets/wallchart.svg';
+        togglePill(linkWallchartSvg, Boolean(ctx.wallchartSvgHref));
+      }
       if (linkWaysong) linkWaysong.href = ctx.waysongHref;
       if (linkLedger) linkLedger.href = ctx.ledgerHref;
 
@@ -414,6 +434,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       return {
         motif: ctx.stageMotif,
         vc1:
+          ctx.tr1Summary ??
           ctx.pv2Summary ??
           ctx.pv1Summary ??
           ctx.dm1Summary ??
