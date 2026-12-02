@@ -5,17 +5,21 @@ import {
   CANONICAL_DM1_SHOWCASE_TOKEN,
   CANONICAL_MP1_NEURAL_TOKEN,
   CANONICAL_MP1_WETLAB_TOKEN,
+  CANONICAL_PV1_GRAND_FOLIO_TOKEN,
+  CANONICAL_PV1_PASSPORT_TOKEN,
   CANONICAL_SP1_CRYO_TOKEN,
   CANONICAL_VCP01_TOKEN,
   CANONICAL_WB1_HALF_ADDER,
   CANONICAL_WB1_PHENOL,
   MP1_CATEGORIES,
+  PV1_SLOT_SPECS,
   SP1_SPECIMEN_CATALOG,
   VOXELCAMP_BIOMES,
   VOXELCAMP_MATERIAL_NAMES,
   decodeDigiCardSummary,
   decodeDm1DioramaToken,
   decodeMp1ManuscriptToken,
+  decodePv1PassportToken,
   decodeSp1Token,
   decodeVoxelCampVc1Token,
   decodeVoxelCampWb1Token,
@@ -713,5 +717,159 @@ describe('VC1- VoxelCamp Mastery & Blueprint offline codec & Cross-Mile routing'
       `https://chessfighter.inspiredmile.com/ws/dioramas/3mf?token=${encDm}`,
     );
     expect(getBlueprint3mfUrl(tamperedDm)).toBeNull();
+  });
+
+  it('decodes CANONICAL_PV1_PASSPORT_TOKEN & CANONICAL_PV1_GRAND_FOLIO_TOKEN (IEEE CRC-32), enforces slotMask bit-order & child validation, and routes PV1 to /ws/passports/* keepsake URLs', () => {
+    expect(PV1_SLOT_SPECS).toHaveLength(7);
+
+    const pass = decodePv1PassportToken(CANONICAL_PV1_PASSPORT_TOKEN);
+    expect(pass).not.toBeNull();
+    expect(pass).toMatchObject({
+      version: 1,
+      slotMask: 0x3f,
+      slotCount: 6,
+      stageFlags: 0x50,
+      journeyStage: 5,
+      passportTheme: 0,
+      passportThemeName: 'SovereignObsidian',
+      milesMask: 0x1f,
+      milesCount: 5,
+      totalUj: 1_420_000,
+      totalJoules: 1.42,
+      issuedEpochMin: 29_938_560,
+      holderTag: 'VOYG',
+      cleanHolder: 'VOYG',
+      catalogId: 'PV-VOYG',
+      slotsLabel: 'IM+WS1+VC1+WB1+SP1+MP1',
+      crc32: 0xbe6b954d,
+    });
+    expect(pass?.slots.map((s) => s.code)).toEqual(['IM', 'WS1', 'VC1', 'WB1', 'SP1', 'MP1']);
+
+    const folio = decodePv1PassportToken(CANONICAL_PV1_GRAND_FOLIO_TOKEN);
+    expect(folio).not.toBeNull();
+    expect(folio).toMatchObject({
+      version: 1,
+      slotMask: 0x7f,
+      slotCount: 7,
+      stageFlags: 0x52,
+      journeyStage: 5,
+      passportTheme: 2,
+      passportThemeName: 'KruzhokCobalt',
+      milesMask: 0x1f,
+      milesCount: 5,
+      totalUj: 1_850_000,
+      totalJoules: 1.85,
+      issuedEpochMin: 29_938_560,
+      holderTag: 'KRUZ',
+      cleanHolder: 'KRUZ',
+      catalogId: 'PV-KRUZ',
+      slotsLabel: 'IM+WS1+VC1+WB1+SP1+MP1+DM1',
+      crc32: 0x924565d3,
+    });
+    expect(folio?.slots.map((s) => s.code)).toEqual([
+      'IM',
+      'WS1',
+      'VC1',
+      'WB1',
+      'SP1',
+      'MP1',
+      'DM1',
+    ]);
+
+    const buildPv1 = (
+      slotMask: number,
+      stageFlags: number,
+      milesMask: number,
+      holder: string,
+      entries: Array<[number, string]>,
+      extra: number[] = [],
+      ver = 1,
+    ): string => {
+      const header = new Uint8Array(16);
+      header[0] = ver;
+      header[1] = slotMask;
+      header[2] = stageFlags;
+      header[3] = milesMask;
+      const hDv = new DataView(header.buffer);
+      hDv.setUint32(4, 500_000, true);
+      hDv.setUint32(8, 29_938_560, true);
+      for (let i = 0; i < 4; i++) header[12 + i] = holder.charCodeAt(i);
+      const body: number[] = Array.from(header);
+      for (const [sid, tok] of entries) {
+        body.push(sid, tok.length & 0xff, (tok.length >> 8) & 0xff);
+        for (let i = 0; i < tok.length; i++) body.push(tok.charCodeAt(i));
+      }
+      body.push(...extra);
+      let crc = 0xffffffff;
+      for (const b of body) {
+        crc ^= b;
+        for (let k = 0; k < 8; k++) {
+          crc = (crc & 1) !== 0 ? (0xedb88320 ^ (crc >>> 1)) >>> 0 : (crc >>> 1) >>> 0;
+        }
+      }
+      crc = (crc ^ 0xffffffff) >>> 0;
+      const buf = new Uint8Array(body.length + 4);
+      buf.set(body, 0);
+      new DataView(buf.buffer).setUint32(body.length, crc, true);
+      let bin = '';
+      for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+      return `PV1-${btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+    };
+
+    // Reject slotMask=0, slotMask>0x7f, wrong slotId order, mismatched child protocol, milesMask>0x1f, trailing bytes, and CRC tamper
+    expect(decodePv1PassportToken(buildPv1(0x00, 0x10, 0x01, 'ZERO', []))).toBeNull();
+    expect(decodePv1PassportToken(buildPv1(0x80, 0x10, 0x01, 'HIGH', [[0, 'IM1-ROMEO-01']]))).toBeNull();
+    expect(
+      decodePv1PassportToken(
+        buildPv1(0x05, 0x10, 0x01, 'ORDR', [
+          [2, CANONICAL_VCP01_TOKEN],
+          [0, 'IM1-ROMEO-01'],
+        ]),
+      ),
+    ).toBeNull();
+    expect(
+      decodePv1PassportToken(buildPv1(0x04, 0x10, 0x01, 'BADP', [[2, 'IM1-WRONG-PROTO']])),
+    ).toBeNull();
+    expect(
+      decodePv1PassportToken(buildPv1(0x01, 0x10, 0x20, 'MILE', [[0, 'IM1-ROMEO-01']])),
+    ).toBeNull();
+    expect(
+      decodePv1PassportToken(buildPv1(0x01, 0x10, 0x01, 'TRAI', [[0, 'IM1-ROMEO-01']], [0x00])),
+    ).toBeNull();
+    const tamperedPv = `${CANONICAL_PV1_PASSPORT_TOKEN.slice(0, -1)}A`;
+    expect(decodePv1PassportToken(tamperedPv)).toBeNull();
+    expect(decodePv1PassportToken(`${CANONICAL_PV1_PASSPORT_TOKEN}=`)).toBeNull();
+
+    for (const [s, h] of [
+      [`?pv=${CANONICAL_PV1_PASSPORT_TOKEN}`, ''],
+      ['', `#pv=${CANONICAL_PV1_PASSPORT_TOKEN}`],
+      [`?card=${CANONICAL_PV1_PASSPORT_TOKEN}`, ''],
+      ['', `#card=${CANONICAL_PV1_PASSPORT_TOKEN}`],
+    ] as const) {
+      const ctx = parseStoryCardContext(s, h);
+      expect(ctx?.format).toBe('PV1');
+      expect(ctx?.origin).toBe('voxelcamp');
+      expect(ctx?.vcCatalogId).toBe('PV-VOYG');
+      expect(ctx?.vcSovereignRank).toBe('Sovereign Architect');
+    }
+
+    const encPv = encodeURIComponent(CANONICAL_PV1_PASSPORT_TOKEN);
+    expect(getVoxelCampUrl(CANONICAL_PV1_PASSPORT_TOKEN)).toBe(`https://voxelcamp.inspiredmile.com/?pv=${encPv}`);
+    expect(getChessFighterMonumentUrl(CANONICAL_PV1_PASSPORT_TOKEN)).toBe(`https://chessfighter.inspiredmile.com/#pv=${encPv}`);
+    expect(getWaysongUrl(CANONICAL_PV1_PASSPORT_TOKEN)).toBe(`https://waysong.inspiredmile.com/#pv=${encPv}`);
+    expect(getInspiredMileCardLedgerUrl(CANONICAL_PV1_PASSPORT_TOKEN)).toBe(`https://inspiredmile.com/card#pv=${encPv}`);
+    expect(getBlueprintUsdzUrl(CANONICAL_PV1_PASSPORT_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/passports/usdz?token=${encPv}`,
+    );
+    expect(getBlueprintGlbUrl(CANONICAL_PV1_PASSPORT_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/passports/glb?token=${encPv}`,
+    );
+    expect(getBlueprintStlUrl(CANONICAL_PV1_PASSPORT_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/passports/stl?token=${encPv}`,
+    );
+    expect(getBlueprint3mfUrl(CANONICAL_PV1_PASSPORT_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/passports/3mf?token=${encPv}`,
+    );
+    expect(getBlueprint3mfUrl(tamperedPv)).toBeNull();
   });
 });

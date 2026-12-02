@@ -14,6 +14,7 @@ import { CARD_CATALOG } from './cards';
 import {
   type VoxelCampDm1Summary,
   type VoxelCampMp1Summary,
+  type VoxelCampPv1Summary,
   type VoxelCampSp1Summary,
   type VoxelCampVc1Summary,
   type VoxelCampWb1BondKind,
@@ -33,7 +34,7 @@ import {
 
 export interface Vc1StagePropState {
   active: boolean;
-  protocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | null;
+  protocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | null;
   catalogId: string | null;
   renderedBlocks: number;
   bondCount: number;
@@ -51,13 +52,14 @@ export interface VREngineOptions {
   canvas: HTMLCanvasElement;
   /** Optional Cross-Mile stage motif ('lantern', 'crown', 'rose', 'dagger', 'tempest', 'lute', 'mask', 'banner', 'ws1', 'vc1', or keyword). */
   initialMotif?: string | null;
-  /** Optional decoded VC1 blueprint, WB1 workbench, SP1 cryo-specimen, MP1 peer manuscript, or DM1 4×4 diorama materialized as a 3D Kruzhok stage prop. */
+  /** Optional decoded VC1, WB1, SP1, MP1, DM1, or PV1 token materialized as a 3D Kruzhok/Sovereign stage prop. */
   initialVc1?:
     | VoxelCampVc1Summary
     | VoxelCampWb1Summary
     | VoxelCampSp1Summary
     | VoxelCampMp1Summary
     | VoxelCampDm1Summary
+    | VoxelCampPv1Summary
     | null;
   /**
    * What the gallery is doing, as a message key and its variables (src/i18n/pages/viewer),
@@ -88,7 +90,7 @@ export class VRCardEngine {
   private vc1PropMeshes: Mesh[] = [];
   private vc1PropMaterials: StandardMaterial[] = [];
   private vc1PropTokenKey = '';
-  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | null = null;
+  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | null = null;
   private vc1PropCatalogId: string | null = null;
   private vc1PropRenderedBlocks = 0;
   private vc1PropBondCount = 0;
@@ -389,6 +391,7 @@ export class VRCardEngine {
       | VoxelCampSp1Summary
       | VoxelCampMp1Summary
       | VoxelCampDm1Summary
+      | VoxelCampPv1Summary
       | null
       | undefined,
   ): Vc1StagePropState {
@@ -461,11 +464,211 @@ export class VRCardEngine {
     halo.material = haloMat;
     this.vc1PropMeshes.push(halo);
 
-    // Rotating turntable for the unpacked VC1 / WB1 / SP1 / MP1 / DM1 sculpture
+    // Rotating turntable for the unpacked VC1 / WB1 / SP1 / MP1 / DM1 / PV1 sculpture
     const turntable = new TransformNode('vc1-prop-turntable', this.scene);
     turntable.parent = root;
     turntable.position = new Vector3(0, 0.31, 0);
     this.vc1PropTurntable = turntable;
+
+    if ('slotMask' in summary) {
+      // 3D PV1 5-Mile Sovereign Reliquary & Astrolabe:
+      // pentagonal Sovereign dais + 5 Milestone Obelisks lit by milesMask + central Sovereign Passport Codex & golden Astrolabe halo + slot emblem nodes for each carried protocol
+      const daisMat = new StandardMaterial('pv1-vr-dais-mat', this.scene);
+      if (summary.passportTheme === 1) {
+        daisMat.diffuseColor = new Color3(0.24, 0.14, 0.06);
+        daisMat.emissiveColor = new Color3(0.08, 0.045, 0.015);
+      } else if (summary.passportTheme === 2) {
+        daisMat.diffuseColor = new Color3(0.08, 0.16, 0.26);
+        daisMat.emissiveColor = new Color3(0.025, 0.075, 0.14);
+      } else if (summary.passportTheme === 3) {
+        daisMat.diffuseColor = new Color3(0.8, 0.78, 0.72);
+        daisMat.emissiveColor = new Color3(0.14, 0.13, 0.1);
+      } else {
+        daisMat.diffuseColor = new Color3(0.09, 0.1, 0.15);
+        daisMat.emissiveColor = new Color3(0.03, 0.045, 0.08);
+      }
+      daisMat.specularColor = new Color3(0.36, 0.4, 0.46);
+      this.vc1PropMaterials.push(daisMat);
+
+      const reliquaryPlinth = MeshBuilder.CreateCylinder(
+        'pv1-reliquary-plinth',
+        { height: 0.048, diameter: 0.68, tessellation: 5 },
+        this.scene,
+      );
+      reliquaryPlinth.parent = turntable;
+      reliquaryPlinth.position = new Vector3(0, 0.024, 0);
+      reliquaryPlinth.isPickable = false;
+      reliquaryPlinth.material = daisMat;
+      this.vc1PropMeshes.push(reliquaryPlinth);
+
+      const vellumMat = new StandardMaterial('pv1-vr-vellum-mat', this.scene);
+      vellumMat.diffuseColor = new Color3(0.97, 0.93, 0.81);
+      vellumMat.emissiveColor = new Color3(0.22, 0.19, 0.11);
+      this.vc1PropMaterials.push(vellumMat);
+
+      const goldHaloMat = new StandardMaterial('pv1-vr-gold-halo', this.scene);
+      goldHaloMat.diffuseColor = new Color3(0.98, 0.82, 0.3);
+      goldHaloMat.emissiveColor = new Color3(0.58, 0.44, 0.1);
+      this.vc1PropMaterials.push(goldHaloMat);
+
+      // Central Sovereign Passport Codex on brass spine + golden Astrolabe meridian ring
+      const spine = MeshBuilder.CreateCylinder(
+        'pv1-passport-spine',
+        { height: 0.18, diameter: 0.034, tessellation: 16 },
+        this.scene,
+      );
+      spine.parent = turntable;
+      spine.position = new Vector3(0, 0.115, 0);
+      spine.rotation.x = Math.PI / 2 - 0.34;
+      spine.isPickable = false;
+      spine.material = brassMat;
+      this.vc1PropMeshes.push(spine);
+
+      const codexLeft = MeshBuilder.CreateBox(
+        'pv1-passport-codex-left',
+        { width: 0.135, height: 0.016, depth: 0.175 },
+        this.scene,
+      );
+      codexLeft.parent = turntable;
+      codexLeft.position = new Vector3(-0.072, 0.13, 0);
+      codexLeft.rotation.z = -0.26;
+      codexLeft.rotation.x = -0.34;
+      codexLeft.isPickable = false;
+      codexLeft.material = vellumMat;
+      this.vc1PropMeshes.push(codexLeft);
+
+      const codexRight = MeshBuilder.CreateBox(
+        'pv1-passport-codex-right',
+        { width: 0.135, height: 0.016, depth: 0.175 },
+        this.scene,
+      );
+      codexRight.parent = turntable;
+      codexRight.position = new Vector3(0.072, 0.13, 0);
+      codexRight.rotation.z = 0.26;
+      codexRight.rotation.x = -0.34;
+      codexRight.isPickable = false;
+      codexRight.material = vellumMat;
+      this.vc1PropMeshes.push(codexRight);
+
+      const astrolabeRing = MeshBuilder.CreateTorus(
+        'pv1-astrolabe-ring',
+        { diameter: 0.34, thickness: 0.018, tessellation: 36 },
+        this.scene,
+      );
+      astrolabeRing.parent = turntable;
+      astrolabeRing.position = new Vector3(0, 0.185, 0);
+      astrolabeRing.rotation.x = 0.72;
+      astrolabeRing.rotation.y = 0.35;
+      astrolabeRing.isPickable = false;
+      astrolabeRing.material = goldHaloMat;
+      this.vc1PropMeshes.push(astrolabeRing);
+
+      // 5 Milestone Obelisks arranged in outer pentagon lit by milesMask (bits 0..4)
+      const mileHexes = ['#F87171', '#3B82F6', '#D9A441', '#0EA5E9', '#34D399'] as const;
+      const parseHex01 = (hex: string): [number, number, number] => {
+        const clean = hex.replace(/^#/, '');
+        return [
+          Number.parseInt(clean.slice(0, 2), 16) / 255,
+          Number.parseInt(clean.slice(2, 4), 16) / 255,
+          Number.parseInt(clean.slice(4, 6), 16) / 255,
+        ];
+      };
+
+      const unlitObeliskMat = new StandardMaterial('pv1-vr-obelisk-dim', this.scene);
+      unlitObeliskMat.diffuseColor = new Color3(0.16, 0.19, 0.24);
+      unlitObeliskMat.emissiveColor = new Color3(0.02, 0.03, 0.045);
+      this.vc1PropMaterials.push(unlitObeliskMat);
+
+      const obeliskR = 0.275;
+      for (let m = 0; m < 5; m++) {
+        const ang = -Math.PI / 2 + (m * 2 * Math.PI) / 5;
+        const ox = Math.cos(ang) * obeliskR;
+        const oz = Math.sin(ang) * obeliskR;
+        const isLit = (summary.milesMask & (1 << m)) !== 0;
+        const obH = isLit ? 0.175 : 0.11;
+
+        const obelisk = MeshBuilder.CreateCylinder(
+          `pv1-mile-obelisk-${m}`,
+          { height: obH, diameterTop: 0.022, diameterBottom: 0.052, tessellation: 4 },
+          this.scene,
+        );
+        obelisk.parent = turntable;
+        obelisk.position = new Vector3(ox, 0.048 + obH * 0.5, oz);
+        obelisk.isPickable = false;
+
+        if (isLit) {
+          const [r, g, b] = parseHex01(mileHexes[m]);
+          const litMat = new StandardMaterial(`pv1-vr-mile-${m}`, this.scene);
+          litMat.diffuseColor = new Color3(r, g, b);
+          litMat.emissiveColor = new Color3(r * 0.62, g * 0.62, b * 0.62);
+          this.vc1PropMaterials.push(litMat);
+          obelisk.material = litMat;
+        } else {
+          obelisk.material = unlitObeliskMat;
+        }
+        this.vc1PropMeshes.push(obelisk);
+      }
+
+      // Carried protocol slot emblem nodes along inner astrolabe ring + radial spokes
+      const slotR = 0.175;
+      summary.slots.forEach((slot, idx) => {
+        const ang = (idx * 2 * Math.PI) / Math.max(1, summary.slots.length);
+        const sx = Math.cos(ang) * slotR;
+        const sz = Math.sin(ang) * slotR;
+        const [r, g, b] = parseHex01(slot.accentHex);
+
+        const sMat = new StandardMaterial(`pv1-vr-slot-${slot.code}`, this.scene);
+        sMat.diffuseColor = new Color3(r, g, b);
+        sMat.emissiveColor = new Color3(r * 0.58, g * 0.58, b * 0.58);
+        this.vc1PropMaterials.push(sMat);
+
+        const emblem = MeshBuilder.CreateSphere(
+          `pv1-slot-emblem-${slot.code}`,
+          { diameter: 0.058, segments: 14 },
+          this.scene,
+        );
+        emblem.parent = turntable;
+        emblem.position = new Vector3(sx, 0.095, sz);
+        emblem.isPickable = false;
+        emblem.material = sMat;
+        this.vc1PropMeshes.push(emblem);
+
+        const capGem = MeshBuilder.CreateBox(
+          `vc1-voxel-${idx}`,
+          { size: 0.026 },
+          this.scene,
+        );
+        capGem.parent = turntable;
+        capGem.position = new Vector3(sx, 0.136, sz);
+        capGem.rotation.y = ang;
+        capGem.isPickable = false;
+        capGem.material = goldHaloMat;
+        this.vc1PropMeshes.push(capGem);
+
+        const pA = new Vector3(0, 0.095, 0);
+        const pB = new Vector3(sx, 0.095, sz);
+        const delta = pB.subtract(pA);
+        const len = delta.length();
+        const spoke = MeshBuilder.CreateCylinder(
+          `vc1-bond-${idx}`,
+          { height: len, diameter: 0.012, tessellation: 8 },
+          this.scene,
+        );
+        spoke.parent = turntable;
+        spoke.position = pA.add(pB).scale(0.5);
+        spoke.rotationQuaternion = orientYAxisToDir(delta.scale(1 / len));
+        spoke.isPickable = false;
+        spoke.material = goldHaloMat;
+        this.vc1PropMeshes.push(spoke);
+      });
+
+      this.vc1PropTokenKey = summary.token;
+      this.vc1PropProtocol = 'PV1';
+      this.vc1PropCatalogId = summary.catalogId;
+      this.vc1PropRenderedBlocks = summary.slotCount + summary.milesCount;
+      this.vc1PropBondCount = summary.slotCount;
+      return this.getVc1PropState();
+    }
 
     if ('entries' in summary) {
       // 3D 4×4 Multi-Plinth Tabletop Diorama:

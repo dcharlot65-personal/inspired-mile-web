@@ -2,13 +2,13 @@
   "schema_version": "2026-11",
   "name": "inspired-mile-sonnetman",
   "title": "Sonnet Man — First Mile of Inspired Mile",
-  "description": "16-locale Shakespearean poetic card duel platform, Spatial WebXR card gallery (/vr) & duel stage (/theatre), IMP1 fw v0.7.0 Smart Plinth, Vision Pro / iOS AR Quick Look (.USDZ), .GLB, .STL & Multi-Color .3MF 3D fabrication keepsake links across VC1, WB1, WS1, SP1, MP1 & 4x4 DM1 Dioramas, and RFC 8032 Ed25519 / CRC-8 / IEEE-CRC-32 Cross-Mile Digi-Physical Card, WS1 Vinyl LP, VC1 VoxelCamp Blueprint, WB1 3D Collaborative Workbench, SP1 Cryo-Specimen, MP1 Peer Manuscript & DM1 4x4 Tabletop Diorama authority.",
+  "description": "16-locale Shakespearean poetic card duel platform, Spatial WebXR card gallery (/vr) & duel stage (/theatre), IMP1 fw v0.7.1 Smart Plinth, Vision Pro / iOS AR Quick Look (.USDZ), .GLB, .STL & Multi-Color .3MF 3D fabrication keepsake links across VC1, WB1, WS1, SP1, MP1, 4x4 DM1 Dioramas & PV1 5-Mile Sovereign Passports, and RFC 8032 Ed25519 / CRC-8 / IEEE-CRC-32 Cross-Mile Digi-Physical Card, WS1 Vinyl LP, VC1 VoxelCamp Blueprint, WB1 3D Collaborative Workbench, SP1 Cryo-Specimen, MP1 Peer Manuscript, DM1 4x4 Tabletop Diorama & PV1 Sovereign Passport authority.",
   "homepage": "https://sonnetman.inspiredmile.com/",
   "documentation": "https://inspiredmile.com/developers",
   "llms_txt": "https://sonnetman.inspiredmile.com/llms.txt",
   "sdk": {
     "npm": "@inspiredmile/sdk",
-    "version": "2.1.0",
+    "version": "2.2.0",
     "exports": [
       "exportBlueprintToUsdz",
       "exportBlueprintToGlb",
@@ -17,7 +17,9 @@
       "verifySp1Token",
       "verifyMp1Token",
       "verifyDm1Token",
-      "exportDioramaTo3mf"
+      "exportDioramaTo3mf",
+      "verifyPv1Token",
+      "exportPassportTo3mf"
     ],
     "docs": "https://inspiredmile.com/developers"
   },
@@ -25,22 +27,23 @@
     "transport": "websocket",
     "url": "https://chessfighter.inspiredmile.com/ws/mcp",
     "protocol": "jsonrpc-2.0",
-    "relay_version": "cf-relay v3.9.7",
-    "tool_count": 19,
+    "relay_version": "cf-relay v3.9.8",
+    "tool_count": 20,
     "featured_tools": [
       "export_3d_blueprint_3mf",
       "verify_sp1_specimen",
       "verify_mp1_manuscript",
-      "export_4x4_diorama"
+      "export_4x4_diorama",
+      "verify_pv1_passport"
     ]
   },
   "versions": {
-    "cf_relay": "3.9.7",
-    "sdk": "2.1.0",
-    "imp1_firmware": "0.7.0",
-    "chessfighter": "43.1",
-    "waysong": "12.3",
-    "voxelcamp": "4.8"
+    "cf_relay": "3.9.8",
+    "sdk": "2.2.0",
+    "imp1_firmware": "0.7.1",
+    "chessfighter": "43.2",
+    "waysong": "12.4",
+    "voxelcamp": "4.9"
   },
   "ecosystem": {
     "hub": "https://inspiredmile.com/",
@@ -65,7 +68,11 @@
     "dioramas_usdz": "https://chessfighter.inspiredmile.com/ws/dioramas/usdz",
     "dioramas_glb": "https://chessfighter.inspiredmile.com/ws/dioramas/glb",
     "dioramas_stl": "https://chessfighter.inspiredmile.com/ws/dioramas/stl",
-    "dioramas_3mf": "https://chessfighter.inspiredmile.com/ws/dioramas/3mf"
+    "dioramas_3mf": "https://chessfighter.inspiredmile.com/ws/dioramas/3mf",
+    "passports_usdz": "https://chessfighter.inspiredmile.com/ws/passports/usdz",
+    "passports_glb": "https://chessfighter.inspiredmile.com/ws/passports/glb",
+    "passports_stl": "https://chessfighter.inspiredmile.com/ws/passports/stl",
+    "passports_3mf": "https://chessfighter.inspiredmile.com/ws/passports/3mf"
   },
   "deep_links": {
     "vr_vc1_card": "https://sonnetman.inspiredmile.com/vr?vc={VC1_TOKEN}",
@@ -73,12 +80,14 @@
     "vr_sp1_specimen": "https://sonnetman.inspiredmile.com/vr?sp={SP1_TOKEN}",
     "vr_mp1_manuscript": "https://sonnetman.inspiredmile.com/vr?mp={MP1_TOKEN}",
     "vr_dm1_diorama": "https://sonnetman.inspiredmile.com/vr?dm={DM1_TOKEN}",
+    "vr_pv1_passport": "https://sonnetman.inspiredmile.com/vr?pv={PV1_TOKEN}",
     "vr_ws1_vinyl": "https://sonnetman.inspiredmile.com/vr?ws={WS1_TOKEN}",
     "theatre_vc1_prop": "https://sonnetman.inspiredmile.com/theatre?vc={VC1_TOKEN}",
     "theatre_wb1_prop": "https://sonnetman.inspiredmile.com/theatre?wb1={WB1_TOKEN}",
     "theatre_sp1_prop": "https://sonnetman.inspiredmile.com/theatre?sp={SP1_TOKEN}",
     "theatre_mp1_prop": "https://sonnetman.inspiredmile.com/theatre?mp={MP1_TOKEN}",
     "theatre_dm1_prop": "https://sonnetman.inspiredmile.com/theatre?dm={DM1_TOKEN}",
+    "theatre_pv1_prop": "https://sonnetman.inspiredmile.com/theatre?pv={PV1_TOKEN}",
     "vr_ws1_card": "https://sonnetman.inspiredmile.com/vr?card={WS1_TOKEN}",
     "vr_sovereign_card": "https://sonnetman.inspiredmile.com/vr?card={IM2_TOKEN}",
     "vr_stage_motif": "https://sonnetman.inspiredmile.com/vr#tale={motif}&seed={seed}",
@@ -87,6 +96,7 @@
     "story_sp1": "https://sonnetman.inspiredmile.com/story?sp={SP1_TOKEN}",
     "story_mp1": "https://sonnetman.inspiredmile.com/story?mp={MP1_TOKEN}",
     "story_dm1": "https://sonnetman.inspiredmile.com/story?dm={DM1_TOKEN}",
+    "story_pv1": "https://sonnetman.inspiredmile.com/story?pv={PV1_TOKEN}",
     "story_ws1": "https://sonnetman.inspiredmile.com/story?ws={WS1_TOKEN}",
     "story_card": "https://sonnetman.inspiredmile.com/story?card={TOKEN}",
     "story_tale": "https://sonnetman.inspiredmile.com/story#tale={motif}&seed={seed}",
@@ -99,6 +109,10 @@
     "diorama_glb_mesh": "https://chessfighter.inspiredmile.com/ws/dioramas/glb?token={DM1_TOKEN}",
     "diorama_stl_fabrication": "https://chessfighter.inspiredmile.com/ws/dioramas/stl?token={DM1_TOKEN}",
     "diorama_3mf_multicolor": "https://chessfighter.inspiredmile.com/ws/dioramas/3mf?token={DM1_TOKEN}",
+    "passport_usdz_quicklook": "https://chessfighter.inspiredmile.com/ws/passports/usdz?token={PV1_TOKEN}",
+    "passport_glb_mesh": "https://chessfighter.inspiredmile.com/ws/passports/glb?token={PV1_TOKEN}",
+    "passport_stl_fabrication": "https://chessfighter.inspiredmile.com/ws/passports/stl?token={PV1_TOKEN}",
+    "passport_3mf_multicolor": "https://chessfighter.inspiredmile.com/ws/passports/3mf?token={PV1_TOKEN}",
     "chessfighter_vc1_monument": "https://chessfighter.inspiredmile.com/#vc={VC1_TOKEN}",
     "waysong_vc1_shrine": "https://waysong.inspiredmile.com/#vc={VC1_TOKEN}",
     "voxelcamp_vc1_sheet": "https://voxelcamp.inspiredmile.com/#vc={VC1_TOKEN}",

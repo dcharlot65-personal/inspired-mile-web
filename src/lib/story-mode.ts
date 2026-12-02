@@ -318,6 +318,31 @@ export type Dm1LightingModeName = (typeof DM1_LIGHTING_MODES)[number];
 
 export type Dm1ChildProtocol = 'VC1' | 'WB1' | 'WS1' | 'SP1' | 'MP1' | 'IM1' | 'CF';
 
+/** Canonical `PV1-` 5-Mile Sovereign Passport Reliquary test vectors (`voxelcamp-web/crates/vc-core/src/passport.rs`). */
+export const CANONICAL_PV1_PASSPORT_TOKEN =
+  'PV1-AT9QH-CqFQCA08gBVk9ZRwBCAElNMS1KaURQQkpEaHVBRUFBQUVBQndBQUFBSUdCUUFEQUFJQUNRQUJBTkE1QUFDc0FBQUFta3NjZlRPQTd4Si05UQEfAFdTMS1BUmtnQUdRTlhBQXdEQ29vSGs1Qk9tUTRLRUUCQwBWQzEtQVZZTE1DQUFCZ3NMVmtNQUJoQnJ3QkpyWUJSc2dCWnNZQmhzZ0Jwc1lCeHNZQjVzWUNCc1lCQnRZQkp0WUlRAyAAV0IxLUFRa09VZ3FUQ3BRSzBnclZDeE1MRkExVkNPTUwEHgBTUDEtQVFNQkEyUURBR1FDQVdNQkNtUUJ6clUycGcFKgBNUDEtQVEtNVhHR3RBQ2ZkQkRnQkVnQU1CQVlBUTFaTlNWSk00MHF5UHdNlWu-';
+export const CANONICAL_PV1_GRAND_FOLIO_TOKEN =
+  'PV1-AX9SH5A6HACA08gBS1JVWgBCAElNMS1KaURQQkpEaHVBRUFBQUVBQndBQUFBSUdCUUFEQUFJQUNRQUJBTkE1QUFDc0FBQUFta3NjZlRPQTd4Si05UQEfAFdTMS1BUmtnQUdRTlhBQXdEQ29vSGs1Qk9tUTRLRUUCQwBWQzEtQVZZTE1DQUFCZ3NMVmtNQUJoQnJ3QkpyWUJSc2dCWnNZQmhzZ0Jwc1lCeHNZQjVzWUNCc1lCQnRZQkp0WUlRAyAAV0IxLUFRa09VZ3FUQ3BRSzBnclZDeE1MRkExVkNPTUwEHgBTUDEtQVFNQkEyUURBR1FDQVdNQkNtUUJ6clUycGcFKgBNUDEtQVEtNVhHR3RBQ2ZkQkRnQkVnQU1CQVlBUTFaTlNWSk00MHF5UHcGLwFETTEtQVFBRkFEVk5TVXdBUTFaRE1TMUJWbGxNVFVOQlFVSm5jMHhXYTAxQlFtaENjbmRDU25KWlFsSnpaMEphYzFsQ2FITm5RbkJ6V1VKNGMxbENOWE5aUTBKeldVSkNkRmxDU25SWlNWRVZJRmRDTVMxQlVXdFBWV2R4VkVOd1VVc3daM0pXUTNoTlRFWkJNVlpEVDAxTUNoOVhVekV0UVZKclowRkhVVTVZUVVGM1JFTnZiMGhyTlVKUGJWRTBTMFZGUFNwTlVERXRRVkV0TlZoSFIzUkJRMlprUWtSblFrVm5RVTFDUVZsQlVURmFUbE5XU2swME1IRjVVSGN2SGxOUU1TMUJVVTFDUVRKUlJFRkhVVU5CVjAxQ1EyMVJRbnB5VlRKd1owa0p4Y2PTZUWS';
+
+export const PV1_SLOT_SPECS = [
+  { slotId: 0, code: 'IM', label: 'Sovereign DigiCard', hex: '#E8B420' },
+  { slotId: 1, code: 'WS1', label: 'Waysong Vinyl LP', hex: '#D9A441' },
+  { slotId: 2, code: 'VC1', label: 'VoxelCamp Blueprint', hex: '#0EA5E9' },
+  { slotId: 3, code: 'WB1', label: 'Collaborative Workbench', hex: '#2EC7F5' },
+  { slotId: 4, code: 'SP1', label: 'Cryo-Specimen Caddy', hex: '#1FEBF9' },
+  { slotId: 5, code: 'MP1', label: 'Peer Manuscript Codex', hex: '#C25CFF' },
+  { slotId: 6, code: 'DM1', label: '4×4 Tabletop Diorama', hex: '#34D399' },
+] as const;
+
+export type Pv1SlotCode = (typeof PV1_SLOT_SPECS)[number]['code'];
+
+export const PV1_PASSPORT_THEMES = [
+  'SovereignObsidian',
+  'MeijiVellum',
+  'KruzhokCobalt',
+  'AlabasterReliquary',
+] as const;
+
 /** Canonical 9 `MP1` Peer Manuscript lab categories (`0..=8`). */
 export const MP1_CATEGORIES = [
   { id: 0, name: 'WetLab', hex: '#1FEBF9' },
@@ -513,6 +538,37 @@ export interface DecodedDm1 {
 
 export type VoxelCampDm1Summary = DecodedDm1 & { token: string };
 
+export interface Pv1SlotEntry {
+  slotId: number;
+  code: Pv1SlotCode;
+  label: string;
+  accentHex: string;
+  childToken: string;
+}
+
+export interface DecodedPv1 {
+  version: 1;
+  slotMask: number;
+  slotCount: number;
+  stageFlags: number;
+  journeyStage: number;
+  passportTheme: number;
+  passportThemeName: string;
+  milesMask: number;
+  milesCount: number;
+  totalUj: number;
+  totalJoules: number;
+  issuedEpochMin: number;
+  holderTag: string;
+  cleanHolder: string;
+  catalogId: string;
+  slotsLabel: string;
+  slots: Pv1SlotEntry[];
+  crc32: number;
+}
+
+export type VoxelCampPv1Summary = DecodedPv1 & { token: string };
+
 /** Canonical `WB1` workbench element kinds (`1..=8`). */
 export const VOXELCAMP_WB1_ELEMENTS = [
   'Empty',
@@ -613,7 +669,7 @@ export function getWb1ElementSpec(kind: number): VoxelCampWb1ElementSpec {
 
 export interface SovereignCardSummary {
   token: string;
-  format: 'IM1' | 'IM2' | 'WS1' | 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1';
+  format: 'IM1' | 'IM2' | 'WS1' | 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1';
   origin?: 'sonnetman' | 'chessfighter' | 'waysong' | 'voxelcamp';
   uid: string;
   elo: number;
@@ -648,6 +704,7 @@ export interface SovereignCardSummary {
   sp1MountedLabel?: string;
   mp1Summary?: VoxelCampMp1Summary;
   dm1Summary?: VoxelCampDm1Summary;
+  pv1Summary?: VoxelCampPv1Summary;
 }
 
 /**
@@ -691,6 +748,7 @@ const DIGICARD_STORAGE_KEYS = [
   'sp1-digicard',
   'mp1-digicard',
   'dm1-digicard',
+  'pv1-digicard',
   'digicard',
   'inspired-mile-digicard',
   'sovereign-card',
@@ -702,6 +760,7 @@ const DIGICARD_STORAGE_KEYS = [
   'sp1_token',
   'mp1_token',
   'dm1_token',
+  'pv1_token',
 ] as const;
 
 function decodeBase64UrlBytes(b64url: string): Uint8Array | null {
@@ -1287,6 +1346,133 @@ function decodeDm1Payload(token: string): DecodedDm1 | null {
   };
 }
 
+function validatePv1SlotChild(slotId: number, child: string): boolean {
+  switch (slotId) {
+    case 0:
+      if (child.startsWith('IM1-')) return DIGICARD_TOKEN_RE.test(child);
+      if (child.startsWith('IM2-')) return decodeDigiCardSummary(child) !== null;
+      return false;
+    case 1:
+      return decodeWs1Payload(child) !== null;
+    case 2:
+      return decodeVc1Payload(child) !== null;
+    case 3:
+      return decodeWb1Payload(child) !== null;
+    case 4:
+      return decodeSp1Payload(child) !== null;
+    case 5:
+      return decodeMp1Payload(child) !== null;
+    case 6:
+      return decodeDm1Payload(child) !== null;
+    default:
+      return false;
+  }
+}
+
+function decodePv1Payload(token: string): DecodedPv1 | null {
+  if (!token.startsWith('PV1-')) return null;
+  const buf = decodeBase64UrlBytes(token.slice(4));
+  if (!buf || buf.length < 20 || buf[0] !== 0x01) return null;
+
+  const slotMask = buf[1];
+  if (slotMask < 0x01 || slotMask > 0x7f) return null;
+
+  const stageFlags = buf[2];
+  if ((stageFlags & 0x80) !== 0) return null;
+  const journeyStage = (stageFlags >> 4) & 0x07;
+  const passportTheme = stageFlags & 0x0f;
+
+  const milesMask = buf[3];
+  if (milesMask > 0x1f) return null;
+
+  let holderTag = '';
+  for (let i = 12; i < 16; i++) {
+    const ch = buf[i];
+    const ok = (ch >= 0x41 && ch <= 0x5a) || (ch >= 0x30 && ch <= 0x39) || ch === 0x5f;
+    if (!ok) return null;
+    holderTag += String.fromCharCode(ch);
+  }
+
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const crcOffset = buf.length - 4;
+  const expectedCrc32 = dv.getUint32(crcOffset, true) >>> 0;
+  if (computeIeeeCrc32(buf, crcOffset) !== expectedCrc32) return null;
+
+  const totalUj = dv.getUint32(4, true) >>> 0;
+  const issuedEpochMin = dv.getUint32(8, true) >>> 0;
+
+  const expectedSlots: number[] = [];
+  for (let bit = 0; bit < 7; bit++) {
+    if ((slotMask & (1 << bit)) !== 0) {
+      expectedSlots.push(bit);
+    }
+  }
+
+  const slots: Pv1SlotEntry[] = [];
+  let off = 16;
+  for (const expectedSlotId of expectedSlots) {
+    if (off + 3 > crcOffset) return null;
+    const slotId = buf[off];
+    if (slotId !== expectedSlotId) return null;
+
+    const tokenLen = dv.getUint16(off + 1, true);
+    if (tokenLen < 4 || off + 3 + tokenLen > crcOffset) return null;
+
+    let childToken = '';
+    for (let j = 0; j < tokenLen; j++) {
+      const b = buf[off + 3 + j];
+      if (b < 0x21 || b > 0x7e) return null;
+      childToken += String.fromCharCode(b);
+    }
+
+    if (!validatePv1SlotChild(slotId, childToken)) return null;
+
+    const spec = PV1_SLOT_SPECS[slotId];
+    slots.push({
+      slotId,
+      code: spec.code,
+      label: spec.label,
+      accentHex: spec.hex,
+      childToken,
+    });
+    off += 3 + tokenLen;
+  }
+
+  if (off !== crcOffset) return null;
+
+  let milesCount = 0;
+  for (let m = 0; m < 5; m++) {
+    if ((milesMask & (1 << m)) !== 0) milesCount++;
+  }
+
+  const cleanHolder = holderTag.replace(/_+$/, '') || holderTag;
+  const passportThemeName =
+    passportTheme < PV1_PASSPORT_THEMES.length
+      ? PV1_PASSPORT_THEMES[passportTheme]
+      : `Reliquary-${passportTheme}`;
+
+  return {
+    version: 1,
+    slotMask,
+    slotCount: slots.length,
+    stageFlags,
+    journeyStage,
+    passportTheme,
+    passportThemeName,
+    milesMask,
+    milesCount,
+    totalUj,
+    totalJoules: Math.round((totalUj / 1_000_000) * 100) / 100,
+    issuedEpochMin,
+    holderTag,
+    cleanHolder,
+    catalogId: `PV-${cleanHolder}`,
+    slotsLabel: slots.map((s) => s.code).join('+'),
+    slots,
+    crc32: expectedCrc32,
+  };
+}
+
 function isValidCardTokenCandidate(candidate: string): boolean {
   if (DIGICARD_TOKEN_RE.test(candidate)) return true;
   if (candidate.startsWith('WS1-')) return decodeWs1Payload(candidate) !== null;
@@ -1295,6 +1481,7 @@ function isValidCardTokenCandidate(candidate: string): boolean {
   if (candidate.startsWith('SP1-')) return decodeSp1Payload(candidate) !== null;
   if (candidate.startsWith('MP1-')) return decodeMp1Payload(candidate) !== null;
   if (candidate.startsWith('DM1-')) return decodeDm1Payload(candidate) !== null;
+  if (candidate.startsWith('PV1-')) return decodePv1Payload(candidate) !== null;
   return false;
 }
 
@@ -1325,6 +1512,10 @@ export function extractDigiCardToken(raw: string | null | undefined): string | n
         'sp1_token',
         'mp1_token',
         'dm1_token',
+        'pv1_token',
+        'pv_code',
+        'pv1',
+        'pv',
         'dm_code',
         'dm1',
         'dm',
@@ -1360,6 +1551,45 @@ export function extractDigiCardToken(raw: string | null | undefined): string | n
 export function decodeDigiCardSummary(rawToken: string | null | undefined): SovereignCardSummary | null {
   const token = extractDigiCardToken(rawToken);
   if (!token) return null;
+
+  if (token.startsWith('PV1-')) {
+    const pv = decodePv1Payload(token);
+    if (!pv) return null;
+    const pvSummary: VoxelCampPv1Summary = { token, ...pv };
+    const rank: VoxelCampSovereignRank =
+      pv.slotCount >= 6 && pv.milesCount >= 5
+        ? 'Sovereign Architect'
+        : pv.slotCount >= 4 || pv.milesCount >= 3
+          ? 'Meister Polymath'
+          : pv.slotCount >= 2
+            ? 'Kruzhok Inventor'
+            : 'Wayfarer Apprentice';
+    return {
+      token,
+      format: 'PV1',
+      origin: 'voxelcamp',
+      uid: pv.cleanHolder,
+      elo: 1200,
+      wins: 0,
+      losses: 0,
+      captures: 0,
+      promotions: 0,
+      verses: Math.max(1, pv.slotCount + pv.milesCount),
+      stage: Math.min(5, Math.max(1, pv.journeyStage || pv.milesCount)),
+      rarity: rank,
+      hasChessFeats: false,
+      hasVoxelCampFeats: true,
+      vcCatalogId: pv.catalogId,
+      vcBiome: 'Polymath Citadel',
+      vcSovereignRank: rank,
+      vcMasteredCount: Math.min(12, pv.slotCount),
+      vcVivaPassed: pv.milesCount >= 3,
+      vcShadowboxPassed: pv.slotCount >= 5,
+      vcJoulesUj: pv.totalUj,
+      vcVoxelCount: pv.slotCount,
+      pv1Summary: pvSummary,
+    };
+  }
 
   if (token.startsWith('DM1-')) {
     const dm = decodeDm1Payload(token);
@@ -1711,6 +1941,19 @@ export function decodeDm1DioramaToken(
 export const decodeDm1Token = decodeDm1DioramaToken;
 export const decodeVoxelCampDm1Token = decodeDm1DioramaToken;
 
+/** Decode an IEEE-CRC-32-verified PV1- 5-Mile Sovereign Passport token completely offline in browser memory. */
+export function decodePv1PassportToken(
+  rawToken: string | null | undefined,
+): VoxelCampPv1Summary | null {
+  const token = extractDigiCardToken(rawToken);
+  if (!token || !token.startsWith('PV1-')) return null;
+  const pv = decodePv1Payload(token);
+  return pv ? { token, ...pv } : null;
+}
+
+export const decodePv1Token = decodePv1PassportToken;
+export const decodeVoxelCampPv1Token = decodePv1PassportToken;
+
 function parseCardFromQueryFragment(fragment: string | null | undefined): SovereignCardSummary | null {
   if (!fragment) return null;
   const direct = decodeDigiCardSummary(fragment);
@@ -1719,7 +1962,21 @@ function parseCardFromQueryFragment(fragment: string | null | undefined): Sovere
   if (!cleaned.includes('=')) return null;
   try {
     const params = new URLSearchParams(cleaned);
-    for (const key of ['card', 'vc', 'wb1', 'sp', 'sp1', 'mp', 'mp1', 'dm', 'dm1', 'ws', 'token']) {
+    for (const key of [
+      'card',
+      'vc',
+      'wb1',
+      'sp',
+      'sp1',
+      'mp',
+      'mp1',
+      'dm',
+      'dm1',
+      'pv',
+      'pv1',
+      'ws',
+      'token',
+    ]) {
       const parsed = decodeDigiCardSummary(params.get(key));
       if (parsed) return parsed;
     }
@@ -1769,6 +2026,8 @@ export function getActiveDigiCardToken(
         extractDigiCardToken(searchParams.get('mp1')) ??
         extractDigiCardToken(searchParams.get('dm')) ??
         extractDigiCardToken(searchParams.get('dm1')) ??
+        extractDigiCardToken(searchParams.get('pv')) ??
+        extractDigiCardToken(searchParams.get('pv1')) ??
         extractDigiCardToken(searchParams.get('ws')) ??
         extractDigiCardToken(hashParams.get('card')) ??
         extractDigiCardToken(hashParams.get('vc')) ??
@@ -1779,6 +2038,8 @@ export function getActiveDigiCardToken(
         extractDigiCardToken(hashParams.get('mp1')) ??
         extractDigiCardToken(hashParams.get('dm')) ??
         extractDigiCardToken(hashParams.get('dm1')) ??
+        extractDigiCardToken(hashParams.get('pv')) ??
+        extractDigiCardToken(hashParams.get('pv1')) ??
         extractDigiCardToken(hashParams.get('ws'));
       if (fromUrl) {
         try {
@@ -1804,7 +2065,7 @@ export function getActiveDigiCardToken(
     }
     for (let i = 0; i < storage.length; i++) {
       const key = storage.key(i);
-      if (key && /digicard|sovereign|(?:im[12]|ws1?|vc1?|wb1?|sp1?|mp1?|dm1?)[_-]?token/i.test(key)) {
+      if (key && /digicard|sovereign|(?:im[12]|ws1?|vc1?|wb1?|sp1?|mp1?|dm1?|pv1?)[_-]?token/i.test(key)) {
         const token = extractDigiCardToken(storage.getItem(key));
         if (token) return token;
       }
@@ -1848,6 +2109,9 @@ export function getChessFighterWorldTourUrl(tokenOverride?: string | null): stri
  */
 export function getChessFighterMonumentUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
+  if (token && token.startsWith('PV1-')) {
+    return `https://chessfighter.inspiredmile.com/#pv=${encodeURIComponent(token)}`;
+  }
   if (token && token.startsWith('DM1-')) {
     return `https://chessfighter.inspiredmile.com/#dm=${encodeURIComponent(token)}`;
   }
@@ -1866,8 +2130,9 @@ export function getChessFighterMonumentUrl(tokenOverride?: string | null): strin
   return getChessFighterWorldTourUrl(tokenOverride);
 }
 
-function resolve3dExportCollection(token: string | null): 'blueprints' | 'dioramas' | null {
+function resolve3dExportCollection(token: string | null): 'blueprints' | 'dioramas' | 'passports' | null {
   if (!token) return null;
+  if (token.startsWith('PV1-')) return 'passports';
   if (token.startsWith('DM1-')) return 'dioramas';
   if (
     token.startsWith('VC1-') ||
@@ -1936,6 +2201,9 @@ export function getBlueprint3mfUrl(tokenOverride?: string | null): string | null
 export function getVoxelCampUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (!token) return 'https://voxelcamp.inspiredmile.com/';
+  if (token.startsWith('PV1-')) {
+    return `https://voxelcamp.inspiredmile.com/?pv=${encodeURIComponent(token)}`;
+  }
   if (token.startsWith('DM1-')) {
     return `https://voxelcamp.inspiredmile.com/?dm=${encodeURIComponent(token)}`;
   }
@@ -1959,13 +2227,16 @@ export function getVoxelCampUrl(tokenOverride?: string | null): string {
 
 /**
  * Build the Waysong Ezo Road-Song URL, carrying `#ws=<WS1>` for WS1 Vinyl LPs,
- * `#vc=<VC1>` for VC1 Blueprints, `#wb1=<WB1>` for WB1 Workbenches, `#sp=<SP1>` for SP1 Specimens, `#mp=<MP1>` for MP1 Manuscripts, `#dm=<DM1>` for DM1 Dioramas, or `#card=<IM>` for DigiCards.
+ * `#vc=<VC1>`, `#wb1=<WB1>`, `#sp=<SP1>`, `#mp=<MP1>`, `#dm=<DM1>`, `#pv=<PV1>`, or `#card=<IM>`.
  */
 export function getWaysongUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (!token) return 'https://waysong.inspiredmile.com/';
   if (token.startsWith('WS1-')) {
     return `https://waysong.inspiredmile.com/#ws=${encodeURIComponent(token)}`;
+  }
+  if (token.startsWith('PV1-')) {
+    return `https://waysong.inspiredmile.com/#pv=${encodeURIComponent(token)}`;
   }
   if (token.startsWith('DM1-')) {
     return `https://waysong.inspiredmile.com/#dm=${encodeURIComponent(token)}`;
@@ -1987,13 +2258,16 @@ export function getWaysongUrl(tokenOverride?: string | null): string {
 
 /**
  * Build the Inspired Mile Card Ledger URL, carrying `#ws=<WS1>` for WS1 Vinyl LPs,
- * `#vc=<VC1>` for VC1 Blueprints, `#wb1=<WB1>` for WB1 Workbenches, `#sp=<SP1>` for SP1 Specimens, `#mp=<MP1>` for MP1 Manuscripts, `#dm=<DM1>` for DM1 Dioramas, or `#card=<IM>` for DigiCards.
+ * `#vc=<VC1>`, `#wb1=<WB1>`, `#sp=<SP1>`, `#mp=<MP1>`, `#dm=<DM1>`, `#pv=<PV1>`, or `#card=<IM>`.
  */
 export function getInspiredMileCardLedgerUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (!token) return 'https://inspiredmile.com/card';
   if (token.startsWith('WS1-')) {
     return `https://inspiredmile.com/card#ws=${encodeURIComponent(token)}`;
+  }
+  if (token.startsWith('PV1-')) {
+    return `https://inspiredmile.com/card#pv=${encodeURIComponent(token)}`;
   }
   if (token.startsWith('DM1-')) {
     return `https://inspiredmile.com/card#dm=${encodeURIComponent(token)}`;

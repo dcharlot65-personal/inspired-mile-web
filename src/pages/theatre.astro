@@ -351,13 +351,18 @@ await loadArea('about');
       (window as any).__theatreSp1Prop = propInfo.protocol === 'SP1' ? propInfo : null;
       (window as any).__theatreMp1Prop = propInfo.protocol === 'MP1' ? propInfo : null;
       (window as any).__theatreDm1Prop = propInfo.protocol === 'DM1' ? propInfo : null;
+      (window as any).__theatrePv1Prop = propInfo.protocol === 'PV1' ? propInfo : null;
       syncPlinthDrawerVisibility();
 
       const modeTag = snap.transport === 'disconnected' ? 'OFFLINE' : snap.transport.toUpperCase();
       plinthConnBadge.textContent = snap.firmware ? `IMP1 · ${modeTag} · ${snap.firmware}` : `IMP1 · ${modeTag}`;
       plinthConnDot.className = `w-2 h-2 rounded-full ${snap.active ? 'bg-emerald-400 animate-pulse' : 'bg-obsidian-500'}`;
 
-      if (snap.resonance.kind === 'vc1' && snap.resonance.dm1) {
+      if (snap.resonance.kind === 'vc1' && snap.resonance.pv1) {
+        plinthResonancePill.classList.remove('hidden');
+        plinthResonancePill.classList.add('inline-flex');
+        plinthResonanceCode.textContent = `PV1 · ${snap.resonance.pv1.catalogId} · ${snap.resonance.pv1.slotCount}/7 slots · ${snap.resonance.pv1.milesCount}/5 miles · ${(snap.resonance.pv1.totalUj / 1_000_000).toFixed(2)} J`;
+      } else if (snap.resonance.kind === 'vc1' && snap.resonance.dm1) {
         plinthResonancePill.classList.remove('hidden');
         plinthResonancePill.classList.add('inline-flex');
         plinthResonanceCode.textContent = `DM1 · ${snap.resonance.dm1.catalogId} · ${snap.resonance.dm1.occupiedCount}/16 bays · ${snap.resonance.dm1.squaresLabel}`;
@@ -606,6 +611,8 @@ await loadArea('about');
       params.get('mp1') ??
       params.get('dm') ??
       params.get('dm1') ??
+      params.get('pv') ??
+      params.get('pv1') ??
       params.get('ws') ??
       hashParams.get('card') ??
       hashParams.get('vc') ??
@@ -616,6 +623,8 @@ await loadArea('about');
       hashParams.get('mp1') ??
       hashParams.get('dm') ??
       hashParams.get('dm1') ??
+      hashParams.get('pv') ??
+      hashParams.get('pv1') ??
       hashParams.get('ws');
     if (initialCrossMileToken) {
       plinth.setUrlCrossMileToken(initialCrossMileToken);
@@ -633,6 +642,8 @@ await loadArea('about');
           sp.get('mp1') ??
           sp.get('dm') ??
           sp.get('dm1') ??
+          sp.get('pv') ??
+          sp.get('pv1') ??
           sp.get('ws') ??
           hp.get('card') ??
           hp.get('vc') ??
@@ -643,6 +654,8 @@ await loadArea('about');
           hp.get('mp1') ??
           hp.get('dm') ??
           hp.get('dm1') ??
+          hp.get('pv') ??
+          hp.get('pv1') ??
           hp.get('ws'),
       );
     });
@@ -703,6 +716,7 @@ await loadArea('about');
     (window as any).__theatreSp1Prop = initialPropInfo.protocol === 'SP1' ? initialPropInfo : null;
     (window as any).__theatreMp1Prop = initialPropInfo.protocol === 'MP1' ? initialPropInfo : null;
     (window as any).__theatreDm1Prop = initialPropInfo.protocol === 'DM1' ? initialPropInfo : null;
+    (window as any).__theatrePv1Prop = initialPropInfo.protocol === 'PV1' ? initialPropInfo : null;
     }
 
     let xrMode: 'immersive-ar' | 'immersive-vr' | null = null;
@@ -724,7 +738,7 @@ await loadArea('about');
       try {
         const ok = await plinth.connectBle();
         if (ok) {
-          setPlinthStatus('about.plinth.statusBle', { fw: plinth.snapshot().firmware ?? '0.7.0' }, true);
+          setPlinthStatus('about.plinth.statusBle', { fw: plinth.snapshot().firmware ?? '0.7.1' }, true);
         }
       } catch (err) {
         console.error('[theatre ble]', err);
@@ -735,7 +749,7 @@ await loadArea('about');
       try {
         const ok = await plinth.connectUsb();
         if (ok) {
-          setPlinthStatus('about.plinth.statusUsb', { fw: plinth.snapshot().firmware ?? '0.7.0' }, true);
+          setPlinthStatus('about.plinth.statusUsb', { fw: plinth.snapshot().firmware ?? '0.7.1' }, true);
         }
       } catch (err) {
         console.error('[theatre usb]', err);

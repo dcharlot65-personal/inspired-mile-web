@@ -5,6 +5,8 @@ import {
   CANONICAL_DM1_SHOWCASE_TOKEN,
   CANONICAL_MP1_NEURAL_TOKEN,
   CANONICAL_MP1_WETLAB_TOKEN,
+  CANONICAL_PV1_GRAND_FOLIO_TOKEN,
+  CANONICAL_PV1_PASSPORT_TOKEN,
   CANONICAL_SP1_CRYO_TOKEN,
   CANONICAL_VCP01_TOKEN,
   CANONICAL_WB1_PHENOL,
@@ -342,6 +344,54 @@ describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
       expect(
         parseVrCrossMileContext({
           search: `?dm=${CANONICAL_DM1_KRUZHOK_TOKEN.slice(0, -1)}B`,
+          hash: '',
+        }),
+      ).toBeNull();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('parses ?pv=PV1-..., #pv=PV1-..., ?card=PV1-..., and #card=PV1-... into 5-Mile PV1 Passport Reliquary context & /ws/passports/* keepsake URLs with zero fetch calls', () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    try {
+      const store: Record<string, string> = {};
+      const mockStorage = { setItem: (k: string, v: string) => { store[k] = v; } };
+      const enc = encodeURIComponent(CANONICAL_PV1_PASSPORT_TOKEN);
+
+      for (const loc of [
+        { search: `?pv=${CANONICAL_PV1_PASSPORT_TOKEN}`, hash: '' },
+        { search: '', hash: `#pv=${CANONICAL_PV1_PASSPORT_TOKEN}` },
+        { search: `?card=${CANONICAL_PV1_PASSPORT_TOKEN}`, hash: '' },
+        { search: '', hash: `#card=${CANONICAL_PV1_PASSPORT_TOKEN}` },
+      ]) {
+        const ctx = parseVrCrossMileContext(loc, mockStorage);
+        expect(ctx).not.toBeNull();
+        expect(ctx?.kind).toBe('vc1');
+        expect(ctx?.stageMotif).toBe('vc1');
+        expect(ctx?.pv1Summary?.catalogId).toBe('PV-VOYG');
+        expect(ctx?.pv1Summary?.slotCount).toBe(6);
+        expect(ctx?.chipText).toBe('PV1 · PV-VOYG · 6/7 slots · 5/5 miles · 1.42 J');
+        expect(ctx?.storyHref).toBe(`/story?pv=${enc}`);
+        expect(ctx?.theatreHref).toBe(`/theatre?pv=${enc}`);
+        expect(ctx?.voxelcampHref).toBe(`https://voxelcamp.inspiredmile.com/?pv=${enc}`);
+        expect(ctx?.usdzHref).toBe(`https://chessfighter.inspiredmile.com/ws/passports/usdz?token=${enc}`);
+        expect(ctx?.glbHref).toBe(`https://chessfighter.inspiredmile.com/ws/passports/glb?token=${enc}`);
+        expect(ctx?.stlHref).toBe(`https://chessfighter.inspiredmile.com/ws/passports/stl?token=${enc}`);
+        expect(ctx?.threeMfHref).toBe(`https://chessfighter.inspiredmile.com/ws/passports/3mf?token=${enc}`);
+        expect(ctx?.chessHref).toBe(`https://chessfighter.inspiredmile.com/#pv=${enc}`);
+      }
+      expect(store['cf-digicard']).toBe(CANONICAL_PV1_PASSPORT_TOKEN);
+      expect(
+        parseVrCrossMileContext({ search: `?pv=${CANONICAL_PV1_GRAND_FOLIO_TOKEN}`, hash: '' })
+          ?.pv1Summary?.slotCount,
+      ).toBe(7);
+      const flip = CANONICAL_PV1_GRAND_FOLIO_TOKEN.endsWith('A') ? 'B' : 'A';
+      expect(
+        parseVrCrossMileContext({
+          search: `?pv=${CANONICAL_PV1_GRAND_FOLIO_TOKEN.slice(0, -1)}${flip}`,
           hash: '',
         }),
       ).toBeNull();

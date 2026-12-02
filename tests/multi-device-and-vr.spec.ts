@@ -20,6 +20,8 @@ const SAMPLE_SP1 = 'SP1-AQMBA2QDAGQCAWMBCmQBzrU2pg';
 const SAMPLE_MP1 = 'MP1-AQ-5XGGtACfdBDgBEgAMBAYAQ1ZNSVJM40qyPw';
 const SAMPLE_DM1 =
   'DM1-AQAFADVNSUwAQ1ZDMS1BVllMTUNBQUJnc0xWa01BQmhCcndCSnJZQlJzZ0Jac1lCaHNnQnBzWUJ4c1lCNXNZQ0JzWUJCdFlCSnRZSVEVIFdCMS1BUWtPVWdxVENwUUswZ3JWQ3hNTEZBMVZDT01MCh9XUzEtQVJrZ0FHUU5YQUF3RENvb0hrNUJPbVE0S0VFPSpNUDEtQVEtNVhHR3RBQ2ZkQkRnQkVnQU1CQVlBUTFaTlNWSk00MHF5UHcvHlNQMS1BUU1CQTJRREFHUUNBV01CQ21RQnpyVTJwZ0kJxcc';
+const SAMPLE_PV1 =
+  'PV1-AT9QH-CqFQCA08gBVk9ZRwBCAElNMS1KaURQQkpEaHVBRUFBQUVBQndBQUFBSUdCUUFEQUFJQUNRQUJBTkE1QUFDc0FBQUFta3NjZlRPQTd4Si05UQEfAFdTMS1BUmtnQUdRTlhBQXdEQ29vSGs1Qk9tUTRLRUUCQwBWQzEtQVZZTE1DQUFCZ3NMVmtNQUJoQnJ3QkpyWUJSc2dCWnNZQmhzZ0Jwc1lCeHNZQjVzWUNCc1lCQnRZQkp0WUlRAyAAV0IxLUFRa09VZ3FUQ3BRSzBnclZDeE1MRkExVkNPTUwEHgBTUDEtQVFNQkEyUURBR1FDQVdNQkNtUUJ6clUycGcFKgBNUDEtQVEtNVhHR3RBQ2ZkQkRnQkVnQU1CQVlBUTFaTlNWSk00MHF5UHdNlWu-';
 
 interface DeviceProfile {
   name: string;
@@ -776,6 +778,118 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
       });
       await expectNoHorizontalOverflow(page, `${device.name} /theatre?dm=DM1&plinth=virtual`);
 
+      // 9. PV1- 5-Mile Sovereign Passport Reliquary across /vr?pv=..., /story?pv=..., and /theatre?pv=...&plinth=virtual
+      const encPv1 = encodeURIComponent(SAMPLE_PV1);
+      await page.goto(`/vr?pv=${SAMPLE_PV1}`);
+      await expect(page.locator('#vr-crossmile-banner')).toBeVisible();
+      await expect(page.locator('#vr-crossmile-chip')).toHaveText(
+        'PV1 · PV-VOYG · 6/7 slots · 5/5 miles · 1.42 J',
+      );
+      await expect(page.locator('#vr-link-usdz')).toHaveAttribute('rel', 'ar');
+      await expect(page.locator('#vr-link-usdz')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/passports/usdz?token=${encPv1}`,
+      );
+      await expect(page.locator('#vr-link-glb')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/passports/glb?token=${encPv1}`,
+      );
+      await expect(page.locator('#vr-link-stl')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/passports/stl?token=${encPv1}`,
+      );
+      await expect(page.locator('#vr-link-3mf')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/passports/3mf?token=${encPv1}`,
+      );
+      const pv1VrProp = await page.evaluate(
+        () => (window as any).__vrEngine?.getVc1PropState?.() ?? (window as any).__sonnetVrVc1Prop ?? null,
+      );
+      if (vc1Snapshot && pv1VrProp) {
+        expect(pv1VrProp).toEqual({
+          active: true,
+          protocol: 'PV1',
+          catalogId: 'PV-VOYG',
+          renderedBlocks: 11,
+          bondCount: 6,
+        });
+      }
+      await expectNoHorizontalOverflow(page, `${device.name} /vr?pv=PV1`);
+      if (device.hasTouch) {
+        await expectMinTargetHeight(page, '#vr-crossmile-banner a', 44, `${device.name} vr pv1 banner pills`);
+      }
+
+      await page.goto(`/story?pv=${SAMPLE_PV1}`);
+      await expect(page.locator('#voxelcamp-resonance-card')).toBeVisible();
+      await expect(page.locator('#vc-stat-expedition')).toContainText(
+        'PV-VOYG · SovereignObsidian (IM+WS1+VC1+WB1+SP1+MP1)',
+      );
+      await expect(page.locator('#vc-stat-mastery')).toHaveText('6/7 slots · 5/5 miles');
+      await expect(page.locator('#vc-stat-viva')).toHaveText('Stage 5 · 1.42 J');
+      await expect(page.locator('#vc-link-usdz')).toHaveAttribute('rel', 'ar');
+      await expect(page.locator('#vc-link-usdz')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/passports/usdz?token=${encPv1}`,
+      );
+      await expect(page.locator('#vc-link-glb')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/passports/glb?token=${encPv1}`,
+      );
+      await expect(page.locator('#vc-link-stl')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/passports/stl?token=${encPv1}`,
+      );
+      await expect(page.locator('#vc-link-3mf')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/passports/3mf?token=${encPv1}`,
+      );
+      await expectNoHorizontalOverflow(page, `${device.name} /story?pv=PV1`);
+
+      await page.goto(`/theatre?pv=${encPv1}&plinth=virtual&seed=11&brain=rules`);
+      await page.waitForFunction(() => Boolean((window as any).__theatre?.session));
+      await expect(page.locator('#plinth-resonance-pill')).toBeVisible();
+      await expect(page.locator('#plinth-resonance-code')).toHaveText(
+        'PV1 · PV-VOYG · 6/7 slots · 5/5 miles · 1.42 J',
+      );
+      const pv1TheatreState = await page.evaluate(() => {
+        const scene = (window as any).__theatre.theatre.scene;
+        return {
+          info: (window as any).__theatreVc1Prop,
+          pv1Alias: (window as any).__theatrePv1Prop,
+          hasReliquaryPlinth: Boolean(scene.getMeshByName('pv1-reliquary-plinth')),
+          hasPassportSpine: Boolean(scene.getMeshByName('pv1-passport-spine')),
+          hasCodexLeft: Boolean(scene.getMeshByName('pv1-passport-codex-left')),
+          hasCodexRight: Boolean(scene.getMeshByName('pv1-passport-codex-right')),
+          hasAstrolabeRing: Boolean(scene.getMeshByName('pv1-astrolabe-ring')),
+          hasMileObelisk4: Boolean(scene.getMeshByName('pv1-mile-obelisk-4')),
+          hasSlotEmblemMp1: Boolean(scene.getMeshByName('pv1-slot-emblem-MP1')),
+        };
+      });
+      expect(pv1TheatreState).toEqual({
+        info: {
+          active: true,
+          protocol: 'PV1',
+          catalogId: 'PV-VOYG',
+          renderedBlocks: 11,
+          bondCount: 6,
+        },
+        pv1Alias: {
+          active: true,
+          protocol: 'PV1',
+          catalogId: 'PV-VOYG',
+          renderedBlocks: 11,
+          bondCount: 6,
+        },
+        hasReliquaryPlinth: true,
+        hasPassportSpine: true,
+        hasCodexLeft: true,
+        hasCodexRight: true,
+        hasAstrolabeRing: true,
+        hasMileObelisk4: true,
+        hasSlotEmblemMp1: true,
+      });
+      await expectNoHorizontalOverflow(page, `${device.name} /theatre?pv=PV1&plinth=virtual`);
+
       await context.close();
     });
   }
@@ -848,6 +962,13 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     );
     expect(foreign, 'zero foreign requests before age gate on /vr?dm=DM1-...').toEqual([]);
 
+    await page.goto(`/vr?pv=${SAMPLE_PV1}`);
+    await expect(page.locator('#vr-crossmile-banner')).toHaveClass(/^(?!.*\bhidden\b)/);
+    await expect(page.locator('#vr-crossmile-chip')).toHaveText(
+      'PV1 · PV-VOYG · 6/7 slots · 5/5 miles · 1.42 J',
+    );
+    expect(foreign, 'zero foreign requests before age gate on /vr?pv=PV1-...').toEqual([]);
+
     // Switch to Arabic (RTL) and verify localized banner + LTR proper-name isolation
     await page.evaluate(() => {
       localStorage.setItem('inspired-mile-age-verified', 'adult');
@@ -880,26 +1001,31 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(llmsText).toContain('SP1-');
     expect(llmsText).toContain('MP1-');
     expect(llmsText).toContain('DM1-');
+    expect(llmsText).toContain('PV1-');
     expect(llmsText).toContain('vc1-stage-prop');
-    expect(llmsText).toContain('cf-relay v3.9.7');
-    expect(llmsText).toContain('IMP1 fw v0.7.0');
+    expect(llmsText).toContain('cf-relay v3.9.8');
+    expect(llmsText).toContain('IMP1 fw v0.7.1');
     expect(llmsText).toContain('verify_sp1_specimen');
     expect(llmsText).toContain('verify_mp1_manuscript');
     expect(llmsText).toContain('export_4x4_diorama');
+    expect(llmsText).toContain('verify_pv1_passport');
     expect(llmsText).toContain('export_3d_blueprint_3mf');
     expect(llmsText).toContain('/ws/dioramas/');
-    expect(llmsText).toContain('@inspiredmile/sdk v2.1.0');
+    expect(llmsText).toContain('/ws/passports/');
+    expect(llmsText).toContain('@inspiredmile/sdk v2.2.0');
     expect(llmsText).toContain('verifySp1Token');
     expect(llmsText).toContain('verifyMp1Token');
     expect(llmsText).toContain('verifyDm1Token');
     expect(llmsText).toContain('exportDioramaTo3mf');
+    expect(llmsText).toContain('verifyPv1Token');
+    expect(llmsText).toContain('exportPassportTo3mf');
     expect(llmsText).toContain('exportBlueprintTo3mf');
     expect(llmsText).toContain('exportBlueprintToStl');
     expect(llmsText).toContain('exportBlueprintToUsdz');
     expect(llmsText).toContain('exportBlueprintToGlb');
-    expect(llmsText).toContain('Chess Fighter 43.1');
-    expect(llmsText).toContain('Waysong 12.3');
-    expect(llmsText).toContain('VoxelCamp 4.8');
+    expect(llmsText).toContain('Chess Fighter 43.2');
+    expect(llmsText).toContain('Waysong 12.4');
+    expect(llmsText).toContain('VoxelCamp 4.9');
     expect(llmsText).toContain('120 × 120 mm');
     expect(llmsText).toContain('https://chessfighter.inspiredmile.com/ws/mcp');
     expect(llmsText).toContain('https://inspiredmile.com/developers');
@@ -909,14 +1035,15 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(mcpRes.status()).toBe(200);
     const mcpJson = await mcpRes.json();
     expect(mcpJson.mcp?.url).toBe('https://chessfighter.inspiredmile.com/ws/mcp');
-    expect(mcpJson.mcp?.relay_version).toBe('cf-relay v3.9.7');
-    expect(mcpJson.mcp?.tool_count).toBe(19);
+    expect(mcpJson.mcp?.relay_version).toBe('cf-relay v3.9.8');
+    expect(mcpJson.mcp?.tool_count).toBe(20);
     expect(mcpJson.mcp?.featured_tools).toEqual(
       expect.arrayContaining([
         'export_3d_blueprint_3mf',
         'verify_sp1_specimen',
         'verify_mp1_manuscript',
         'export_4x4_diorama',
+        'verify_pv1_passport',
       ]),
     );
     expect(mcpJson.apis?.voxelcamp_blueprints).toBe('https://chessfighter.inspiredmile.com/ws/blueprints');
@@ -928,8 +1055,12 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(mcpJson.apis?.dioramas_glb).toBe('https://chessfighter.inspiredmile.com/ws/dioramas/glb');
     expect(mcpJson.apis?.dioramas_stl).toBe('https://chessfighter.inspiredmile.com/ws/dioramas/stl');
     expect(mcpJson.apis?.dioramas_3mf).toBe('https://chessfighter.inspiredmile.com/ws/dioramas/3mf');
+    expect(mcpJson.apis?.passports_usdz).toBe('https://chessfighter.inspiredmile.com/ws/passports/usdz');
+    expect(mcpJson.apis?.passports_glb).toBe('https://chessfighter.inspiredmile.com/ws/passports/glb');
+    expect(mcpJson.apis?.passports_stl).toBe('https://chessfighter.inspiredmile.com/ws/passports/stl');
+    expect(mcpJson.apis?.passports_3mf).toBe('https://chessfighter.inspiredmile.com/ws/passports/3mf');
     expect(mcpJson.sdk?.npm).toBe('@inspiredmile/sdk');
-    expect(mcpJson.sdk?.version).toBe('2.1.0');
+    expect(mcpJson.sdk?.version).toBe('2.2.0');
     expect(mcpJson.sdk?.exports).toEqual([
       'exportBlueprintToUsdz',
       'exportBlueprintToGlb',
@@ -939,14 +1070,16 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
       'verifyMp1Token',
       'verifyDm1Token',
       'exportDioramaTo3mf',
+      'verifyPv1Token',
+      'exportPassportTo3mf',
     ]);
     expect(mcpJson.versions).toEqual({
-      cf_relay: '3.9.7',
-      sdk: '2.1.0',
-      imp1_firmware: '0.7.0',
-      chessfighter: '43.1',
-      waysong: '12.3',
-      voxelcamp: '4.8',
+      cf_relay: '3.9.8',
+      sdk: '2.2.0',
+      imp1_firmware: '0.7.1',
+      chessfighter: '43.2',
+      waysong: '12.4',
+      voxelcamp: '4.9',
     });
     expect(mcpJson.deep_links?.chessfighter_vc1_monument).toBe('https://chessfighter.inspiredmile.com/#vc={VC1_TOKEN}');
     expect(mcpJson.deep_links?.card_ledger_vc1_sleeve).toBe('https://inspiredmile.com/card#vc={VC1_TOKEN}');

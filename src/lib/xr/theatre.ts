@@ -37,6 +37,7 @@ import { getCardById, type Card } from '../cards';
 import {
   type VoxelCampDm1Summary,
   type VoxelCampMp1Summary,
+  type VoxelCampPv1Summary,
   type VoxelCampSp1Summary,
   type VoxelCampVc1Summary,
   type VoxelCampWb1BondKind,
@@ -123,7 +124,7 @@ function orientYAxisToDir(unitDir: Vector3): Quaternion {
 
 export interface TheatreVc1PropInfo {
   active: boolean;
-  protocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | null;
+  protocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | null;
   catalogId: string | null;
   renderedBlocks: number;
   bondCount: number;
@@ -156,7 +157,7 @@ export class Theatre {
   private vc1PropMeshes: Mesh[] = [];
   private vc1PropMats: StandardMaterial[] = [];
   private vc1PropTokenKey = '';
-  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | null = null;
+  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | null = null;
   private vc1PropCatalogId: string | null = null;
   private vc1PropRenderedBlocks = 0;
   private vc1PropBondCount = 0;
@@ -347,6 +348,7 @@ export class Theatre {
       | VoxelCampSp1Summary
       | VoxelCampMp1Summary
       | VoxelCampDm1Summary
+      | VoxelCampPv1Summary
       | null
       | undefined,
   ): TheatreVc1PropInfo {
@@ -420,6 +422,203 @@ export class Theatre {
     turntable.parent = root;
     turntable.position = new Vector3(0, 0.012, 0);
     this.vc1PropTurntable = turntable;
+
+    if ('slotMask' in summary) {
+      // 3D PV1 5-Mile Sovereign Reliquary & Astrolabe beside the poet's lectern:
+      // pentagonal Sovereign dais + 5 Milestone Obelisks lit by milesMask + central Sovereign Passport Codex & golden Astrolabe halo + slot emblem nodes for each carried protocol
+      const daisMat = new StandardMaterial('pv1-theatre-dais-mat', this.scene);
+      if (summary.passportTheme === 1) {
+        daisMat.diffuseColor = new Color3(0.24, 0.14, 0.06);
+        daisMat.emissiveColor = new Color3(0.08, 0.045, 0.015);
+      } else if (summary.passportTheme === 2) {
+        daisMat.diffuseColor = new Color3(0.08, 0.16, 0.26);
+        daisMat.emissiveColor = new Color3(0.025, 0.075, 0.14);
+      } else if (summary.passportTheme === 3) {
+        daisMat.diffuseColor = new Color3(0.8, 0.78, 0.72);
+        daisMat.emissiveColor = new Color3(0.14, 0.13, 0.1);
+      } else {
+        daisMat.diffuseColor = new Color3(0.09, 0.1, 0.15);
+        daisMat.emissiveColor = new Color3(0.03, 0.045, 0.08);
+      }
+      daisMat.specularColor = new Color3(0.36, 0.4, 0.46);
+      this.vc1PropMats.push(daisMat);
+
+      const reliquaryPlinth = MeshBuilder.CreateCylinder(
+        'pv1-reliquary-plinth',
+        { height: 0.0145, diameter: 0.204, tessellation: 5 },
+        this.scene,
+      );
+      reliquaryPlinth.parent = turntable;
+      reliquaryPlinth.position = new Vector3(0, 0.0072, 0);
+      reliquaryPlinth.isPickable = false;
+      reliquaryPlinth.material = daisMat;
+      this.vc1PropMeshes.push(reliquaryPlinth);
+
+      const vellumMat = new StandardMaterial('pv1-theatre-vellum-mat', this.scene);
+      vellumMat.diffuseColor = new Color3(0.97, 0.93, 0.81);
+      vellumMat.emissiveColor = new Color3(0.22, 0.19, 0.11);
+      this.vc1PropMats.push(vellumMat);
+
+      const goldHaloMat = new StandardMaterial('pv1-theatre-gold-halo', this.scene);
+      goldHaloMat.diffuseColor = new Color3(0.98, 0.82, 0.3);
+      goldHaloMat.emissiveColor = new Color3(0.58, 0.44, 0.1);
+      this.vc1PropMats.push(goldHaloMat);
+
+      const spine = MeshBuilder.CreateCylinder(
+        'pv1-passport-spine',
+        { height: 0.054, diameter: 0.01, tessellation: 14 },
+        this.scene,
+      );
+      spine.parent = turntable;
+      spine.position = new Vector3(0, 0.035, 0);
+      spine.rotation.x = Math.PI / 2 - 0.34;
+      spine.isPickable = false;
+      spine.material = rimMat;
+      this.vc1PropMeshes.push(spine);
+
+      const codexLeft = MeshBuilder.CreateBox(
+        'pv1-passport-codex-left',
+        { width: 0.0405, height: 0.005, depth: 0.0525 },
+        this.scene,
+      );
+      codexLeft.parent = turntable;
+      codexLeft.position = new Vector3(-0.0215, 0.039, 0);
+      codexLeft.rotation.z = -0.26;
+      codexLeft.rotation.x = -0.34;
+      codexLeft.isPickable = false;
+      codexLeft.material = vellumMat;
+      this.vc1PropMeshes.push(codexLeft);
+
+      const codexRight = MeshBuilder.CreateBox(
+        'pv1-passport-codex-right',
+        { width: 0.0405, height: 0.005, depth: 0.0525 },
+        this.scene,
+      );
+      codexRight.parent = turntable;
+      codexRight.position = new Vector3(0.0215, 0.039, 0);
+      codexRight.rotation.z = 0.26;
+      codexRight.rotation.x = -0.34;
+      codexRight.isPickable = false;
+      codexRight.material = vellumMat;
+      this.vc1PropMeshes.push(codexRight);
+
+      const astrolabeRing = MeshBuilder.CreateTorus(
+        'pv1-astrolabe-ring',
+        { diameter: 0.102, thickness: 0.0055, tessellation: 32 },
+        this.scene,
+      );
+      astrolabeRing.parent = turntable;
+      astrolabeRing.position = new Vector3(0, 0.056, 0);
+      astrolabeRing.rotation.x = 0.72;
+      astrolabeRing.rotation.y = 0.35;
+      astrolabeRing.isPickable = false;
+      astrolabeRing.material = goldHaloMat;
+      this.vc1PropMeshes.push(astrolabeRing);
+
+      const mileHexes = ['#F87171', '#3B82F6', '#D9A441', '#0EA5E9', '#34D399'] as const;
+      const parseHex01 = (hex: string): [number, number, number] => {
+        const clean = hex.replace(/^#/, '');
+        return [
+          Number.parseInt(clean.slice(0, 2), 16) / 255,
+          Number.parseInt(clean.slice(2, 4), 16) / 255,
+          Number.parseInt(clean.slice(4, 6), 16) / 255,
+        ];
+      };
+
+      const unlitObeliskMat = new StandardMaterial('pv1-theatre-obelisk-dim', this.scene);
+      unlitObeliskMat.diffuseColor = new Color3(0.16, 0.19, 0.24);
+      unlitObeliskMat.emissiveColor = new Color3(0.02, 0.03, 0.045);
+      this.vc1PropMats.push(unlitObeliskMat);
+
+      const obeliskR = 0.0825;
+      for (let m = 0; m < 5; m++) {
+        const ang = -Math.PI / 2 + (m * 2 * Math.PI) / 5;
+        const ox = Math.cos(ang) * obeliskR;
+        const oz = Math.sin(ang) * obeliskR;
+        const isLit = (summary.milesMask & (1 << m)) !== 0;
+        const obH = isLit ? 0.0525 : 0.033;
+
+        const obelisk = MeshBuilder.CreateCylinder(
+          `pv1-mile-obelisk-${m}`,
+          { height: obH, diameterTop: 0.0068, diameterBottom: 0.0155, tessellation: 4 },
+          this.scene,
+        );
+        obelisk.parent = turntable;
+        obelisk.position = new Vector3(ox, 0.0145 + obH * 0.5, oz);
+        obelisk.isPickable = false;
+
+        if (isLit) {
+          const [r, g, b] = parseHex01(mileHexes[m]);
+          const litMat = new StandardMaterial(`pv1-theatre-mile-${m}`, this.scene);
+          litMat.diffuseColor = new Color3(r, g, b);
+          litMat.emissiveColor = new Color3(r * 0.62, g * 0.62, b * 0.62);
+          this.vc1PropMats.push(litMat);
+          obelisk.material = litMat;
+        } else {
+          obelisk.material = unlitObeliskMat;
+        }
+        this.vc1PropMeshes.push(obelisk);
+      }
+
+      const slotR = 0.0525;
+      summary.slots.forEach((slot, idx) => {
+        const ang = (idx * 2 * Math.PI) / Math.max(1, summary.slots.length);
+        const sx = Math.cos(ang) * slotR;
+        const sz = Math.sin(ang) * slotR;
+        const [r, g, b] = parseHex01(slot.accentHex);
+
+        const sMat = new StandardMaterial(`pv1-theatre-slot-${slot.code}`, this.scene);
+        sMat.diffuseColor = new Color3(r, g, b);
+        sMat.emissiveColor = new Color3(r * 0.58, g * 0.58, b * 0.58);
+        this.vc1PropMats.push(sMat);
+
+        const emblem = MeshBuilder.CreateSphere(
+          `pv1-slot-emblem-${slot.code}`,
+          { diameter: 0.0175, segments: 12 },
+          this.scene,
+        );
+        emblem.parent = turntable;
+        emblem.position = new Vector3(sx, 0.0285, sz);
+        emblem.isPickable = false;
+        emblem.material = sMat;
+        this.vc1PropMeshes.push(emblem);
+
+        const capGem = MeshBuilder.CreateBox(
+          `vc1-voxel-${idx}`,
+          { size: 0.008 },
+          this.scene,
+        );
+        capGem.parent = turntable;
+        capGem.position = new Vector3(sx, 0.041, sz);
+        capGem.rotation.y = ang;
+        capGem.isPickable = false;
+        capGem.material = goldHaloMat;
+        this.vc1PropMeshes.push(capGem);
+
+        const pA = new Vector3(0, 0.0285, 0);
+        const pB = new Vector3(sx, 0.0285, sz);
+        const delta = pB.subtract(pA);
+        const len = delta.length();
+        const spoke = MeshBuilder.CreateCylinder(
+          `vc1-bond-${idx}`,
+          { height: len, diameter: 0.0036, tessellation: 8 },
+          this.scene,
+        );
+        spoke.parent = turntable;
+        spoke.position = pA.add(pB).scale(0.5);
+        spoke.rotationQuaternion = orientYAxisToDir(delta.scale(1 / len));
+        spoke.isPickable = false;
+        spoke.material = goldHaloMat;
+        this.vc1PropMeshes.push(spoke);
+      });
+
+      this.vc1PropTokenKey = summary.token;
+      this.vc1PropProtocol = 'PV1';
+      this.vc1PropCatalogId = summary.catalogId;
+      this.vc1PropRenderedBlocks = summary.slotCount + summary.milesCount;
+      this.vc1PropBondCount = summary.slotCount;
+      return this.getVc1StagePropInfo();
+    }
 
     if ('entries' in summary) {
       // 3D 4×4 Multi-Plinth Tabletop Diorama beside the poet's lectern:
@@ -1223,7 +1422,7 @@ export class Theatre {
     };
   }
 
-  /** Sync the 3D Smart Plinth Miniature, VC1/WB1/SP1/MP1/DM1 Stage Prop, and Cross-Mile curtain tint from `Imp1PlinthController`. */
+  /** Sync the 3D Smart Plinth Miniature, VC1/WB1/SP1/MP1/DM1/PV1 Stage Prop, and Cross-Mile curtain tint from `Imp1PlinthController`. */
   updatePlinth(snapshot: Imp1PlinthSnapshot | null) {
     const resonanceKind = snapshot?.resonance.kind ?? 'none';
     const dm1BySq = snapshot?.resonance.dm1
@@ -1231,7 +1430,8 @@ export class Theatre {
       : null;
     this.syncVc1StageProp(
       resonanceKind === 'vc1'
-        ? (snapshot?.resonance.dm1 ??
+        ? (snapshot?.resonance.pv1 ??
+            snapshot?.resonance.dm1 ??
             snapshot?.resonance.mp1 ??
             snapshot?.resonance.sp1 ??
             snapshot?.resonance.wb1 ??
