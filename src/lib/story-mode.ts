@@ -287,6 +287,99 @@ export const CANONICAL_WB1_PHENOL = 'WB1-AQkOUgqTCpQK0grVCxMLFA1VCOML';
 export const CANONICAL_WB1_HALF_ADDER =
   'WB1-ARQEgQSCBIMEhASFBIYFQQVCBUMFRAVFBUYEiwaMBI0FSwdMBU0IlglWsA';
 
+/** Canonical `SP1-` Cryo-Specimen test vector (`voxelcamp-web/crates/vc-core/src/specimens.rs`). */
+export const CANONICAL_SP1_CRYO_TOKEN = 'SP1-AQMBA2QDAGQCAWMBCmQBzrU2pg';
+
+/** Canonical 13 `SP1` Cryo-Specimen catalog entries (`0..=12`, matching `specimens.rs`). */
+export const SP1_SPECIMEN_CATALOG = [
+  { id: 0, code: 'SPEC-WET', label: 'Dean-Vortex Hydrogel Droplets', hex: '#1FEBF9' },
+  { id: 1, code: 'SPEC-OPT', label: '488nm FITC Point-Spread Vial', hex: '#FAD138' },
+  { id: 2, code: 'SPEC-SIG', label: 'Matched-Filter Spike Kernel', hex: '#52A3FF' },
+  { id: 3, code: 'SPEC-NEU', label: 'Theta-Gamma Organoid Slice', hex: '#C25CFF' },
+  { id: 4, code: 'SPEC-EDG', label: 'INT4 Systolic Accelerator Core', hex: '#2EF59E' },
+  { id: 5, code: 'SPEC-CTL', label: 'Critically Damped LQR Module', hex: '#FA703D' },
+  { id: 6, code: 'SPEC-MAK', label: 'Micro-Milled PDMS Bio-Chip', hex: '#EBAD57' },
+  { id: 7, code: 'SPEC-THY', label: 'Variational Free-Energy Tensor', hex: '#8FC7FF' },
+  { id: 8, code: 'SPEC-SIM', label: 'Symplectic Digital-Twin Seed', hex: '#FA5CAD' },
+  { id: 9, code: 'FIELD-HYD', label: 'Sundial Meltwater & Dissolved-O₂ Sample', hex: '#14D6FF' },
+  { id: 10, code: 'FIELD-BOT', label: 'Canopy Stomatal Chlorophyll Extract', hex: '#47FA6B' },
+  { id: 11, code: 'FIELD-ATM', label: 'Boundary-Layer Lidar Aerosol Filter', hex: '#A3DBFF' },
+  { id: 12, code: 'FIELD-GEO', label: 'Piezo-Quartz Geothermal Core Plug', hex: '#FF9E38' },
+] as const;
+
+export type Sp1SpecimenCode = (typeof SP1_SPECIMEN_CATALOG)[number]['code'];
+
+export interface Sp1SpecimenVisualSpec {
+  id: number;
+  code: Sp1SpecimenCode;
+  label: string;
+  hex: string;
+  diffuseRgb: readonly [number, number, number];
+  emissiveRgb: readonly [number, number, number];
+}
+
+function hexToRgb01(hex: string): readonly [number, number, number] {
+  const clean = hex.replace(/^#/, '');
+  const r = Number.parseInt(clean.slice(0, 2), 16) / 255;
+  const g = Number.parseInt(clean.slice(2, 4), 16) / 255;
+  const b = Number.parseInt(clean.slice(4, 6), 16) / 255;
+  return [
+    Math.round(r * 1000) / 1000,
+    Math.round(g * 1000) / 1000,
+    Math.round(b * 1000) / 1000,
+  ];
+}
+
+/** Return RGB / emissive color & metadata for a canonical `SP1` `SpecimenId` (`0..=12`). */
+export function getSp1SpecimenSpec(id: number): Sp1SpecimenVisualSpec {
+  const idx = Number.isFinite(id) ? Math.max(0, Math.min(12, Math.trunc(id))) : 0;
+  const entry = SP1_SPECIMEN_CATALOG[idx];
+  const [r, g, b] = hexToRgb01(entry.hex);
+  return {
+    id: entry.id,
+    code: entry.code,
+    label: entry.label,
+    hex: entry.hex,
+    diffuseRgb: [r, g, b],
+    emissiveRgb: [
+      Math.round(r * 0.52 * 1000) / 1000,
+      Math.round(g * 0.52 * 1000) / 1000,
+      Math.round(b * 0.52 * 1000) / 1000,
+    ],
+  };
+}
+
+export interface VoxelCampSp1Slot {
+  specimenId: number;
+  code: Sp1SpecimenCode;
+  label: string;
+  hex: string;
+  purityPct: number;
+  quantity: number;
+}
+
+export interface DecodedSp1 {
+  version: 1;
+  synthesizedMask: number;
+  synthesizedCount: number;
+  synthesizedIds: string[];
+  hasMounted: boolean;
+  mounted: {
+    specimenId: number;
+    code: Sp1SpecimenCode;
+    label: string;
+    hex: string;
+    purityPct: number;
+  } | null;
+  slotCount: number;
+  slots: VoxelCampSp1Slot[];
+  totalVials: number;
+  catalogId: string;
+  crc32: number;
+}
+
+export type VoxelCampSp1Summary = DecodedSp1 & { token: string };
+
 /** Canonical `WB1` workbench element kinds (`1..=8`). */
 export const VOXELCAMP_WB1_ELEMENTS = [
   'Empty',
@@ -387,7 +480,7 @@ export function getWb1ElementSpec(kind: number): VoxelCampWb1ElementSpec {
 
 export interface SovereignCardSummary {
   token: string;
-  format: 'IM1' | 'IM2' | 'WS1' | 'VC1' | 'WB1';
+  format: 'IM1' | 'IM2' | 'WS1' | 'VC1' | 'WB1' | 'SP1';
   origin?: 'sonnetman' | 'chessfighter' | 'waysong' | 'voxelcamp';
   uid: string;
   elo: number;
@@ -418,6 +511,8 @@ export interface SovereignCardSummary {
   wb1Cells?: VoxelCampWb1Cell[];
   wb1Bonds?: VoxelCampWb1Bond[];
   wb1BondCount?: number;
+  sp1Summary?: VoxelCampSp1Summary;
+  sp1MountedLabel?: string;
 }
 
 /**
@@ -745,11 +840,113 @@ function decodeWb1Payload(token: string): DecodedWb1 | null {
   };
 }
 
+let CRC32_TABLE: Uint32Array | null = null;
+function getIeeeCrc32Table(): Uint32Array {
+  if (CRC32_TABLE) return CRC32_TABLE;
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) {
+      c = (c & 1) !== 0 ? (0xedb88320 ^ (c >>> 1)) >>> 0 : (c >>> 1) >>> 0;
+    }
+    table[i] = c;
+  }
+  CRC32_TABLE = table;
+  return table;
+}
+
+function computeIeeeCrc32(bytes: Uint8Array, endExclusive: number): number {
+  const table = getIeeeCrc32Table();
+  let crc = 0xffffffff;
+  for (let i = 0; i < endExclusive; i++) {
+    crc = (table[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8)) >>> 0;
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function decodeSp1Payload(token: string): DecodedSp1 | null {
+  if (!token.startsWith('SP1-')) return null;
+  const buf = decodeBase64UrlBytes(token.slice(4));
+  if (!buf || buf.length < 10 || buf.length > 28 || buf[0] !== 0x01) return null;
+
+  const synthesizedMask = buf[1] & 0x0f;
+  const hasMountedByte = buf[2];
+  if (hasMountedByte !== 0 && hasMountedByte !== 1) return null;
+  const hasMounted = hasMountedByte === 1;
+  const mountedId = buf[3];
+  const mountedPurity = buf[4];
+  if (hasMounted) {
+    if (mountedId > 12 || mountedPurity < 50 || mountedPurity > 100) return null;
+  } else if (mountedId !== 0 || mountedPurity !== 0) {
+    return null;
+  }
+
+  const slotCount = buf[5];
+  if (slotCount > 6 || buf.length !== 10 + 3 * slotCount) return null;
+
+  const crcOffset = 6 + 3 * slotCount;
+  const expectedCrc32 = new DataView(buf.buffer, buf.byteOffset, buf.byteLength).getUint32(crcOffset, true) >>> 0;
+  if (computeIeeeCrc32(buf, crcOffset) !== expectedCrc32) return null;
+
+  const slots: VoxelCampSp1Slot[] = [];
+  for (let i = 0; i < slotCount; i++) {
+    const off = 6 + i * 3;
+    const specId = buf[off];
+    const purityPct = buf[off + 1];
+    const quantity = buf[off + 2];
+    if (specId > 12 || purityPct < 50 || purityPct > 100 || quantity < 1 || quantity > 5) {
+      return null;
+    }
+    const spec = SP1_SPECIMEN_CATALOG[specId];
+    slots.push({
+      specimenId: spec.id,
+      code: spec.code,
+      label: spec.label,
+      hex: spec.hex,
+      purityPct,
+      quantity,
+    });
+  }
+
+  const synthesizedIds: string[] = [];
+  for (let bit = 0; bit < 4; bit++) {
+    if ((synthesizedMask & (1 << bit)) !== 0) {
+      synthesizedIds.push(`SYN-0${bit + 1}`);
+    }
+  }
+
+  const mountedSpec = hasMounted ? SP1_SPECIMEN_CATALOG[mountedId] : null;
+  const mounted = mountedSpec
+    ? {
+        specimenId: mountedSpec.id,
+        code: mountedSpec.code,
+        label: mountedSpec.label,
+        hex: mountedSpec.hex,
+        purityPct: mountedPurity,
+      }
+    : null;
+
+  return {
+    version: 1,
+    synthesizedMask,
+    synthesizedCount: synthesizedIds.length,
+    synthesizedIds,
+    hasMounted,
+    mounted,
+    slotCount,
+    slots,
+    totalVials: (hasMounted ? 1 : 0) + slots.length,
+    catalogId: mounted?.code ?? slots[0]?.code ?? 'SP1-CRYO',
+    crc32: expectedCrc32,
+  };
+}
+
 function isValidCardTokenCandidate(candidate: string): boolean {
   if (DIGICARD_TOKEN_RE.test(candidate)) return true;
   if (candidate.startsWith('WS1-')) return decodeWs1Payload(candidate) !== null;
   if (candidate.startsWith('VC1-')) return decodeVc1Payload(candidate) !== null;
   if (candidate.startsWith('WB1-')) return decodeWb1Payload(candidate) !== null;
+  if (candidate.startsWith('SP1-')) return decodeSp1Payload(candidate) !== null;
   return false;
 }
 
@@ -777,6 +974,10 @@ export function extractDigiCardToken(raw: string | null | undefined): string | n
         'ws1_token',
         'vc1_token',
         'wb1_token',
+        'sp1_token',
+        'sp_code',
+        'sp1',
+        'sp',
         'wb_code',
         'wb1',
         'vc_code',
@@ -803,6 +1004,45 @@ export function extractDigiCardToken(raw: string | null | undefined): string | n
 export function decodeDigiCardSummary(rawToken: string | null | undefined): SovereignCardSummary | null {
   const token = extractDigiCardToken(rawToken);
   if (!token) return null;
+
+  if (token.startsWith('SP1-')) {
+    const sp = decodeSp1Payload(token);
+    if (!sp) return null;
+    const spSummary: VoxelCampSp1Summary = { token, ...sp };
+    const rank: VoxelCampSovereignRank =
+      sp.synthesizedCount >= 4 && sp.hasMounted
+        ? 'Sovereign Architect'
+        : sp.synthesizedCount >= 2 || sp.slotCount >= 4
+          ? 'Meister Polymath'
+          : sp.hasMounted || sp.slotCount >= 1
+            ? 'Kruzhok Inventor'
+            : 'Wayfarer Apprentice';
+    return {
+      token,
+      format: 'SP1',
+      origin: 'voxelcamp',
+      uid: token.slice(4, 12),
+      elo: 1200,
+      wins: 0,
+      losses: 0,
+      captures: 0,
+      promotions: 0,
+      verses: Math.max(1, sp.totalVials + sp.synthesizedCount),
+      stage: Math.min(5, Math.max(1, sp.synthesizedCount + (sp.hasMounted ? 1 : 0))),
+      rarity: rank,
+      hasChessFeats: false,
+      hasVoxelCampFeats: true,
+      vcCatalogId: sp.catalogId,
+      vcBiome: 'Archive Conservatory',
+      vcSovereignRank: rank,
+      vcMasteredCount: sp.totalVials,
+      vcVivaPassed: sp.hasMounted,
+      vcShadowboxPassed: sp.synthesizedCount > 0,
+      vcVoxelCount: sp.totalVials,
+      sp1Summary: spSummary,
+      sp1MountedLabel: sp.mounted?.label ?? sp.slots[0]?.label ?? 'Cryo-Specimen Caddy',
+    };
+  }
 
   if (token.startsWith('WB1-')) {
     const wb = decodeWb1Payload(token);
@@ -999,6 +1239,18 @@ export function decodeVoxelCampWb1Token(
   return wb ? { token, ...wb } : null;
 }
 
+/** Decode an IEEE-CRC-32-verified SP1- VoxelCamp Cryo-Specimen token completely offline in browser memory. */
+export function decodeSp1Token(
+  rawToken: string | null | undefined,
+): VoxelCampSp1Summary | null {
+  const token = extractDigiCardToken(rawToken);
+  if (!token || !token.startsWith('SP1-')) return null;
+  const sp = decodeSp1Payload(token);
+  return sp ? { token, ...sp } : null;
+}
+
+export const decodeVoxelCampSp1Token = decodeSp1Token;
+
 function parseCardFromQueryFragment(fragment: string | null | undefined): SovereignCardSummary | null {
   if (!fragment) return null;
   const direct = decodeDigiCardSummary(fragment);
@@ -1007,7 +1259,7 @@ function parseCardFromQueryFragment(fragment: string | null | undefined): Sovere
   if (!cleaned.includes('=')) return null;
   try {
     const params = new URLSearchParams(cleaned);
-    for (const key of ['card', 'vc', 'wb1', 'ws', 'token']) {
+    for (const key of ['card', 'vc', 'wb1', 'sp', 'sp1', 'ws', 'token']) {
       const parsed = decodeDigiCardSummary(params.get(key));
       if (parsed) return parsed;
     }
@@ -1051,10 +1303,14 @@ export function getActiveDigiCardToken(
         extractDigiCardToken(searchParams.get('card')) ??
         extractDigiCardToken(searchParams.get('vc')) ??
         extractDigiCardToken(searchParams.get('wb1')) ??
+        extractDigiCardToken(searchParams.get('sp')) ??
+        extractDigiCardToken(searchParams.get('sp1')) ??
         extractDigiCardToken(searchParams.get('ws')) ??
         extractDigiCardToken(hashParams.get('card')) ??
         extractDigiCardToken(hashParams.get('vc')) ??
         extractDigiCardToken(hashParams.get('wb1')) ??
+        extractDigiCardToken(hashParams.get('sp')) ??
+        extractDigiCardToken(hashParams.get('sp1')) ??
         extractDigiCardToken(hashParams.get('ws'));
       if (fromUrl) {
         try {
@@ -1080,7 +1336,7 @@ export function getActiveDigiCardToken(
     }
     for (let i = 0; i < storage.length; i++) {
       const key = storage.key(i);
-      if (key && /digicard|sovereign|(?:im[12]|ws1?|vc1?|wb1?)[_-]?token/i.test(key)) {
+      if (key && /digicard|sovereign|(?:im[12]|ws1?|vc1?|wb1?|sp1?)[_-]?token/i.test(key)) {
         const token = extractDigiCardToken(storage.getItem(key));
         if (token) return token;
       }
@@ -1124,6 +1380,9 @@ export function getChessFighterWorldTourUrl(tokenOverride?: string | null): stri
  */
 export function getChessFighterMonumentUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
+  if (token && token.startsWith('SP1-')) {
+    return `https://chessfighter.inspiredmile.com/#sp=${encodeURIComponent(token)}`;
+  }
   if (token && token.startsWith('WB1-')) {
     return `https://chessfighter.inspiredmile.com/#wb1=${encodeURIComponent(token)}`;
   }
@@ -1135,7 +1394,11 @@ export function getChessFighterMonumentUrl(tokenOverride?: string | null): strin
 
 function is3dExportableToken(token: string | null): token is string {
   return Boolean(
-    token && (token.startsWith('VC1-') || token.startsWith('WB1-') || token.startsWith('WS1-')),
+    token &&
+      (token.startsWith('VC1-') ||
+        token.startsWith('WB1-') ||
+        token.startsWith('WS1-') ||
+        token.startsWith('SP1-')),
   );
 }
 
@@ -1190,6 +1453,9 @@ export function getBlueprint3mfUrl(tokenOverride?: string | null): string | null
 export function getVoxelCampUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (!token) return 'https://voxelcamp.inspiredmile.com/';
+  if (token.startsWith('SP1-')) {
+    return `https://voxelcamp.inspiredmile.com/?sp=${encodeURIComponent(token)}`;
+  }
   if (token.startsWith('WB1-')) {
     return `https://voxelcamp.inspiredmile.com/?wb1=${encodeURIComponent(token)}`;
   }
@@ -1204,13 +1470,16 @@ export function getVoxelCampUrl(tokenOverride?: string | null): string {
 
 /**
  * Build the Waysong Ezo Road-Song URL, carrying `#ws=<WS1>` for WS1 Vinyl LPs,
- * `#vc=<VC1>` for VC1 Blueprints, `#wb1=<WB1>` for WB1 Workbenches, or `#card=<IM>` for DigiCards.
+ * `#vc=<VC1>` for VC1 Blueprints, `#wb1=<WB1>` for WB1 Workbenches, `#sp=<SP1>` for SP1 Specimens, or `#card=<IM>` for DigiCards.
  */
 export function getWaysongUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (!token) return 'https://waysong.inspiredmile.com/';
   if (token.startsWith('WS1-')) {
     return `https://waysong.inspiredmile.com/#ws=${encodeURIComponent(token)}`;
+  }
+  if (token.startsWith('SP1-')) {
+    return `https://waysong.inspiredmile.com/#sp=${encodeURIComponent(token)}`;
   }
   if (token.startsWith('WB1-')) {
     return `https://waysong.inspiredmile.com/#wb1=${encodeURIComponent(token)}`;
@@ -1223,13 +1492,16 @@ export function getWaysongUrl(tokenOverride?: string | null): string {
 
 /**
  * Build the Inspired Mile Card Ledger URL, carrying `#ws=<WS1>` for WS1 Vinyl LPs,
- * `#vc=<VC1>` for VC1 Blueprints, `#wb1=<WB1>` for WB1 Workbenches, or `#card=<IM>` for DigiCards.
+ * `#vc=<VC1>` for VC1 Blueprints, `#wb1=<WB1>` for WB1 Workbenches, `#sp=<SP1>` for SP1 Specimens, or `#card=<IM>` for DigiCards.
  */
 export function getInspiredMileCardLedgerUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (!token) return 'https://inspiredmile.com/card';
   if (token.startsWith('WS1-')) {
     return `https://inspiredmile.com/card#ws=${encodeURIComponent(token)}`;
+  }
+  if (token.startsWith('SP1-')) {
+    return `https://inspiredmile.com/card#sp=${encodeURIComponent(token)}`;
   }
   if (token.startsWith('WB1-')) {
     return `https://inspiredmile.com/card#wb1=${encodeURIComponent(token)}`;

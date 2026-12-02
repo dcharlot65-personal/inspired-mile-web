@@ -346,14 +346,20 @@ await loadArea('about');
 
     function renderPlinthUi(snap: Imp1PlinthSnapshot) {
       theatre.updatePlinth(snap);
-      (window as any).__theatreVc1Prop = theatre.getVc1StagePropInfo();
+      const propInfo = theatre.getVc1StagePropInfo();
+      (window as any).__theatreVc1Prop = propInfo;
+      (window as any).__theatreSp1Prop = propInfo.protocol === 'SP1' ? propInfo : null;
       syncPlinthDrawerVisibility();
 
       const modeTag = snap.transport === 'disconnected' ? 'OFFLINE' : snap.transport.toUpperCase();
       plinthConnBadge.textContent = snap.firmware ? `IMP1 · ${modeTag} · ${snap.firmware}` : `IMP1 · ${modeTag}`;
       plinthConnDot.className = `w-2 h-2 rounded-full ${snap.active ? 'bg-emerald-400 animate-pulse' : 'bg-obsidian-500'}`;
 
-      if (snap.resonance.kind === 'vc1' && snap.resonance.wb1) {
+      if (snap.resonance.kind === 'vc1' && snap.resonance.sp1) {
+        plinthResonancePill.classList.remove('hidden');
+        plinthResonancePill.classList.add('inline-flex');
+        plinthResonanceCode.textContent = `SP1 · ${snap.resonance.sp1.catalogId} · ${snap.resonance.sp1.slotCount}/6 slots · SYN ${snap.resonance.sp1.synthesizedCount}/4`;
+      } else if (snap.resonance.kind === 'vc1' && snap.resonance.wb1) {
         plinthResonancePill.classList.remove('hidden');
         plinthResonancePill.classList.add('inline-flex');
         plinthResonanceCode.textContent = `WB1 · ${snap.resonance.wb1.catalogId} · ${snap.resonance.wb1.cellCount} cells · ${snap.resonance.wb1.bondCount} bonds`;
@@ -553,7 +559,9 @@ await loadArea('about');
         return session;
       },
     };
-    (window as any).__theatreVc1Prop = theatre.getVc1StagePropInfo();
+    const initialPropInfo = theatre.getVc1StagePropInfo();
+    (window as any).__theatreVc1Prop = initialPropInfo;
+    (window as any).__theatreSp1Prop = initialPropInfo.protocol === 'SP1' ? initialPropInfo : null;
 
     async function renderPreviewSyntheticCard(commitToPlinth: boolean) {
       const sq = mapCfTagToImp1Square(synthCardState.cardSlot, synthCardState.pieceKind);
@@ -571,10 +579,14 @@ await loadArea('about');
       params.get('card') ??
       params.get('vc') ??
       params.get('wb1') ??
+      params.get('sp') ??
+      params.get('sp1') ??
       params.get('ws') ??
       hashParams.get('card') ??
       hashParams.get('vc') ??
       hashParams.get('wb1') ??
+      hashParams.get('sp') ??
+      hashParams.get('sp1') ??
       hashParams.get('ws');
     if (initialCrossMileToken) {
       plinth.setUrlCrossMileToken(initialCrossMileToken);
@@ -586,10 +598,14 @@ await loadArea('about');
         sp.get('card') ??
           sp.get('vc') ??
           sp.get('wb1') ??
+          sp.get('sp') ??
+          sp.get('sp1') ??
           sp.get('ws') ??
           hp.get('card') ??
           hp.get('vc') ??
           hp.get('wb1') ??
+          hp.get('sp') ??
+          hp.get('sp1') ??
           hp.get('ws'),
       );
     });
@@ -645,7 +661,9 @@ await loadArea('about');
         return session;
       },
     };
-    (window as any).__theatreVc1Prop = theatre.getVc1StagePropInfo();
+    const initialPropInfo = theatre.getVc1StagePropInfo();
+    (window as any).__theatreVc1Prop = initialPropInfo;
+    (window as any).__theatreSp1Prop = initialPropInfo.protocol === 'SP1' ? initialPropInfo : null;
     }
 
     let xrMode: 'immersive-ar' | 'immersive-vr' | null = null;

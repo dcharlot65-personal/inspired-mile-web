@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CURATED_WAYSONG_LP } from './spoken-portal';
 import {
+  CANONICAL_SP1_CRYO_TOKEN,
   CANONICAL_VCP01_TOKEN,
   CANONICAL_WB1_HALF_ADDER,
   CANONICAL_WB1_PHENOL,
+  SP1_SPECIMEN_CATALOG,
   VOXELCAMP_BIOMES,
   VOXELCAMP_MATERIAL_NAMES,
   decodeDigiCardSummary,
+  decodeSp1Token,
   decodeVoxelCampVc1Token,
   decodeVoxelCampWb1Token,
   getActiveDigiCardToken,
@@ -17,6 +20,7 @@ import {
   getChessFighterMonumentUrl,
   getEffectiveVc1RenderOps,
   getInspiredMileCardLedgerUrl,
+  getSp1SpecimenSpec,
   getVc1MaterialSpec,
   getVoxelCampUrl,
   getWaysongUrl,
@@ -363,5 +367,64 @@ describe('VC1- VoxelCamp Mastery & Blueprint offline codec & Cross-Mile routing'
     expect(getBlueprintGlbUrl(null)).toBeNull();
     expect(getBlueprintStlUrl(null)).toBeNull();
     expect(getBlueprint3mfUrl(null)).toBeNull();
+  });
+
+  it('decodes CANONICAL_SP1_CRYO_TOKEN (IEEE CRC-32), verifies all 13 SpecimenIds, rejects tamper, and builds SP1 keepsake URLs', () => {
+    expect(SP1_SPECIMEN_CATALOG).toHaveLength(13);
+    expect(getSp1SpecimenSpec(0)).toMatchObject({ code: 'SPEC-WET', hex: '#1FEBF9' });
+    expect(getSp1SpecimenSpec(3)).toMatchObject({ code: 'SPEC-NEU', label: 'Theta-Gamma Organoid Slice', hex: '#C25CFF' });
+    expect(getSp1SpecimenSpec(12)).toMatchObject({ code: 'FIELD-GEO', hex: '#FF9E38' });
+
+    const sp = decodeSp1Token(CANONICAL_SP1_CRYO_TOKEN);
+    expect(sp).not.toBeNull();
+    expect(sp?.version).toBe(1);
+    expect(sp?.synthesizedMask).toBe(3);
+    expect(sp?.synthesizedIds).toEqual(['SYN-01', 'SYN-02']);
+    expect(sp?.hasMounted).toBe(true);
+    expect(sp?.mounted).toEqual({
+      specimenId: 3,
+      code: 'SPEC-NEU',
+      label: 'Theta-Gamma Organoid Slice',
+      hex: '#C25CFF',
+      purityPct: 100,
+    });
+    expect(sp?.slotCount).toBe(3);
+    expect(sp?.slots.map((s) => [s.code, s.purityPct, s.quantity])).toEqual([
+      ['SPEC-WET', 100, 2],
+      ['SPEC-OPT', 99, 1],
+      ['FIELD-BOT', 100, 1],
+    ]);
+    expect(sp?.crc32).toBe(0xa636b5ce);
+
+    // Reject CRC-32 tamper, trailing padding, and invalid inputs
+    const tampered = `${CANONICAL_SP1_CRYO_TOKEN.slice(0, -1)}A`;
+    expect(decodeSp1Token(tampered)).toBeNull();
+    expect(decodeSp1Token(`${CANONICAL_SP1_CRYO_TOKEN}=`)).toBeNull();
+    expect(decodeSp1Token('SP1-AAAA')).toBeNull();
+    expect(decodeSp1Token('')).toBeNull();
+
+    for (const [s, h] of [
+      [`?sp=${CANONICAL_SP1_CRYO_TOKEN}`, ''],
+      ['', `#sp=${CANONICAL_SP1_CRYO_TOKEN}`],
+      [`?card=${CANONICAL_SP1_CRYO_TOKEN}`, ''],
+      ['', `#card=${CANONICAL_SP1_CRYO_TOKEN}`],
+    ] as const) {
+      const ctx = parseStoryCardContext(s, h);
+      expect(ctx?.format).toBe('SP1');
+      expect(ctx?.origin).toBe('voxelcamp');
+      expect(ctx?.vcCatalogId).toBe('SPEC-NEU');
+      expect(ctx?.sp1MountedLabel).toBe('Theta-Gamma Organoid Slice');
+    }
+
+    const encSp = encodeURIComponent(CANONICAL_SP1_CRYO_TOKEN);
+    expect(getVoxelCampUrl(CANONICAL_SP1_CRYO_TOKEN)).toBe(`https://voxelcamp.inspiredmile.com/?sp=${encSp}`);
+    expect(getChessFighterMonumentUrl(CANONICAL_SP1_CRYO_TOKEN)).toBe(`https://chessfighter.inspiredmile.com/#sp=${encSp}`);
+    expect(getWaysongUrl(CANONICAL_SP1_CRYO_TOKEN)).toBe(`https://waysong.inspiredmile.com/#sp=${encSp}`);
+    expect(getInspiredMileCardLedgerUrl(CANONICAL_SP1_CRYO_TOKEN)).toBe(`https://inspiredmile.com/card#sp=${encSp}`);
+    expect(getBlueprintUsdzUrl(CANONICAL_SP1_CRYO_TOKEN)).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=${encSp}`);
+    expect(getBlueprintGlbUrl(CANONICAL_SP1_CRYO_TOKEN)).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=${encSp}`);
+    expect(getBlueprintStlUrl(CANONICAL_SP1_CRYO_TOKEN)).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/stl?token=${encSp}`);
+    expect(getBlueprint3mfUrl(CANONICAL_SP1_CRYO_TOKEN)).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/3mf?token=${encSp}`);
+    expect(getBlueprint3mfUrl(tampered)).toBeNull();
   });
 });

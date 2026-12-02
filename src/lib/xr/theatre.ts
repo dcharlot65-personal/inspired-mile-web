@@ -35,10 +35,12 @@ import { TextBlock } from '@babylonjs/gui/2D/controls/textBlock';
 
 import { getCardById, type Card } from '../cards';
 import {
+  type VoxelCampSp1Summary,
   type VoxelCampVc1Summary,
   type VoxelCampWb1BondKind,
   type VoxelCampWb1Summary,
   getEffectiveVc1RenderOps,
+  getSp1SpecimenSpec,
   getVc1MaterialSpec,
   getWb1ElementSpec,
 } from '../story-mode';
@@ -118,7 +120,7 @@ function orientYAxisToDir(unitDir: Vector3): Quaternion {
 
 export interface TheatreVc1PropInfo {
   active: boolean;
-  protocol: 'VC1' | 'WB1' | null;
+  protocol: 'VC1' | 'WB1' | 'SP1' | null;
   catalogId: string | null;
   renderedBlocks: number;
   bondCount: number;
@@ -151,7 +153,7 @@ export class Theatre {
   private vc1PropMeshes: Mesh[] = [];
   private vc1PropMats: StandardMaterial[] = [];
   private vc1PropTokenKey = '';
-  private vc1PropProtocol: 'VC1' | 'WB1' | null = null;
+  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | null = null;
   private vc1PropCatalogId: string | null = null;
   private vc1PropRenderedBlocks = 0;
   private vc1PropBondCount = 0;
@@ -336,7 +338,7 @@ export class Theatre {
    * `immersive-ar` passthrough, and Vision Pro `immersive-vr` with zero network calls.
    */
   syncVc1StageProp(
-    summary: VoxelCampVc1Summary | VoxelCampWb1Summary | null | undefined,
+    summary: VoxelCampVc1Summary | VoxelCampWb1Summary | VoxelCampSp1Summary | null | undefined,
   ): TheatreVc1PropInfo {
     if (!summary) {
       this.disposeVc1StageProp();
@@ -408,6 +410,198 @@ export class Theatre {
     turntable.parent = root;
     turntable.position = new Vector3(0, 0.012, 0);
     this.vc1PropTurntable = turntable;
+
+    if ('slots' in summary) {
+      // 3D Cryo-Specimen Caddy Stage Prop: hexagonal manifold + central mounted ampoule + 6-slot cryo-vial ring + SYN-01..04 corner beacons
+      const chassisMat = new StandardMaterial('sp1-theatre-chassis-mat', this.scene);
+      chassisMat.diffuseColor = new Color3(0.11, 0.16, 0.24);
+      chassisMat.emissiveColor = new Color3(0.03, 0.08, 0.14);
+      chassisMat.specularColor = new Color3(0.36, 0.44, 0.54);
+      this.vc1PropMats.push(chassisMat);
+
+      const cryoRing = MeshBuilder.CreateCylinder(
+        'sp1-cryo-ring',
+        { height: 0.016, diameter: 0.18, tessellation: 6 },
+        this.scene,
+      );
+      cryoRing.parent = turntable;
+      cryoRing.position = new Vector3(0, 0.008, 0);
+      cryoRing.isPickable = false;
+      cryoRing.material = chassisMat;
+      this.vc1PropMeshes.push(cryoRing);
+
+      const glassMat = new StandardMaterial('sp1-theatre-glass-mat', this.scene);
+      glassMat.diffuseColor = new Color3(0.55, 0.85, 0.98);
+      glassMat.emissiveColor = new Color3(0.08, 0.24, 0.34);
+      glassMat.alpha = 0.38;
+      this.vc1PropMats.push(glassMat);
+
+      const conduitMat = new StandardMaterial('sp1-theatre-conduit-mat', this.scene);
+      conduitMat.diffuseColor = new Color3(0.28, 0.82, 0.98);
+      conduitMat.emissiveColor = new Color3(0.12, 0.52, 0.72);
+      this.vc1PropMats.push(conduitMat);
+
+      let voxelIdx = 0;
+      if (summary.hasMounted && summary.mounted) {
+        const mSpec = getSp1SpecimenSpec(summary.mounted.specimenId);
+        const coreMat = new StandardMaterial(`sp1-theatre-mounted-${mSpec.id}`, this.scene);
+        coreMat.diffuseColor = new Color3(mSpec.diffuseRgb[0], mSpec.diffuseRgb[1], mSpec.diffuseRgb[2]);
+        coreMat.emissiveColor = new Color3(
+          Math.min(1, mSpec.emissiveRgb[0] * 1.35),
+          Math.min(1, mSpec.emissiveRgb[1] * 1.35),
+          Math.min(1, mSpec.emissiveRgb[2] * 1.35),
+        );
+        this.vc1PropMats.push(coreMat);
+
+        const purityScale = 0.7 + (summary.mounted.purityPct / 100) * 0.3;
+        const ampouleH = 0.082 * purityScale;
+        const sleeve = MeshBuilder.CreateCylinder(
+          'sp1-mounted-ampoule',
+          { height: ampouleH + 0.012, diameter: 0.038, tessellation: 18 },
+          this.scene,
+        );
+        sleeve.parent = turntable;
+        sleeve.position = new Vector3(0, 0.016 + (ampouleH + 0.012) * 0.5, 0);
+        sleeve.isPickable = false;
+        sleeve.material = glassMat;
+        this.vc1PropMeshes.push(sleeve);
+
+        const core = MeshBuilder.CreateCylinder(
+          `vc1-voxel-${voxelIdx++}`,
+          { height: ampouleH, diameter: 0.026, tessellation: 16 },
+          this.scene,
+        );
+        core.parent = turntable;
+        core.position = new Vector3(0, 0.019 + ampouleH * 0.5, 0);
+        core.isPickable = false;
+        core.material = coreMat;
+        this.vc1PropMeshes.push(core);
+
+        const orb = MeshBuilder.CreateSphere(
+          'sp1-mounted-core',
+          { diameter: 0.027, segments: 12 },
+          this.scene,
+        );
+        orb.parent = turntable;
+        orb.position = new Vector3(0, 0.019 + ampouleH, 0);
+        orb.isPickable = false;
+        orb.material = coreMat;
+        this.vc1PropMeshes.push(orb);
+      }
+
+      const ringR = 0.062;
+      for (let slotIdx = 0; slotIdx < 6; slotIdx++) {
+        const ang = (slotIdx * Math.PI) / 3;
+        const sx = Math.cos(ang) * ringR;
+        const sz = Math.sin(ang) * ringR;
+
+        const socket = MeshBuilder.CreateCylinder(
+          `sp1-hex-socket-${slotIdx}`,
+          { height: 0.008, diameter: 0.026, tessellation: 6 },
+          this.scene,
+        );
+        socket.parent = turntable;
+        socket.position = new Vector3(sx, 0.019, sz);
+        socket.isPickable = false;
+        socket.material = rimMat;
+        this.vc1PropMeshes.push(socket);
+
+        const slot = summary.slots[slotIdx];
+        if (slot) {
+          const vSpec = getSp1SpecimenSpec(slot.specimenId);
+          const vMat = new StandardMaterial(`sp1-theatre-slot-${slotIdx}-${vSpec.id}`, this.scene);
+          vMat.diffuseColor = new Color3(vSpec.diffuseRgb[0], vSpec.diffuseRgb[1], vSpec.diffuseRgb[2]);
+          vMat.emissiveColor = new Color3(vSpec.emissiveRgb[0], vSpec.emissiveRgb[1], vSpec.emissiveRgb[2]);
+          this.vc1PropMats.push(vMat);
+
+          const vialH = 0.032 + (slot.purityPct / 100) * 0.018 + slot.quantity * 0.004;
+          const vial = MeshBuilder.CreateCylinder(
+            `sp1-slot-vial-${slotIdx}`,
+            { height: vialH, diameter: 0.017, tessellation: 12 },
+            this.scene,
+          );
+          vial.parent = turntable;
+          vial.position = new Vector3(sx, 0.022 + vialH * 0.5, sz);
+          vial.isPickable = false;
+          vial.material = vMat;
+          this.vc1PropMeshes.push(vial);
+
+          const capSphere = MeshBuilder.CreateSphere(
+            `vc1-voxel-${voxelIdx++}`,
+            { diameter: 0.017, segments: 10 },
+            this.scene,
+          );
+          capSphere.parent = turntable;
+          capSphere.position = new Vector3(sx, 0.022 + vialH, sz);
+          capSphere.isPickable = false;
+          capSphere.material = vMat;
+          this.vc1PropMeshes.push(capSphere);
+
+          const pA = new Vector3(0, 0.028, 0);
+          const pB = new Vector3(sx, 0.028, sz);
+          const delta = pB.subtract(pA);
+          const len = delta.length();
+          const conduit = MeshBuilder.CreateCylinder(
+            `vc1-bond-${slotIdx}`,
+            { height: len, diameter: 0.0045, tessellation: 8 },
+            this.scene,
+          );
+          conduit.parent = turntable;
+          conduit.position = pA.add(pB).scale(0.5);
+          conduit.rotationQuaternion = orientYAxisToDir(delta.scale(1 / len));
+          conduit.isPickable = false;
+          conduit.material = conduitMat;
+          this.vc1PropMeshes.push(conduit);
+        }
+      }
+
+      const synLitMat = new StandardMaterial('sp1-theatre-syn-lit', this.scene);
+      synLitMat.diffuseColor = new Color3(0.22, 0.98, 0.72);
+      synLitMat.emissiveColor = new Color3(0.14, 0.78, 0.54);
+      this.vc1PropMats.push(synLitMat);
+
+      const synDimMat = new StandardMaterial('sp1-theatre-syn-dim', this.scene);
+      synDimMat.diffuseColor = new Color3(0.18, 0.22, 0.28);
+      synDimMat.emissiveColor = new Color3(0.02, 0.03, 0.05);
+      this.vc1PropMats.push(synDimMat);
+
+      const beaconR = 0.088;
+      for (let b = 0; b < 4; b++) {
+        const ang = Math.PI / 4 + (b * Math.PI) / 2;
+        const bx = Math.cos(ang) * beaconR;
+        const bz = Math.sin(ang) * beaconR;
+        const isLit = (summary.synthesizedMask & (1 << b)) !== 0;
+
+        const post = MeshBuilder.CreateCylinder(
+          `sp1-syn-post-${b}`,
+          { height: 0.028, diameter: 0.006, tessellation: 8 },
+          this.scene,
+        );
+        post.parent = turntable;
+        post.position = new Vector3(bx, 0.022, bz);
+        post.isPickable = false;
+        post.material = chassisMat;
+        this.vc1PropMeshes.push(post);
+
+        const beacon = MeshBuilder.CreateSphere(
+          `sp1-syn-beacon-${b}`,
+          { diameter: isLit ? 0.015 : 0.01, segments: 10 },
+          this.scene,
+        );
+        beacon.parent = turntable;
+        beacon.position = new Vector3(bx, 0.04, bz);
+        beacon.isPickable = false;
+        beacon.material = isLit ? synLitMat : synDimMat;
+        this.vc1PropMeshes.push(beacon);
+      }
+
+      this.vc1PropTokenKey = summary.token;
+      this.vc1PropProtocol = 'SP1';
+      this.vc1PropCatalogId = summary.catalogId;
+      this.vc1PropRenderedBlocks = (summary.hasMounted ? 1 : 0) + summary.slotCount + summary.synthesizedCount;
+      this.vc1PropBondCount = summary.slotCount;
+      return this.getVc1StagePropInfo();
+    }
 
     if ('cells' in summary) {
       const { cells, bonds } = summary;
@@ -565,11 +759,13 @@ export class Theatre {
     };
   }
 
-  /** Sync the 3D Smart Plinth Miniature, VC1/WB1 Stage Prop, and Cross-Mile curtain tint from `Imp1PlinthController`. */
+  /** Sync the 3D Smart Plinth Miniature, VC1/WB1/SP1 Stage Prop, and Cross-Mile curtain tint from `Imp1PlinthController`. */
   updatePlinth(snapshot: Imp1PlinthSnapshot | null) {
     const resonanceKind = snapshot?.resonance.kind ?? 'none';
     this.syncVc1StageProp(
-      resonanceKind === 'vc1' ? (snapshot?.resonance.wb1 ?? snapshot?.resonance.vc1 ?? null) : null,
+      resonanceKind === 'vc1'
+        ? (snapshot?.resonance.sp1 ?? snapshot?.resonance.wb1 ?? snapshot?.resonance.vc1 ?? null)
+        : null,
     );
     if (this.curtainMat) {
       if (resonanceKind === 'vc1') {

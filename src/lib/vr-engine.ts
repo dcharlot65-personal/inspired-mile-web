@@ -12,10 +12,12 @@ import '@babylonjs/loaders';
 
 import { CARD_CATALOG } from './cards';
 import {
+  type VoxelCampSp1Summary,
   type VoxelCampVc1Summary,
   type VoxelCampWb1BondKind,
   type VoxelCampWb1Summary,
   getEffectiveVc1RenderOps,
+  getSp1SpecimenSpec,
   getVc1MaterialSpec,
   getWb1ElementSpec,
 } from './story-mode';
@@ -28,7 +30,7 @@ import {
 
 export interface Vc1StagePropState {
   active: boolean;
-  protocol: 'VC1' | 'WB1' | null;
+  protocol: 'VC1' | 'WB1' | 'SP1' | null;
   catalogId: string | null;
   renderedBlocks: number;
   bondCount: number;
@@ -46,8 +48,8 @@ export interface VREngineOptions {
   canvas: HTMLCanvasElement;
   /** Optional Cross-Mile stage motif ('lantern', 'crown', 'rose', 'dagger', 'tempest', 'lute', 'mask', 'banner', 'ws1', 'vc1', or keyword). */
   initialMotif?: string | null;
-  /** Optional decoded VC1 blueprint or WB1 workbench materialized as a 3D Kruzhok stage prop. */
-  initialVc1?: VoxelCampVc1Summary | VoxelCampWb1Summary | null;
+  /** Optional decoded VC1 blueprint, WB1 workbench, or SP1 cryo-specimen materialized as a 3D Kruzhok stage prop. */
+  initialVc1?: VoxelCampVc1Summary | VoxelCampWb1Summary | VoxelCampSp1Summary | null;
   /**
    * What the gallery is doing, as a message key and its variables (src/i18n/pages/viewer),
    * never a sentence: the page says it in the interface language.
@@ -77,7 +79,7 @@ export class VRCardEngine {
   private vc1PropMeshes: Mesh[] = [];
   private vc1PropMaterials: StandardMaterial[] = [];
   private vc1PropTokenKey = '';
-  private vc1PropProtocol: 'VC1' | 'WB1' | null = null;
+  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | null = null;
   private vc1PropCatalogId: string | null = null;
   private vc1PropRenderedBlocks = 0;
   private vc1PropBondCount = 0;
@@ -372,7 +374,7 @@ export class VRCardEngine {
    * inside the `/vr` sanctuary beside the central medallion (`x = 1.35, z = -0.35`).
    */
   syncVc1StageProp(
-    summary: VoxelCampVc1Summary | VoxelCampWb1Summary | null | undefined,
+    summary: VoxelCampVc1Summary | VoxelCampWb1Summary | VoxelCampSp1Summary | null | undefined,
   ): Vc1StagePropState {
     if (!summary) {
       this.disposeVc1StageProp();
@@ -443,11 +445,203 @@ export class VRCardEngine {
     halo.material = haloMat;
     this.vc1PropMeshes.push(halo);
 
-    // Rotating turntable for the unpacked VC1 / WB1 sculpture
+    // Rotating turntable for the unpacked VC1 / WB1 / SP1 sculpture
     const turntable = new TransformNode('vc1-prop-turntable', this.scene);
     turntable.parent = root;
     turntable.position = new Vector3(0, 0.31, 0);
     this.vc1PropTurntable = turntable;
+
+    if ('slots' in summary) {
+      // 3D Cryo-Specimen Caddy: hexagonal manifold + central mounted ampoule + 6-slot cryo-vial ring + SYN-01..04 corner beacons
+      const chassisMat = new StandardMaterial('sp1-vr-chassis-mat', this.scene);
+      chassisMat.diffuseColor = new Color3(0.11, 0.16, 0.24);
+      chassisMat.emissiveColor = new Color3(0.03, 0.08, 0.14);
+      chassisMat.specularColor = new Color3(0.36, 0.44, 0.54);
+      this.vc1PropMaterials.push(chassisMat);
+
+      const cryoRing = MeshBuilder.CreateCylinder(
+        'sp1-cryo-ring',
+        { height: 0.055, diameter: 0.62, tessellation: 6 },
+        this.scene,
+      );
+      cryoRing.parent = turntable;
+      cryoRing.position = new Vector3(0, 0.028, 0);
+      cryoRing.isPickable = false;
+      cryoRing.material = chassisMat;
+      this.vc1PropMeshes.push(cryoRing);
+
+      const glassMat = new StandardMaterial('sp1-vr-glass-mat', this.scene);
+      glassMat.diffuseColor = new Color3(0.55, 0.85, 0.98);
+      glassMat.emissiveColor = new Color3(0.08, 0.24, 0.34);
+      glassMat.alpha = 0.38;
+      this.vc1PropMaterials.push(glassMat);
+
+      const conduitMat = new StandardMaterial('sp1-vr-conduit-mat', this.scene);
+      conduitMat.diffuseColor = new Color3(0.28, 0.82, 0.98);
+      conduitMat.emissiveColor = new Color3(0.12, 0.52, 0.72);
+      this.vc1PropMaterials.push(conduitMat);
+
+      let voxelIdx = 0;
+      if (summary.hasMounted && summary.mounted) {
+        const mSpec = getSp1SpecimenSpec(summary.mounted.specimenId);
+        const coreMat = new StandardMaterial(`sp1-vr-mounted-${mSpec.id}`, this.scene);
+        coreMat.diffuseColor = new Color3(mSpec.diffuseRgb[0], mSpec.diffuseRgb[1], mSpec.diffuseRgb[2]);
+        coreMat.emissiveColor = new Color3(
+          Math.min(1, mSpec.emissiveRgb[0] * 1.35),
+          Math.min(1, mSpec.emissiveRgb[1] * 1.35),
+          Math.min(1, mSpec.emissiveRgb[2] * 1.35),
+        );
+        this.vc1PropMaterials.push(coreMat);
+
+        const purityScale = 0.7 + (summary.mounted.purityPct / 100) * 0.3;
+        const ampouleH = 0.28 * purityScale;
+        const sleeve = MeshBuilder.CreateCylinder(
+          'sp1-mounted-ampoule',
+          { height: ampouleH + 0.04, diameter: 0.13, tessellation: 20 },
+          this.scene,
+        );
+        sleeve.parent = turntable;
+        sleeve.position = new Vector3(0, 0.055 + (ampouleH + 0.04) * 0.5, 0);
+        sleeve.isPickable = false;
+        sleeve.material = glassMat;
+        this.vc1PropMeshes.push(sleeve);
+
+        const core = MeshBuilder.CreateCylinder(
+          `vc1-voxel-${voxelIdx++}`,
+          { height: ampouleH, diameter: 0.092, tessellation: 18 },
+          this.scene,
+        );
+        core.parent = turntable;
+        core.position = new Vector3(0, 0.065 + ampouleH * 0.5, 0);
+        core.isPickable = false;
+        core.material = coreMat;
+        this.vc1PropMeshes.push(core);
+
+        const orb = MeshBuilder.CreateSphere(
+          'sp1-mounted-core',
+          { diameter: 0.094, segments: 14 },
+          this.scene,
+        );
+        orb.parent = turntable;
+        orb.position = new Vector3(0, 0.065 + ampouleH, 0);
+        orb.isPickable = false;
+        orb.material = coreMat;
+        this.vc1PropMeshes.push(orb);
+      }
+
+      const ringR = 0.21;
+      for (let slotIdx = 0; slotIdx < 6; slotIdx++) {
+        const ang = (slotIdx * Math.PI) / 3;
+        const sx = Math.cos(ang) * ringR;
+        const sz = Math.sin(ang) * ringR;
+
+        const socket = MeshBuilder.CreateCylinder(
+          `sp1-hex-socket-${slotIdx}`,
+          { height: 0.025, diameter: 0.088, tessellation: 6 },
+          this.scene,
+        );
+        socket.parent = turntable;
+        socket.position = new Vector3(sx, 0.062, sz);
+        socket.isPickable = false;
+        socket.material = brassMat;
+        this.vc1PropMeshes.push(socket);
+
+        const slot = summary.slots[slotIdx];
+        if (slot) {
+          const vSpec = getSp1SpecimenSpec(slot.specimenId);
+          const vMat = new StandardMaterial(`sp1-vr-slot-${slotIdx}-${vSpec.id}`, this.scene);
+          vMat.diffuseColor = new Color3(vSpec.diffuseRgb[0], vSpec.diffuseRgb[1], vSpec.diffuseRgb[2]);
+          vMat.emissiveColor = new Color3(vSpec.emissiveRgb[0], vSpec.emissiveRgb[1], vSpec.emissiveRgb[2]);
+          this.vc1PropMaterials.push(vMat);
+
+          const vialH = 0.11 + (slot.purityPct / 100) * 0.06 + slot.quantity * 0.012;
+          const vial = MeshBuilder.CreateCylinder(
+            `sp1-slot-vial-${slotIdx}`,
+            { height: vialH, diameter: 0.056, tessellation: 14 },
+            this.scene,
+          );
+          vial.parent = turntable;
+          vial.position = new Vector3(sx, 0.072 + vialH * 0.5, sz);
+          vial.isPickable = false;
+          vial.material = vMat;
+          this.vc1PropMeshes.push(vial);
+
+          const capSphere = MeshBuilder.CreateSphere(
+            `vc1-voxel-${voxelIdx++}`,
+            { diameter: 0.056, segments: 12 },
+            this.scene,
+          );
+          capSphere.parent = turntable;
+          capSphere.position = new Vector3(sx, 0.072 + vialH, sz);
+          capSphere.isPickable = false;
+          capSphere.material = vMat;
+          this.vc1PropMeshes.push(capSphere);
+
+          const pA = new Vector3(0, 0.09, 0);
+          const pB = new Vector3(sx, 0.09, sz);
+          const delta = pB.subtract(pA);
+          const len = delta.length();
+          const conduit = MeshBuilder.CreateCylinder(
+            `vc1-bond-${slotIdx}`,
+            { height: len, diameter: 0.014, tessellation: 10 },
+            this.scene,
+          );
+          conduit.parent = turntable;
+          conduit.position = pA.add(pB).scale(0.5);
+          conduit.rotationQuaternion = orientYAxisToDir(delta.scale(1 / len));
+          conduit.isPickable = false;
+          conduit.material = conduitMat;
+          this.vc1PropMeshes.push(conduit);
+        }
+      }
+
+      const synLitMat = new StandardMaterial('sp1-vr-syn-lit', this.scene);
+      synLitMat.diffuseColor = new Color3(0.22, 0.98, 0.72);
+      synLitMat.emissiveColor = new Color3(0.14, 0.78, 0.54);
+      this.vc1PropMaterials.push(synLitMat);
+
+      const synDimMat = new StandardMaterial('sp1-vr-syn-dim', this.scene);
+      synDimMat.diffuseColor = new Color3(0.18, 0.22, 0.28);
+      synDimMat.emissiveColor = new Color3(0.02, 0.03, 0.05);
+      this.vc1PropMaterials.push(synDimMat);
+
+      const beaconR = 0.29;
+      for (let b = 0; b < 4; b++) {
+        const ang = Math.PI / 4 + (b * Math.PI) / 2;
+        const bx = Math.cos(ang) * beaconR;
+        const bz = Math.sin(ang) * beaconR;
+        const isLit = (summary.synthesizedMask & (1 << b)) !== 0;
+
+        const post = MeshBuilder.CreateCylinder(
+          `sp1-syn-post-${b}`,
+          { height: 0.1, diameter: 0.02, tessellation: 8 },
+          this.scene,
+        );
+        post.parent = turntable;
+        post.position = new Vector3(bx, 0.08, bz);
+        post.isPickable = false;
+        post.material = chassisMat;
+        this.vc1PropMeshes.push(post);
+
+        const beacon = MeshBuilder.CreateSphere(
+          `sp1-syn-beacon-${b}`,
+          { diameter: isLit ? 0.048 : 0.034, segments: 12 },
+          this.scene,
+        );
+        beacon.parent = turntable;
+        beacon.position = new Vector3(bx, 0.138, bz);
+        beacon.isPickable = false;
+        beacon.material = isLit ? synLitMat : synDimMat;
+        this.vc1PropMeshes.push(beacon);
+      }
+
+      this.vc1PropTokenKey = summary.token;
+      this.vc1PropProtocol = 'SP1';
+      this.vc1PropCatalogId = summary.catalogId;
+      this.vc1PropRenderedBlocks = (summary.hasMounted ? 1 : 0) + summary.slotCount + summary.synthesizedCount;
+      this.vc1PropBondCount = summary.slotCount;
+      return this.getVc1PropState();
+    }
 
     if ('cells' in summary) {
       const { cells, bonds } = summary;

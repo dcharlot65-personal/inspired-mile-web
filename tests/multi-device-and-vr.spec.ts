@@ -16,6 +16,7 @@ test.use({ serviceWorkers: 'block' });
 const SAMPLE_WS1 = 'WS1-ARkgAGQNXAAwDCooHk5BOmQ4KEE';
 const SAMPLE_VC1 = 'VC1-AVYLMCAABgsLVkMABhBrwBJrYBRsgBZsYBhsgBpsYBxsYB5sYCBsYBBtYBJtYIQ';
 const SAMPLE_WB1 = 'WB1-AQkOUgqTCpQK0grVCxMLFA1VCOML';
+const SAMPLE_SP1 = 'SP1-AQMBA2QDAGQCAWMBCmQBzrU2pg';
 
 interface DeviceProfile {
   name: string;
@@ -426,6 +427,112 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
       }
       await expectNoHorizontalOverflow(page, `${device.name} /vr?wb1=WB1`);
 
+      // 6. SP1- Cryo-Specimen Caddy across /vr?sp=..., /story?sp=..., and /theatre?sp=...&plinth=virtual
+      const encSp1 = encodeURIComponent(SAMPLE_SP1);
+      await page.goto(`/vr?sp=${SAMPLE_SP1}`);
+      await expect(page.locator('#vr-crossmile-banner')).toBeVisible();
+      await expect(page.locator('#vr-crossmile-chip')).toHaveText('SP1 · SPEC-NEU · 3/6 slots · SYN 2/4');
+      await expect(page.locator('#vr-link-usdz')).toHaveAttribute('rel', 'ar');
+      await expect(page.locator('#vr-link-usdz')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=${encSp1}`,
+      );
+      await expect(page.locator('#vr-link-glb')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=${encSp1}`,
+      );
+      await expect(page.locator('#vr-link-stl')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/blueprints/stl?token=${encSp1}`,
+      );
+      await expect(page.locator('#vr-link-3mf')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/blueprints/3mf?token=${encSp1}`,
+      );
+      const sp1VrProp = await page.evaluate(
+        () => (window as any).__vrEngine?.getVc1PropState?.() ?? (window as any).__sonnetVrVc1Prop ?? null,
+      );
+      if (vc1Snapshot && sp1VrProp) {
+        expect(sp1VrProp).toEqual({
+          active: true,
+          protocol: 'SP1',
+          catalogId: 'SPEC-NEU',
+          renderedBlocks: 6,
+          bondCount: 3,
+        });
+      }
+      await expectNoHorizontalOverflow(page, `${device.name} /vr?sp=SP1`);
+      if (device.hasTouch) {
+        await expectMinTargetHeight(page, '#vr-crossmile-banner a', 44, `${device.name} vr sp1 banner pills`);
+      }
+
+      await page.goto(`/story?sp=${SAMPLE_SP1}`);
+      await expect(page.locator('#voxelcamp-resonance-card')).toBeVisible();
+      await expect(page.locator('#vc-stat-expedition')).toContainText('SPEC-NEU · Theta-Gamma Organoid Slice');
+      await expect(page.locator('#vc-stat-mastery')).toHaveText('3/6 slots');
+      await expect(page.locator('#vc-stat-viva')).toHaveText('SYN 2/4');
+      await expect(page.locator('#vc-link-usdz')).toHaveAttribute('rel', 'ar');
+      await expect(page.locator('#vc-link-usdz')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=${encSp1}`,
+      );
+      await expect(page.locator('#vc-link-glb')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=${encSp1}`,
+      );
+      await expect(page.locator('#vc-link-stl')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/blueprints/stl?token=${encSp1}`,
+      );
+      await expect(page.locator('#vc-link-3mf')).toHaveAttribute(
+        'href',
+        `https://chessfighter.inspiredmile.com/ws/blueprints/3mf?token=${encSp1}`,
+      );
+      await expectNoHorizontalOverflow(page, `${device.name} /story?sp=SP1`);
+
+      await page.goto(`/theatre?sp=${encSp1}&plinth=virtual&seed=11&brain=rules`);
+      await page.waitForFunction(() => Boolean((window as any).__theatre?.session));
+      await expect(page.locator('#plinth-resonance-pill')).toBeVisible();
+      await expect(page.locator('#plinth-resonance-code')).toHaveText(
+        'SP1 · SPEC-NEU · 3/6 slots · SYN 2/4',
+      );
+      const sp1TheatreState = await page.evaluate(() => {
+        const scene = (window as any).__theatre.theatre.scene;
+        return {
+          info: (window as any).__theatreVc1Prop,
+          sp1Alias: (window as any).__theatreSp1Prop,
+          hasCryoRing: Boolean(scene.getMeshByName('sp1-cryo-ring')),
+          hasMountedAmpoule: Boolean(scene.getMeshByName('sp1-mounted-ampoule')),
+          hasMountedCore: Boolean(scene.getMeshByName('sp1-mounted-core')),
+          hasHexSocket5: Boolean(scene.getMeshByName('sp1-hex-socket-5')),
+          hasSlotVial2: Boolean(scene.getMeshByName('sp1-slot-vial-2')),
+          hasSynBeacon3: Boolean(scene.getMeshByName('sp1-syn-beacon-3')),
+        };
+      });
+      expect(sp1TheatreState).toEqual({
+        info: {
+          active: true,
+          protocol: 'SP1',
+          catalogId: 'SPEC-NEU',
+          renderedBlocks: 6,
+          bondCount: 3,
+        },
+        sp1Alias: {
+          active: true,
+          protocol: 'SP1',
+          catalogId: 'SPEC-NEU',
+          renderedBlocks: 6,
+          bondCount: 3,
+        },
+        hasCryoRing: true,
+        hasMountedAmpoule: true,
+        hasMountedCore: true,
+        hasHexSocket5: true,
+        hasSlotVial2: true,
+        hasSynBeacon3: true,
+      });
+      await expectNoHorizontalOverflow(page, `${device.name} /theatre?sp=SP1&plinth=virtual`);
+
       await context.close();
     });
   }
@@ -481,6 +588,11 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     await expect(page.locator('#vr-crossmile-chip')).toContainText('WB1 · WB-09 · 9 cells · 8 bonds');
     expect(foreign, 'zero foreign requests before age gate on /vr?wb1=WB1-...').toEqual([]);
 
+    await page.goto(`/vr?sp=${SAMPLE_SP1}`);
+    await expect(page.locator('#vr-crossmile-banner')).toHaveClass(/^(?!.*\bhidden\b)/);
+    await expect(page.locator('#vr-crossmile-chip')).toHaveText('SP1 · SPEC-NEU · 3/6 slots · SYN 2/4');
+    expect(foreign, 'zero foreign requests before age gate on /vr?sp=SP1-...').toEqual([]);
+
     // Switch to Arabic (RTL) and verify localized banner + LTR proper-name isolation
     await page.evaluate(() => {
       localStorage.setItem('inspired-mile-age-verified', 'adult');
@@ -510,14 +622,17 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(llmsText).toContain('https://voxelcamp.inspiredmile.com/');
     expect(llmsText).toContain('VC1-');
     expect(llmsText).toContain('WB1-');
+    expect(llmsText).toContain('SP1-');
     expect(llmsText).toContain('vc1-stage-prop');
-    expect(llmsText).toContain('cf-relay v3.9.4');
+    expect(llmsText).toContain('cf-relay v3.9.5');
+    expect(llmsText).toContain('verify_sp1_specimen');
     expect(llmsText).toContain('export_3d_blueprint_3mf');
     expect(llmsText).toContain('/ws/blueprints/3mf');
     expect(llmsText).toContain('/ws/blueprints/stl');
     expect(llmsText).toContain('/ws/blueprints/usdz');
     expect(llmsText).toContain('/ws/blueprints/glb');
-    expect(llmsText).toContain('@inspiredmile/sdk v1.8.0');
+    expect(llmsText).toContain('@inspiredmile/sdk v1.9.0');
+    expect(llmsText).toContain('verifySp1Token');
     expect(llmsText).toContain('exportBlueprintTo3mf');
     expect(llmsText).toContain('exportBlueprintToStl');
     expect(llmsText).toContain('exportBlueprintToUsdz');
@@ -534,25 +649,28 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(mcpRes.status()).toBe(200);
     const mcpJson = await mcpRes.json();
     expect(mcpJson.mcp?.url).toBe('https://chessfighter.inspiredmile.com/ws/mcp');
-    expect(mcpJson.mcp?.relay_version).toBe('cf-relay v3.9.4');
-    expect(mcpJson.mcp?.tool_count).toBe(16);
-    expect(mcpJson.mcp?.featured_tools).toContain('export_3d_blueprint_3mf');
+    expect(mcpJson.mcp?.relay_version).toBe('cf-relay v3.9.5');
+    expect(mcpJson.mcp?.tool_count).toBe(17);
+    expect(mcpJson.mcp?.featured_tools).toEqual(
+      expect.arrayContaining(['export_3d_blueprint_3mf', 'verify_sp1_specimen']),
+    );
     expect(mcpJson.apis?.voxelcamp_blueprints).toBe('https://chessfighter.inspiredmile.com/ws/blueprints');
     expect(mcpJson.apis?.voxelcamp_blueprints_usdz).toBe('https://chessfighter.inspiredmile.com/ws/blueprints/usdz');
     expect(mcpJson.apis?.voxelcamp_blueprints_glb).toBe('https://chessfighter.inspiredmile.com/ws/blueprints/glb');
     expect(mcpJson.apis?.voxelcamp_blueprints_stl).toBe('https://chessfighter.inspiredmile.com/ws/blueprints/stl');
     expect(mcpJson.apis?.voxelcamp_blueprints_3mf).toBe('https://chessfighter.inspiredmile.com/ws/blueprints/3mf');
     expect(mcpJson.sdk?.npm).toBe('@inspiredmile/sdk');
-    expect(mcpJson.sdk?.version).toBe('1.8.0');
+    expect(mcpJson.sdk?.version).toBe('1.9.0');
     expect(mcpJson.sdk?.exports).toEqual([
       'exportBlueprintToUsdz',
       'exportBlueprintToGlb',
       'exportBlueprintToStl',
       'exportBlueprintTo3mf',
+      'verifySp1Token',
     ]);
     expect(mcpJson.versions).toEqual({
-      cf_relay: '3.9.4',
-      sdk: '1.8.0',
+      cf_relay: '3.9.5',
+      sdk: '1.9.0',
       chessfighter: '42.7',
       waysong: '11.9',
       voxelcamp: '4.4',

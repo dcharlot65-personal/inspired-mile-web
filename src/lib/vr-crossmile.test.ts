@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CURATED_WAYSONG_LP } from './spoken-portal';
-import { CANONICAL_VCP01_TOKEN, CANONICAL_WB1_PHENOL } from './story-mode';
+import {
+  CANONICAL_SP1_CRYO_TOKEN,
+  CANONICAL_VCP01_TOKEN,
+  CANONICAL_WB1_PHENOL,
+} from './story-mode';
 import {
   QUICK_STAGE_MOTIFS,
   STAGE_MOTIF_PALETTES,
@@ -215,6 +219,43 @@ describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
         expect(ctx?.ledgerHref).toBe(`https://inspiredmile.com/card#wb1=${enc}`);
       }
       expect(store['cf-digicard']).toBe(CANONICAL_WB1_PHENOL);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('parses ?sp=SP1-..., #sp=SP1-..., ?card=SP1-..., and #card=SP1-... into SP1 Cryo-Specimen context & keepsake URLs with zero fetch calls', () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    try {
+      const store: Record<string, string> = {};
+      const mockStorage = { setItem: (k: string, v: string) => { store[k] = v; } };
+      const enc = encodeURIComponent(CANONICAL_SP1_CRYO_TOKEN);
+
+      for (const loc of [
+        { search: `?sp=${CANONICAL_SP1_CRYO_TOKEN}`, hash: '' },
+        { search: '', hash: `#sp=${CANONICAL_SP1_CRYO_TOKEN}` },
+        { search: `?card=${CANONICAL_SP1_CRYO_TOKEN}`, hash: '' },
+        { search: '', hash: `#card=${CANONICAL_SP1_CRYO_TOKEN}` },
+      ]) {
+        const ctx = parseVrCrossMileContext(loc, mockStorage);
+        expect(ctx).not.toBeNull();
+        expect(ctx?.kind).toBe('vc1');
+        expect(ctx?.stageMotif).toBe('vc1');
+        expect(ctx?.sp1Summary?.catalogId).toBe('SPEC-NEU');
+        expect(ctx?.sp1Summary?.slotCount).toBe(3);
+        expect(ctx?.chipText).toBe('SP1 · SPEC-NEU · 3/6 slots · SYN 2/4');
+        expect(ctx?.storyHref).toBe(`/story?sp=${enc}`);
+        expect(ctx?.theatreHref).toBe(`/theatre?sp=${enc}`);
+        expect(ctx?.voxelcampHref).toBe(`https://voxelcamp.inspiredmile.com/?sp=${enc}`);
+        expect(ctx?.usdzHref).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=${enc}`);
+        expect(ctx?.glbHref).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=${enc}`);
+        expect(ctx?.stlHref).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/stl?token=${enc}`);
+        expect(ctx?.threeMfHref).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/3mf?token=${enc}`);
+        expect(ctx?.chessHref).toBe(`https://chessfighter.inspiredmile.com/#sp=${enc}`);
+      }
+      expect(store['cf-digicard']).toBe(CANONICAL_SP1_CRYO_TOKEN);
       expect(fetchSpy).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();
