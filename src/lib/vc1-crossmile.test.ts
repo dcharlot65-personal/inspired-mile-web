@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CURATED_WAYSONG_LP } from './spoken-portal';
 import {
+  CANONICAL_DM1_KRUZHOK_TOKEN,
+  CANONICAL_DM1_SHOWCASE_TOKEN,
   CANONICAL_MP1_NEURAL_TOKEN,
   CANONICAL_MP1_WETLAB_TOKEN,
   CANONICAL_SP1_CRYO_TOKEN,
@@ -12,6 +14,7 @@ import {
   VOXELCAMP_BIOMES,
   VOXELCAMP_MATERIAL_NAMES,
   decodeDigiCardSummary,
+  decodeDm1DioramaToken,
   decodeMp1ManuscriptToken,
   decodeSp1Token,
   decodeVoxelCampVc1Token,
@@ -553,5 +556,162 @@ describe('VC1- VoxelCamp Mastery & Blueprint offline codec & Cross-Mile routing'
     expect(getBlueprintStlUrl(CANONICAL_MP1_WETLAB_TOKEN)).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/stl?token=${encMp}`);
     expect(getBlueprint3mfUrl(CANONICAL_MP1_WETLAB_TOKEN)).toBe(`https://chessfighter.inspiredmile.com/ws/blueprints/3mf?token=${encMp}`);
     expect(getBlueprint3mfUrl(tampered)).toBeNull();
+  });
+
+  it('decodes CANONICAL_DM1_SHOWCASE_TOKEN & CANONICAL_DM1_KRUZHOK_TOKEN (IEEE CRC-32), enforces strict ascending sqIdx & child validation, and routes DM1 to /ws/dioramas/* keepsake URLs', () => {
+    const show = decodeDm1DioramaToken(CANONICAL_DM1_SHOWCASE_TOKEN);
+    expect(show).not.toBeNull();
+    expect(show).toMatchObject({
+      version: 1,
+      flags: 0x00,
+      boardTheme: 0,
+      boardThemeName: 'ObsidianBrass',
+      lightingMode: 0,
+      lightingModeName: 'GallerySpot',
+      occupiedCount: 5,
+      titleTag: '5MIL',
+      cleanTitle: '5MIL',
+      catalogId: 'DM-5MIL',
+      squaresLabel: 'a1·b2·c3·b4·d4',
+      crc32: 0xc7c50949,
+    });
+    expect(show?.entries.map((e) => [e.sq, e.rotationDeg, e.childProtocol])).toEqual([
+      ['a1', 0, 'VC1'],
+      ['b2', 90, 'WB1'],
+      ['c3', 0, 'WS1'],
+      ['b4', 270, 'MP1'],
+      ['d4', 180, 'SP1'],
+    ]);
+
+    const kruz = decodeDm1DioramaToken(CANONICAL_DM1_KRUZHOK_TOKEN);
+    expect(kruz).not.toBeNull();
+    expect(kruz).toMatchObject({
+      version: 1,
+      flags: 0x0b,
+      boardTheme: 2,
+      boardThemeName: 'KruzhokBasalt',
+      lightingMode: 3,
+      lightingModeName: 'KruzhokCyan',
+      occupiedCount: 4,
+      titleTag: 'KRUZ',
+      cleanTitle: 'KRUZ',
+      catalogId: 'DM-KRUZ',
+      squaresLabel: 'a1·d1·a4·d4',
+      crc32: 0x70939e77,
+    });
+    expect(kruz?.entries.map((e) => [e.sq, e.rotationDeg, e.childProtocol])).toEqual([
+      ['a1', 0, 'VC1'],
+      ['d1', 90, 'WB1'],
+      ['a4', 180, 'SP1'],
+      ['d4', 270, 'MP1'],
+    ]);
+
+    // Helper to build custom CRC-32-signed DM1 payloads for boundary & negative testing
+    const buildDm1 = (
+      header: [number, number, number, number],
+      title: string,
+      entries: Array<[number, string]>,
+      extraBytes: number[] = [],
+    ): string => {
+      const body: number[] = [...header];
+      for (let i = 0; i < 4; i++) body.push(title.charCodeAt(i));
+      for (const [eb0, tok] of entries) {
+        body.push(eb0, tok.length);
+        for (let i = 0; i < tok.length; i++) body.push(tok.charCodeAt(i));
+      }
+      body.push(...extraBytes);
+      let crc = 0xffffffff;
+      for (const b of body) {
+        crc ^= b;
+        for (let k = 0; k < 8; k++) {
+          crc = (crc & 1) !== 0 ? (0xedb88320 ^ (crc >>> 1)) >>> 0 : (crc >>> 1) >>> 0;
+        }
+      }
+      crc = (crc ^ 0xffffffff) >>> 0;
+      const buf = new Uint8Array(body.length + 4);
+      buf.set(body, 0);
+      new DataView(buf.buffer).setUint32(body.length, crc, true);
+      let bin = '';
+      for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+      return `DM1-${btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+    };
+
+    // Accept IM1- and CF:<0|1>:<0..5> child tokens with trailing '_' title padding
+    const cfDm1 = decodeDm1DioramaToken(
+      buildDm1([1, 0, 2, 0], 'DUEL_', [
+        [0x00, 'IM1-ROMEO-01'],
+        [0x1f, 'CF:0:3'],
+      ]),
+    );
+    expect(cfDm1?.catalogId).toBe('DM-DUEL');
+    expect(cfDm1?.entries.map((e) => [e.sq, e.childProtocol, e.rotationDeg])).toEqual([
+      ['a1', 'IM1', 0],
+      ['d4', 'CF', 90],
+    ]);
+
+    // Reject duplicate sqIdx, descending sqIdx, invalid child token, non-zero reserved, bad version, trailing garbage, and CRC tamper
+    expect(
+      decodeDm1DioramaToken(
+        buildDm1([1, 0, 2, 0], 'DUP_', [
+          [0x02, 'CF:0:1'],
+          [0x12, 'CF:1:2'],
+        ]),
+      ),
+    ).toBeNull();
+    expect(
+      decodeDm1DioramaToken(
+        buildDm1([1, 0, 2, 0], 'DESC', [
+          [0x05, 'CF:0:1'],
+          [0x02, 'CF:1:2'],
+        ]),
+      ),
+    ).toBeNull();
+    expect(
+      decodeDm1DioramaToken(buildDm1([1, 0, 1, 0], 'BADC', [[0x00, 'CF:0:9']])),
+    ).toBeNull();
+    expect(
+      decodeDm1DioramaToken(buildDm1([1, 0, 1, 1], 'RESV', [[0x00, 'CF:0:1']])),
+    ).toBeNull();
+    expect(
+      decodeDm1DioramaToken(buildDm1([2, 0, 1, 0], 'VER2', [[0x00, 'CF:0:1']])),
+    ).toBeNull();
+    expect(
+      decodeDm1DioramaToken(buildDm1([1, 0, 1, 0], 'TRAI', [[0x00, 'CF:0:1']], [0x00])),
+    ).toBeNull();
+    const tamperedDm = `${CANONICAL_DM1_SHOWCASE_TOKEN.slice(0, -1)}A`;
+    expect(decodeDm1DioramaToken(tamperedDm)).toBeNull();
+    expect(decodeDm1DioramaToken(`${CANONICAL_DM1_SHOWCASE_TOKEN}=`)).toBeNull();
+
+    for (const [s, h] of [
+      [`?dm=${CANONICAL_DM1_SHOWCASE_TOKEN}`, ''],
+      ['', `#dm=${CANONICAL_DM1_SHOWCASE_TOKEN}`],
+      [`?card=${CANONICAL_DM1_SHOWCASE_TOKEN}`, ''],
+      ['', `#card=${CANONICAL_DM1_SHOWCASE_TOKEN}`],
+    ] as const) {
+      const ctx = parseStoryCardContext(s, h);
+      expect(ctx?.format).toBe('DM1');
+      expect(ctx?.origin).toBe('voxelcamp');
+      expect(ctx?.vcCatalogId).toBe('DM-5MIL');
+      expect(ctx?.vcSovereignRank).toBe('Sovereign Architect');
+    }
+
+    const encDm = encodeURIComponent(CANONICAL_DM1_SHOWCASE_TOKEN);
+    expect(getVoxelCampUrl(CANONICAL_DM1_SHOWCASE_TOKEN)).toBe(`https://voxelcamp.inspiredmile.com/?dm=${encDm}`);
+    expect(getChessFighterMonumentUrl(CANONICAL_DM1_SHOWCASE_TOKEN)).toBe(`https://chessfighter.inspiredmile.com/#dm=${encDm}`);
+    expect(getWaysongUrl(CANONICAL_DM1_SHOWCASE_TOKEN)).toBe(`https://waysong.inspiredmile.com/#dm=${encDm}`);
+    expect(getInspiredMileCardLedgerUrl(CANONICAL_DM1_SHOWCASE_TOKEN)).toBe(`https://inspiredmile.com/card#dm=${encDm}`);
+    expect(getBlueprintUsdzUrl(CANONICAL_DM1_SHOWCASE_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/dioramas/usdz?token=${encDm}`,
+    );
+    expect(getBlueprintGlbUrl(CANONICAL_DM1_SHOWCASE_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/dioramas/glb?token=${encDm}`,
+    );
+    expect(getBlueprintStlUrl(CANONICAL_DM1_SHOWCASE_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/dioramas/stl?token=${encDm}`,
+    );
+    expect(getBlueprint3mfUrl(CANONICAL_DM1_SHOWCASE_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/dioramas/3mf?token=${encDm}`,
+    );
+    expect(getBlueprint3mfUrl(tamperedDm)).toBeNull();
   });
 });

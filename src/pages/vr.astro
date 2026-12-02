@@ -311,6 +311,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       (window as any).__sonnetVrVc1Prop = state;
       (window as any).__sonnetVrSp1Prop = state.protocol === 'SP1' ? state : null;
       (window as any).__sonnetVrMp1Prop = state.protocol === 'MP1' ? state : null;
+      (window as any).__sonnetVrDm1Prop = state.protocol === 'DM1' ? state : null;
     }
 
     function syncCrossMileBanner(): {
@@ -319,7 +320,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['vc1Summary']
         | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['wb1Summary']
         | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['sp1Summary']
-        | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['mp1Summary'];
+        | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['mp1Summary']
+        | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['dm1Summary'];
     } {
       const ctx = parseVrCrossMileContext(window.location, window.localStorage);
       if (!ctx) {
@@ -390,7 +392,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       syncMotifButtons(ctx.stageMotif);
       return {
         motif: ctx.stageMotif,
-        vc1: ctx.mp1Summary ?? ctx.sp1Summary ?? ctx.wb1Summary ?? ctx.vc1Summary ?? null,
+        vc1:
+          ctx.dm1Summary ??
+          ctx.mp1Summary ??
+          ctx.sp1Summary ??
+          ctx.wb1Summary ??
+          ctx.vc1Summary ??
+          null,
       };
     }
 

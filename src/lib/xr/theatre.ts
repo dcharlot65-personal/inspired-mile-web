@@ -35,6 +35,7 @@ import { TextBlock } from '@babylonjs/gui/2D/controls/textBlock';
 
 import { getCardById, type Card } from '../cards';
 import {
+  type VoxelCampDm1Summary,
   type VoxelCampMp1Summary,
   type VoxelCampSp1Summary,
   type VoxelCampVc1Summary,
@@ -122,7 +123,7 @@ function orientYAxisToDir(unitDir: Vector3): Quaternion {
 
 export interface TheatreVc1PropInfo {
   active: boolean;
-  protocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | null;
+  protocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | null;
   catalogId: string | null;
   renderedBlocks: number;
   bondCount: number;
@@ -155,7 +156,7 @@ export class Theatre {
   private vc1PropMeshes: Mesh[] = [];
   private vc1PropMats: StandardMaterial[] = [];
   private vc1PropTokenKey = '';
-  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | null = null;
+  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | null = null;
   private vc1PropCatalogId: string | null = null;
   private vc1PropRenderedBlocks = 0;
   private vc1PropBondCount = 0;
@@ -345,6 +346,7 @@ export class Theatre {
       | VoxelCampWb1Summary
       | VoxelCampSp1Summary
       | VoxelCampMp1Summary
+      | VoxelCampDm1Summary
       | null
       | undefined,
   ): TheatreVc1PropInfo {
@@ -418,6 +420,228 @@ export class Theatre {
     turntable.parent = root;
     turntable.position = new Vector3(0, 0.012, 0);
     this.vc1PropTurntable = turntable;
+
+    if ('entries' in summary) {
+      // 3D 4×4 Multi-Plinth Tabletop Diorama beside the poet's lectern:
+      // 16-bay obsidian/brass 4×4 stage board with glowing SK6812 square pads + rotated miniature towers/vials/codex/turntable on each occupied a1..d4 bay
+      const chassisMat = new StandardMaterial('dm1-theatre-chassis-mat', this.scene);
+      if (summary.boardTheme === 1) {
+        chassisMat.diffuseColor = new Color3(0.22, 0.08, 0.06);
+        chassisMat.emissiveColor = new Color3(0.06, 0.02, 0.015);
+      } else if (summary.boardTheme === 2) {
+        chassisMat.diffuseColor = new Color3(0.1, 0.15, 0.22);
+        chassisMat.emissiveColor = new Color3(0.025, 0.06, 0.11);
+      } else if (summary.boardTheme === 3) {
+        chassisMat.diffuseColor = new Color3(0.78, 0.76, 0.72);
+        chassisMat.emissiveColor = new Color3(0.12, 0.11, 0.09);
+      } else {
+        chassisMat.diffuseColor = new Color3(0.09, 0.1, 0.13);
+        chassisMat.emissiveColor = new Color3(0.02, 0.035, 0.055);
+      }
+      chassisMat.specularColor = new Color3(0.32, 0.36, 0.42);
+      this.vc1PropMats.push(chassisMat);
+
+      const frame = MeshBuilder.CreateBox(
+        'dm1-board-brass-frame',
+        { width: 0.204, height: 0.0085, depth: 0.204 },
+        this.scene,
+      );
+      frame.parent = turntable;
+      frame.position = new Vector3(0, 0.0042, 0);
+      frame.isPickable = false;
+      frame.material = rimMat;
+      this.vc1PropMeshes.push(frame);
+
+      const board = MeshBuilder.CreateBox(
+        'dm1-board-chassis',
+        { width: 0.192, height: 0.011, depth: 0.192 },
+        this.scene,
+      );
+      board.parent = turntable;
+      board.position = new Vector3(0, 0.01, 0);
+      board.isPickable = false;
+      board.material = chassisMat;
+      this.vc1PropMeshes.push(board);
+
+      const dimBayMat = new StandardMaterial('dm1-theatre-bay-dim', this.scene);
+      dimBayMat.diffuseColor = new Color3(0.14, 0.17, 0.22);
+      dimBayMat.emissiveColor = new Color3(0.02, 0.03, 0.045);
+      this.vc1PropMats.push(dimBayMat);
+
+      const parchmentMat = new StandardMaterial('dm1-theatre-parchment', this.scene);
+      parchmentMat.diffuseColor = new Color3(0.95, 0.91, 0.8);
+      parchmentMat.emissiveColor = new Color3(0.18, 0.16, 0.11);
+      this.vc1PropMats.push(parchmentMat);
+
+      const bySq = new Map(summary.entries.map((e) => [e.sqIdx, e]));
+      const step = 0.0425;
+
+      const parseHex01 = (hex: string): [number, number, number] => {
+        const clean = hex.replace(/^#/, '');
+        return [
+          Number.parseInt(clean.slice(0, 2), 16) / 255,
+          Number.parseInt(clean.slice(2, 4), 16) / 255,
+          Number.parseInt(clean.slice(4, 6), 16) / 255,
+        ];
+      };
+
+      for (let sqIdx = 0; sqIdx < 16; sqIdx++) {
+        const col = sqIdx & 3;
+        const row = (sqIdx >> 2) & 3;
+        const sq = `${String.fromCharCode(97 + col)}${row + 1}`;
+        const bx = (col - 1.5) * step;
+        const bz = (1.5 - row) * step;
+        const entry = bySq.get(sqIdx);
+
+        const pad = MeshBuilder.CreateBox(
+          `dm1-bay-${sq}`,
+          { width: 0.035, height: 0.004, depth: 0.035 },
+          this.scene,
+        );
+        pad.parent = turntable;
+        pad.position = new Vector3(bx, 0.0165, bz);
+        pad.isPickable = false;
+
+        if (entry) {
+          const [r, g, b] = parseHex01(entry.accentHex);
+          const litMat = new StandardMaterial(`dm1-theatre-bay-${sq}`, this.scene);
+          litMat.diffuseColor = new Color3(r, g, b);
+          litMat.emissiveColor = new Color3(r * 0.62, g * 0.62, b * 0.62);
+          this.vc1PropMats.push(litMat);
+          pad.material = litMat;
+        } else {
+          pad.material = dimBayMat;
+        }
+        this.vc1PropMeshes.push(pad);
+      }
+
+      summary.entries.forEach((entry, idx) => {
+        const bx = (entry.fileIdx - 1.5) * step;
+        const bz = (1.5 - entry.rankIdx) * step;
+        const [r, g, b] = parseHex01(entry.accentHex);
+        const accentMat = new StandardMaterial(`dm1-theatre-accent-${entry.sq}`, this.scene);
+        accentMat.diffuseColor = new Color3(r, g, b);
+        accentMat.emissiveColor = new Color3(r * 0.55, g * 0.55, b * 0.55);
+        this.vc1PropMats.push(accentMat);
+
+        const miniDisc = MeshBuilder.CreateCylinder(
+          `dm1-mini-${entry.sq}`,
+          { height: 0.0045, diameter: 0.0275, tessellation: 16 },
+          this.scene,
+        );
+        miniDisc.parent = turntable;
+        miniDisc.position = new Vector3(bx, 0.0205, bz);
+        miniDisc.rotation.y = (entry.rotIdx * Math.PI) / 2;
+        miniDisc.isPickable = false;
+        miniDisc.material = rimMat;
+        this.vc1PropMeshes.push(miniDisc);
+
+        if (entry.childProtocol === 'VC1') {
+          const tower = MeshBuilder.CreateBox(
+            `dm1-tower-${entry.sq}`,
+            { width: 0.0145, height: 0.029, depth: 0.0145 },
+            this.scene,
+          );
+          tower.parent = miniDisc;
+          tower.position = new Vector3(0, 0.0165, 0);
+          tower.isPickable = false;
+          tower.material = accentMat;
+          this.vc1PropMeshes.push(tower);
+        } else if (entry.childProtocol === 'WB1') {
+          const core = MeshBuilder.CreateSphere(
+            `dm1-workbench-${entry.sq}`,
+            { diameter: 0.0165, segments: 10 },
+            this.scene,
+          );
+          core.parent = miniDisc;
+          core.position = new Vector3(0, 0.014, 0);
+          core.isPickable = false;
+          core.material = accentMat;
+          this.vc1PropMeshes.push(core);
+        } else if (entry.childProtocol === 'WS1') {
+          const platter = MeshBuilder.CreateCylinder(
+            `dm1-turntable-${entry.sq}`,
+            { height: 0.004, diameter: 0.0235, tessellation: 16 },
+            this.scene,
+          );
+          platter.parent = miniDisc;
+          platter.position = new Vector3(0, 0.0055, 0);
+          platter.isPickable = false;
+          platter.material = accentMat;
+          this.vc1PropMeshes.push(platter);
+        } else if (entry.childProtocol === 'SP1') {
+          const vial = MeshBuilder.CreateCylinder(
+            `dm1-vial-${entry.sq}`,
+            { height: 0.0265, diameter: 0.012, tessellation: 12 },
+            this.scene,
+          );
+          vial.parent = miniDisc;
+          vial.position = new Vector3(0, 0.0155, 0);
+          vial.isPickable = false;
+          vial.material = accentMat;
+          this.vc1PropMeshes.push(vial);
+        } else if (entry.childProtocol === 'MP1') {
+          const codex = MeshBuilder.CreateBox(
+            `dm1-codex-${entry.sq}`,
+            { width: 0.0205, height: 0.005, depth: 0.0165 },
+            this.scene,
+          );
+          codex.parent = miniDisc;
+          codex.position = new Vector3(0, 0.008, 0);
+          codex.rotation.x = -0.22;
+          codex.isPickable = false;
+          codex.material = parchmentMat;
+          this.vc1PropMeshes.push(codex);
+        } else {
+          const piece = MeshBuilder.CreateCylinder(
+            `dm1-piece-${entry.sq}`,
+            { height: 0.023, diameterTop: 0.0075, diameterBottom: 0.0145, tessellation: 12 },
+            this.scene,
+          );
+          piece.parent = miniDisc;
+          piece.position = new Vector3(0, 0.0135, 0);
+          piece.isPickable = false;
+          piece.material = accentMat;
+          this.vc1PropMeshes.push(piece);
+        }
+
+        const beacon = MeshBuilder.CreateSphere(
+          `vc1-voxel-${idx}`,
+          { diameter: 0.0085, segments: 8 },
+          this.scene,
+        );
+        beacon.parent = miniDisc;
+        beacon.position = new Vector3(0, 0.034, 0);
+        beacon.isPickable = false;
+        beacon.material = accentMat;
+        this.vc1PropMeshes.push(beacon);
+
+        const pA = new Vector3(0, 0.0175, 0);
+        const pB = new Vector3(bx, 0.0175, bz);
+        const delta = pB.subtract(pA);
+        const len = delta.length();
+        if (len > 1e-4) {
+          const trace = MeshBuilder.CreateCylinder(
+            `vc1-bond-${idx}`,
+            { height: len, diameter: 0.0034, tessellation: 8 },
+            this.scene,
+          );
+          trace.parent = turntable;
+          trace.position = pA.add(pB).scale(0.5);
+          trace.rotationQuaternion = orientYAxisToDir(delta.scale(1 / len));
+          trace.isPickable = false;
+          trace.material = accentMat;
+          this.vc1PropMeshes.push(trace);
+        }
+      });
+
+      this.vc1PropTokenKey = summary.token;
+      this.vc1PropProtocol = 'DM1';
+      this.vc1PropCatalogId = summary.catalogId;
+      this.vc1PropRenderedBlocks = summary.occupiedCount;
+      this.vc1PropBondCount = summary.occupiedCount;
+      return this.getVc1StagePropInfo();
+    }
 
     if ('actuatorU8' in summary) {
       // 3D Archival Manuscript Codex & Optical Breadboard Stage Prop beside the poet's lectern:
@@ -999,12 +1223,16 @@ export class Theatre {
     };
   }
 
-  /** Sync the 3D Smart Plinth Miniature, VC1/WB1/SP1/MP1 Stage Prop, and Cross-Mile curtain tint from `Imp1PlinthController`. */
+  /** Sync the 3D Smart Plinth Miniature, VC1/WB1/SP1/MP1/DM1 Stage Prop, and Cross-Mile curtain tint from `Imp1PlinthController`. */
   updatePlinth(snapshot: Imp1PlinthSnapshot | null) {
     const resonanceKind = snapshot?.resonance.kind ?? 'none';
+    const dm1BySq = snapshot?.resonance.dm1
+      ? new Map(snapshot.resonance.dm1.entries.map((e) => [e.sq, e]))
+      : null;
     this.syncVc1StageProp(
       resonanceKind === 'vc1'
-        ? (snapshot?.resonance.mp1 ??
+        ? (snapshot?.resonance.dm1 ??
+            snapshot?.resonance.mp1 ??
             snapshot?.resonance.sp1 ??
             snapshot?.resonance.wb1 ??
             snapshot?.resonance.vc1 ??
@@ -1080,8 +1308,11 @@ export class Theatre {
       };
 
       if (token) {
-        token.setEnabled(sqState.occupied);
-        token.rotation.z = -(sqState.rot * Math.PI) / 180;
+        const dmEntry = dm1BySq?.get(sq);
+        const showToken = sqState.occupied || Boolean(dmEntry);
+        const rotDeg = sqState.occupied ? sqState.rot : (dmEntry?.rotationDeg ?? 0);
+        token.setEnabled(showToken);
+        token.rotation.z = -(rotDeg * Math.PI) / 180;
       }
     }
   }

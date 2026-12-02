@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CANONICAL_MP1_WETLAB_TOKEN, decodeWaysongLpToken, parseStoryCardContext } from '../story-mode';
+import {
+  CANONICAL_DM1_SHOWCASE_TOKEN,
+  CANONICAL_MP1_WETLAB_TOKEN,
+  decodeWaysongLpToken,
+  parseStoryCardContext,
+} from '../story-mode';
 import { starterDeck } from '../verse/duel';
 import { DuelSession } from '../verse/session';
 import type { Action } from './theatre';
@@ -451,5 +456,20 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
       rgb: SK6812_COLORS.kruzhokCyan,
       mode: 'breathe',
     });
+
+    const dmPlinth = new Imp1PlinthController({
+      getSession: () => session,
+      onAction: async () => {},
+    });
+    dmPlinth.setUrlCrossMileToken(CANONICAL_DM1_SHOWCASE_TOKEN);
+    dmPlinth.activateVirtualSync();
+    const dmSnap = dmPlinth.snapshot();
+    expect(dmSnap.firmware).toBe('0.7.0-virtual');
+    expect(dmSnap.resonance.kind).toBe('vc1');
+    expect(dmSnap.resonance.dm1?.catalogId).toBe('DM-5MIL');
+    expect(dmSnap.squares.c3.led).toEqual({ sq: 'c3', rgb: SK6812_COLORS.meijiBrass, mode: 'breathe' });
+    expect(dmSnap.squares.b4.led).toEqual({ sq: 'b4', rgb: SK6812_COLORS.kruzhokCyan, mode: 'breathe' });
+    expect(dmSnap.squares.d4.led).toEqual({ sq: 'd4', rgb: SK6812_COLORS.kruzhokCyan, mode: 'breathe' });
+    expect(dmSnap.squares.c2.led).toEqual({ sq: 'c2', rgb: SK6812_COLORS.off, mode: 'off' });
   });
 });

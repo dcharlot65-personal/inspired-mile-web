@@ -350,13 +350,18 @@ await loadArea('about');
       (window as any).__theatreVc1Prop = propInfo;
       (window as any).__theatreSp1Prop = propInfo.protocol === 'SP1' ? propInfo : null;
       (window as any).__theatreMp1Prop = propInfo.protocol === 'MP1' ? propInfo : null;
+      (window as any).__theatreDm1Prop = propInfo.protocol === 'DM1' ? propInfo : null;
       syncPlinthDrawerVisibility();
 
       const modeTag = snap.transport === 'disconnected' ? 'OFFLINE' : snap.transport.toUpperCase();
       plinthConnBadge.textContent = snap.firmware ? `IMP1 · ${modeTag} · ${snap.firmware}` : `IMP1 · ${modeTag}`;
       plinthConnDot.className = `w-2 h-2 rounded-full ${snap.active ? 'bg-emerald-400 animate-pulse' : 'bg-obsidian-500'}`;
 
-      if (snap.resonance.kind === 'vc1' && snap.resonance.mp1) {
+      if (snap.resonance.kind === 'vc1' && snap.resonance.dm1) {
+        plinthResonancePill.classList.remove('hidden');
+        plinthResonancePill.classList.add('inline-flex');
+        plinthResonanceCode.textContent = `DM1 · ${snap.resonance.dm1.catalogId} · ${snap.resonance.dm1.occupiedCount}/16 bays · ${snap.resonance.dm1.squaresLabel}`;
+      } else if (snap.resonance.kind === 'vc1' && snap.resonance.mp1) {
         plinthResonancePill.classList.remove('hidden');
         plinthResonancePill.classList.add('inline-flex');
         plinthResonanceCode.textContent = `MP1 · ${snap.resonance.mp1.categoryName} · ${snap.resonance.mp1.authorTag} · R² ${(snap.resonance.mp1.rSquaredBp / 10000).toFixed(4)} · N=${snap.resonance.mp1.nTrials}`;
@@ -383,6 +388,10 @@ await loadArea('about');
 
       plinthSelectedLabel.textContent = selectedPlinthSq;
 
+      const dm1BySq = snap.resonance.dm1
+        ? new Map(snap.resonance.dm1.entries.map((e) => [e.sq, e]))
+        : null;
+
       for (const sq of IMP1_SQUARES) {
         const btn = plinthDrawer.querySelector<HTMLButtonElement>(`[data-plinth-sq="${sq}"]`);
         const meta = plinthDrawer.querySelector<HTMLElement>(`[data-plinth-sq-meta="${sq}"]`);
@@ -390,13 +399,20 @@ await loadArea('about');
         if (!btn || !sqState) continue;
         const [r, g, b] = sqState.led.rgb;
         const isSel = sq === selectedPlinthSq;
+        const dmEntry = dm1BySq?.get(sq);
         btn.setAttribute('aria-pressed', isSel ? 'true' : 'false');
         btn.style.borderColor = sqState.led.mode === 'off' && !isSel ? '' : `rgba(${r}, ${g}, ${b}, ${isSel ? 0.95 : 0.65})`;
         btn.style.boxShadow =
           sqState.led.mode === 'off' ? 'none' : `inset 0 0 12px rgba(${r}, ${g}, ${b}, 0.25)`;
         if (meta) {
-          meta.textContent = sqState.occupied ? `${sqState.rot}°` : sqState.led.mode === 'off' ? '—' : '·';
-          meta.style.color = sqState.occupied ? `rgb(${r}, ${g}, ${b})` : '';
+          meta.textContent = sqState.occupied
+            ? `${sqState.rot}°`
+            : dmEntry
+              ? `${dmEntry.childProtocol}·${dmEntry.rotationDeg}°`
+              : sqState.led.mode === 'off'
+                ? '—'
+                : '·';
+          meta.style.color = sqState.occupied || dmEntry ? `rgb(${r}, ${g}, ${b})` : '';
         }
       }
 
@@ -588,6 +604,8 @@ await loadArea('about');
       params.get('sp1') ??
       params.get('mp') ??
       params.get('mp1') ??
+      params.get('dm') ??
+      params.get('dm1') ??
       params.get('ws') ??
       hashParams.get('card') ??
       hashParams.get('vc') ??
@@ -596,6 +614,8 @@ await loadArea('about');
       hashParams.get('sp1') ??
       hashParams.get('mp') ??
       hashParams.get('mp1') ??
+      hashParams.get('dm') ??
+      hashParams.get('dm1') ??
       hashParams.get('ws');
     if (initialCrossMileToken) {
       plinth.setUrlCrossMileToken(initialCrossMileToken);
@@ -611,6 +631,8 @@ await loadArea('about');
           sp.get('sp1') ??
           sp.get('mp') ??
           sp.get('mp1') ??
+          sp.get('dm') ??
+          sp.get('dm1') ??
           sp.get('ws') ??
           hp.get('card') ??
           hp.get('vc') ??
@@ -619,6 +641,8 @@ await loadArea('about');
           hp.get('sp1') ??
           hp.get('mp') ??
           hp.get('mp1') ??
+          hp.get('dm') ??
+          hp.get('dm1') ??
           hp.get('ws'),
       );
     });
@@ -678,6 +702,7 @@ await loadArea('about');
     (window as any).__theatreVc1Prop = initialPropInfo;
     (window as any).__theatreSp1Prop = initialPropInfo.protocol === 'SP1' ? initialPropInfo : null;
     (window as any).__theatreMp1Prop = initialPropInfo.protocol === 'MP1' ? initialPropInfo : null;
+    (window as any).__theatreDm1Prop = initialPropInfo.protocol === 'DM1' ? initialPropInfo : null;
     }
 
     let xrMode: 'immersive-ar' | 'immersive-vr' | null = null;
@@ -699,7 +724,7 @@ await loadArea('about');
       try {
         const ok = await plinth.connectBle();
         if (ok) {
-          setPlinthStatus('about.plinth.statusBle', { fw: plinth.snapshot().firmware ?? '0.6.0' }, true);
+          setPlinthStatus('about.plinth.statusBle', { fw: plinth.snapshot().firmware ?? '0.7.0' }, true);
         }
       } catch (err) {
         console.error('[theatre ble]', err);
@@ -710,7 +735,7 @@ await loadArea('about');
       try {
         const ok = await plinth.connectUsb();
         if (ok) {
-          setPlinthStatus('about.plinth.statusUsb', { fw: plinth.snapshot().firmware ?? '0.6.0' }, true);
+          setPlinthStatus('about.plinth.statusUsb', { fw: plinth.snapshot().firmware ?? '0.7.0' }, true);
         }
       } catch (err) {
         console.error('[theatre usb]', err);

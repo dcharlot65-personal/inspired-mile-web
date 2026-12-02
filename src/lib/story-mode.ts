@@ -294,6 +294,30 @@ export const CANONICAL_SP1_CRYO_TOKEN = 'SP1-AQMBA2QDAGQCAWMBCmQBzrU2pg';
 export const CANONICAL_MP1_WETLAB_TOKEN = 'MP1-AQ-5XGGtACfdBDgBEgAMBAYAQ1ZNSVJM40qyPw';
 export const CANONICAL_MP1_NEURAL_TOKEN = 'MP1-ASdzvVye6iZwA9P_GAAQBggAQ1ZLUlVaT75V_A';
 
+/** Canonical `DM1-` `4×4` Tabletop Diorama test vectors (`voxelcamp-web/crates/vc-core/src/diorama.rs`). */
+export const CANONICAL_DM1_SHOWCASE_TOKEN =
+  'DM1-AQAFADVNSUwAQ1ZDMS1BVllMTUNBQUJnc0xWa01BQmhCcndCSnJZQlJzZ0Jac1lCaHNnQnBzWUJ4c1lCNXNZQ0JzWUJCdFlCSnRZSVEVIFdCMS1BUWtPVWdxVENwUUswZ3JWQ3hNTEZBMVZDT01MCh9XUzEtQVJrZ0FHUU5YQUF3RENvb0hrNUJPbVE0S0VFPSpNUDEtQVEtNVhHR3RBQ2ZkQkRnQkVnQU1CQVlBUTFaTlNWSk00MHF5UHcvHlNQMS1BUU1CQTJRREFHUUNBV01CQ21RQnpyVTJwZ0kJxcc';
+export const CANONICAL_DM1_KRUZHOK_TOKEN =
+  'DM1-AQsEAEtSVVoAQ1ZDMS1BVllMTUNBQUJnc0xWa01BQmhCcndCSnJZQlJzZ0Jac1lCaHNnQnBzWUJ4c1lCNXNZQ0JzWUJCdFlCSnRZSVETIFdCMS1BUWtPVWdxVENwUUswZ3JWQ3hNTEZBMVZDT01MLB5TUDEtQVFNQkEyUURBR1FDQVdNQkNtUUJ6clUycGc_Kk1QMS1BU2R6dlZ5ZTZpWndBOVBfR0FBUUJnZ0FRMVpMVWxWYVQ3NVZfQXeek3A';
+
+export const DM1_BOARD_THEMES = [
+  'ObsidianBrass',
+  'MeijiLacquer',
+  'KruzhokBasalt',
+  'AlabasterSanctum',
+] as const;
+export type Dm1BoardThemeName = (typeof DM1_BOARD_THEMES)[number];
+
+export const DM1_LIGHTING_MODES = [
+  'GallerySpot',
+  'LanternWarm',
+  'WaysongAmber',
+  'KruzhokCyan',
+] as const;
+export type Dm1LightingModeName = (typeof DM1_LIGHTING_MODES)[number];
+
+export type Dm1ChildProtocol = 'VC1' | 'WB1' | 'WS1' | 'SP1' | 'MP1' | 'IM1' | 'CF';
+
 /** Canonical 9 `MP1` Peer Manuscript lab categories (`0..=8`). */
 export const MP1_CATEGORIES = [
   { id: 0, name: 'WetLab', hex: '#1FEBF9' },
@@ -459,6 +483,36 @@ export interface DecodedMp1 {
 
 export type VoxelCampMp1Summary = DecodedMp1 & { token: string };
 
+export interface Dm1SquareEntry {
+  sqIdx: number;
+  sq: string;
+  fileIdx: number;
+  rankIdx: number;
+  rotIdx: 0 | 1 | 2 | 3;
+  rotationDeg: 0 | 90 | 180 | 270;
+  childProtocol: Dm1ChildProtocol;
+  childToken: string;
+  accentHex: string;
+}
+
+export interface DecodedDm1 {
+  version: 1;
+  flags: number;
+  boardTheme: number;
+  boardThemeName: Dm1BoardThemeName;
+  lightingMode: number;
+  lightingModeName: Dm1LightingModeName;
+  occupiedCount: number;
+  titleTag: string;
+  cleanTitle: string;
+  catalogId: string;
+  squaresLabel: string;
+  entries: Dm1SquareEntry[];
+  crc32: number;
+}
+
+export type VoxelCampDm1Summary = DecodedDm1 & { token: string };
+
 /** Canonical `WB1` workbench element kinds (`1..=8`). */
 export const VOXELCAMP_WB1_ELEMENTS = [
   'Empty',
@@ -559,7 +613,7 @@ export function getWb1ElementSpec(kind: number): VoxelCampWb1ElementSpec {
 
 export interface SovereignCardSummary {
   token: string;
-  format: 'IM1' | 'IM2' | 'WS1' | 'VC1' | 'WB1' | 'SP1' | 'MP1';
+  format: 'IM1' | 'IM2' | 'WS1' | 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1';
   origin?: 'sonnetman' | 'chessfighter' | 'waysong' | 'voxelcamp';
   uid: string;
   elo: number;
@@ -593,6 +647,7 @@ export interface SovereignCardSummary {
   sp1Summary?: VoxelCampSp1Summary;
   sp1MountedLabel?: string;
   mp1Summary?: VoxelCampMp1Summary;
+  dm1Summary?: VoxelCampDm1Summary;
 }
 
 /**
@@ -635,6 +690,7 @@ const DIGICARD_STORAGE_KEYS = [
   'wb1-digicard',
   'sp1-digicard',
   'mp1-digicard',
+  'dm1-digicard',
   'digicard',
   'inspired-mile-digicard',
   'sovereign-card',
@@ -645,6 +701,7 @@ const DIGICARD_STORAGE_KEYS = [
   'wb1_token',
   'sp1_token',
   'mp1_token',
+  'dm1_token',
 ] as const;
 
 function decodeBase64UrlBytes(b64url: string): Uint8Array | null {
@@ -1101,6 +1158,135 @@ function decodeMp1Payload(token: string): DecodedMp1 | null {
   };
 }
 
+function validateDm1ChildToken(child: string): { protocol: Dm1ChildProtocol; accentHex: string } | null {
+  if (child.startsWith('VC1-')) {
+    const vc = decodeVc1Payload(child);
+    if (!vc) return null;
+    return { protocol: 'VC1', accentHex: '#0EA5E9' };
+  }
+  if (child.startsWith('WB1-')) {
+    const wb = decodeWb1Payload(child);
+    if (!wb) return null;
+    return { protocol: 'WB1', accentHex: '#2EC7F5' };
+  }
+  if (child.startsWith('WS1-')) {
+    const ws = decodeWs1Payload(child);
+    if (!ws) return null;
+    return { protocol: 'WS1', accentHex: '#D9A441' };
+  }
+  if (child.startsWith('SP1-')) {
+    const sp = decodeSp1Payload(child);
+    if (!sp) return null;
+    return { protocol: 'SP1', accentHex: sp.mounted?.hex ?? sp.slots[0]?.hex ?? '#1FEBF9' };
+  }
+  if (child.startsWith('MP1-')) {
+    const mp = decodeMp1Payload(child);
+    if (!mp) return null;
+    return { protocol: 'MP1', accentHex: mp.categoryHex };
+  }
+  if (child.startsWith('IM1-')) {
+    if (!DIGICARD_TOKEN_RE.test(child)) return null;
+    return { protocol: 'IM1', accentHex: '#E8B420' };
+  }
+  if (/^CF:[01]:[0-5]$/.test(child)) {
+    const team = child.charCodeAt(3) - 48;
+    return { protocol: 'CF', accentHex: team === 0 ? '#34D399' : '#F87171' };
+  }
+  return null;
+}
+
+function decodeDm1Payload(token: string): DecodedDm1 | null {
+  if (!token.startsWith('DM1-')) return null;
+  const buf = decodeBase64UrlBytes(token.slice(4));
+  if (!buf || buf.length < 12 || buf[0] !== 0x01) return null;
+
+  const flags = buf[1];
+  if ((flags & 0xf0) !== 0) return null;
+  const boardTheme = (flags >> 2) & 0x03;
+  const lightingMode = flags & 0x03;
+
+  const occupiedCount = buf[2];
+  const reserved = buf[3];
+  if (occupiedCount > 16 || reserved !== 0) return null;
+
+  let titleTag = '';
+  for (let i = 4; i < 8; i++) {
+    const ch = buf[i];
+    const ok = (ch >= 0x41 && ch <= 0x5a) || (ch >= 0x30 && ch <= 0x39) || ch === 0x5f;
+    if (!ok) return null;
+    titleTag += String.fromCharCode(ch);
+  }
+
+  const crcOffset = buf.length - 4;
+  const expectedCrc32 =
+    new DataView(buf.buffer, buf.byteOffset, buf.byteLength).getUint32(crcOffset, true) >>> 0;
+  if (computeIeeeCrc32(buf, crcOffset) !== expectedCrc32) return null;
+
+  const entries: Dm1SquareEntry[] = [];
+  let off = 8;
+  let prevSqIdx = -1;
+
+  for (let idx = 0; idx < occupiedCount; idx++) {
+    if (off + 2 > crcOffset) return null;
+    const eb0 = buf[off];
+    if ((eb0 & 0xc0) !== 0) return null;
+    const rotIdx = ((eb0 >> 4) & 0x03) as 0 | 1 | 2 | 3;
+    const sqIdx = eb0 & 0x0f;
+    if (sqIdx <= prevSqIdx || sqIdx > 15) return null;
+    prevSqIdx = sqIdx;
+
+    const tokenLen = buf[off + 1];
+    if (tokenLen < 4 || off + 2 + tokenLen > crcOffset) return null;
+
+    let childToken = '';
+    for (let j = 0; j < tokenLen; j++) {
+      const b = buf[off + 2 + j];
+      if (b < 0x21 || b > 0x7e) return null;
+      childToken += String.fromCharCode(b);
+    }
+
+    const validChild = validateDm1ChildToken(childToken);
+    if (!validChild) return null;
+
+    const fileIdx = sqIdx & 0x03;
+    const rankIdx = (sqIdx >> 2) & 0x03;
+    const sq = `${String.fromCharCode(97 + fileIdx)}${rankIdx + 1}`;
+
+    entries.push({
+      sqIdx,
+      sq,
+      fileIdx,
+      rankIdx,
+      rotIdx,
+      rotationDeg: (rotIdx * 90) as 0 | 90 | 180 | 270,
+      childProtocol: validChild.protocol,
+      childToken,
+      accentHex: validChild.accentHex,
+    });
+
+    off += 2 + tokenLen;
+  }
+
+  if (off !== crcOffset) return null;
+
+  const cleanTitle = titleTag.replace(/_+$/, '') || titleTag;
+  return {
+    version: 1,
+    flags,
+    boardTheme,
+    boardThemeName: DM1_BOARD_THEMES[boardTheme],
+    lightingMode,
+    lightingModeName: DM1_LIGHTING_MODES[lightingMode],
+    occupiedCount,
+    titleTag,
+    cleanTitle,
+    catalogId: `DM-${cleanTitle}`,
+    squaresLabel: entries.length > 0 ? entries.map((e) => e.sq).join('·') : 'empty',
+    entries,
+    crc32: expectedCrc32,
+  };
+}
+
 function isValidCardTokenCandidate(candidate: string): boolean {
   if (DIGICARD_TOKEN_RE.test(candidate)) return true;
   if (candidate.startsWith('WS1-')) return decodeWs1Payload(candidate) !== null;
@@ -1108,6 +1294,7 @@ function isValidCardTokenCandidate(candidate: string): boolean {
   if (candidate.startsWith('WB1-')) return decodeWb1Payload(candidate) !== null;
   if (candidate.startsWith('SP1-')) return decodeSp1Payload(candidate) !== null;
   if (candidate.startsWith('MP1-')) return decodeMp1Payload(candidate) !== null;
+  if (candidate.startsWith('DM1-')) return decodeDm1Payload(candidate) !== null;
   return false;
 }
 
@@ -1137,6 +1324,10 @@ export function extractDigiCardToken(raw: string | null | undefined): string | n
         'wb1_token',
         'sp1_token',
         'mp1_token',
+        'dm1_token',
+        'dm_code',
+        'dm1',
+        'dm',
         'mp_code',
         'mp1',
         'mp',
@@ -1169,6 +1360,45 @@ export function extractDigiCardToken(raw: string | null | undefined): string | n
 export function decodeDigiCardSummary(rawToken: string | null | undefined): SovereignCardSummary | null {
   const token = extractDigiCardToken(rawToken);
   if (!token) return null;
+
+  if (token.startsWith('DM1-')) {
+    const dm = decodeDm1Payload(token);
+    if (!dm) return null;
+    const dmSummary: VoxelCampDm1Summary = { token, ...dm };
+    const distinctProtocols = new Set(dm.entries.map((e) => e.childProtocol)).size;
+    const rank: VoxelCampSovereignRank =
+      dm.occupiedCount >= 4 && distinctProtocols >= 3
+        ? 'Sovereign Architect'
+        : dm.occupiedCount >= 3
+          ? 'Meister Polymath'
+          : dm.occupiedCount >= 1
+            ? 'Kruzhok Inventor'
+            : 'Wayfarer Apprentice';
+    return {
+      token,
+      format: 'DM1',
+      origin: 'voxelcamp',
+      uid: dm.cleanTitle,
+      elo: 1200,
+      wins: 0,
+      losses: 0,
+      captures: 0,
+      promotions: 0,
+      verses: Math.max(1, dm.occupiedCount),
+      stage: Math.min(5, Math.max(1, dm.occupiedCount)),
+      rarity: rank,
+      hasChessFeats: false,
+      hasVoxelCampFeats: true,
+      vcCatalogId: dm.catalogId,
+      vcBiome: 'Polymath Citadel',
+      vcSovereignRank: rank,
+      vcMasteredCount: Math.min(12, dm.occupiedCount),
+      vcVivaPassed: dm.occupiedCount > 0,
+      vcShadowboxPassed: distinctProtocols >= 2,
+      vcVoxelCount: dm.occupiedCount,
+      dm1Summary: dmSummary,
+    };
+  }
 
   if (token.startsWith('MP1-')) {
     const mp = decodeMp1Payload(token);
@@ -1468,6 +1698,19 @@ export function decodeMp1ManuscriptToken(
 export const decodeMp1Token = decodeMp1ManuscriptToken;
 export const decodeVoxelCampMp1Token = decodeMp1ManuscriptToken;
 
+/** Decode an IEEE-CRC-32-verified DM1- 4×4 Tabletop Diorama token completely offline in browser memory. */
+export function decodeDm1DioramaToken(
+  rawToken: string | null | undefined,
+): VoxelCampDm1Summary | null {
+  const token = extractDigiCardToken(rawToken);
+  if (!token || !token.startsWith('DM1-')) return null;
+  const dm = decodeDm1Payload(token);
+  return dm ? { token, ...dm } : null;
+}
+
+export const decodeDm1Token = decodeDm1DioramaToken;
+export const decodeVoxelCampDm1Token = decodeDm1DioramaToken;
+
 function parseCardFromQueryFragment(fragment: string | null | undefined): SovereignCardSummary | null {
   if (!fragment) return null;
   const direct = decodeDigiCardSummary(fragment);
@@ -1476,7 +1719,7 @@ function parseCardFromQueryFragment(fragment: string | null | undefined): Sovere
   if (!cleaned.includes('=')) return null;
   try {
     const params = new URLSearchParams(cleaned);
-    for (const key of ['card', 'vc', 'wb1', 'sp', 'sp1', 'mp', 'mp1', 'ws', 'token']) {
+    for (const key of ['card', 'vc', 'wb1', 'sp', 'sp1', 'mp', 'mp1', 'dm', 'dm1', 'ws', 'token']) {
       const parsed = decodeDigiCardSummary(params.get(key));
       if (parsed) return parsed;
     }
@@ -1524,6 +1767,8 @@ export function getActiveDigiCardToken(
         extractDigiCardToken(searchParams.get('sp1')) ??
         extractDigiCardToken(searchParams.get('mp')) ??
         extractDigiCardToken(searchParams.get('mp1')) ??
+        extractDigiCardToken(searchParams.get('dm')) ??
+        extractDigiCardToken(searchParams.get('dm1')) ??
         extractDigiCardToken(searchParams.get('ws')) ??
         extractDigiCardToken(hashParams.get('card')) ??
         extractDigiCardToken(hashParams.get('vc')) ??
@@ -1532,6 +1777,8 @@ export function getActiveDigiCardToken(
         extractDigiCardToken(hashParams.get('sp1')) ??
         extractDigiCardToken(hashParams.get('mp')) ??
         extractDigiCardToken(hashParams.get('mp1')) ??
+        extractDigiCardToken(hashParams.get('dm')) ??
+        extractDigiCardToken(hashParams.get('dm1')) ??
         extractDigiCardToken(hashParams.get('ws'));
       if (fromUrl) {
         try {
@@ -1557,7 +1804,7 @@ export function getActiveDigiCardToken(
     }
     for (let i = 0; i < storage.length; i++) {
       const key = storage.key(i);
-      if (key && /digicard|sovereign|(?:im[12]|ws1?|vc1?|wb1?|sp1?|mp1?)[_-]?token/i.test(key)) {
+      if (key && /digicard|sovereign|(?:im[12]|ws1?|vc1?|wb1?|sp1?|mp1?|dm1?)[_-]?token/i.test(key)) {
         const token = extractDigiCardToken(storage.getItem(key));
         if (token) return token;
       }
@@ -1601,6 +1848,9 @@ export function getChessFighterWorldTourUrl(tokenOverride?: string | null): stri
  */
 export function getChessFighterMonumentUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
+  if (token && token.startsWith('DM1-')) {
+    return `https://chessfighter.inspiredmile.com/#dm=${encodeURIComponent(token)}`;
+  }
   if (token && token.startsWith('MP1-')) {
     return `https://chessfighter.inspiredmile.com/#mp=${encodeURIComponent(token)}`;
   }
@@ -1616,59 +1866,67 @@ export function getChessFighterMonumentUrl(tokenOverride?: string | null): strin
   return getChessFighterWorldTourUrl(tokenOverride);
 }
 
-function is3dExportableToken(token: string | null): token is string {
-  return Boolean(
-    token &&
-      (token.startsWith('VC1-') ||
-        token.startsWith('WB1-') ||
-        token.startsWith('WS1-') ||
-        token.startsWith('SP1-') ||
-        token.startsWith('MP1-')),
-  );
+function resolve3dExportCollection(token: string | null): 'blueprints' | 'dioramas' | null {
+  if (!token) return null;
+  if (token.startsWith('DM1-')) return 'dioramas';
+  if (
+    token.startsWith('VC1-') ||
+    token.startsWith('WB1-') ||
+    token.startsWith('WS1-') ||
+    token.startsWith('SP1-') ||
+    token.startsWith('MP1-')
+  ) {
+    return 'blueprints';
+  }
+  return null;
 }
 
 /**
  * Build the native Apple Vision Pro / iOS AR Quick Look `.USDZ` download endpoint URL
- * (`https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=<VC1|WB1|WS1>`) when a verified
- * `VC1-...`, `WB1-...`, or `WS1-...` token is active, or `null` otherwise.
+ * (`/ws/blueprints/usdz?token=...` or `/ws/dioramas/usdz?token=<DM1>`) when a verified
+ * `VC1-`, `WB1-`, `WS1-`, `SP1-`, `MP1-`, or `DM1-` token is active, or `null` otherwise.
  */
 export function getBlueprintUsdzUrl(tokenOverride?: string | null): string | null {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
-  if (!is3dExportableToken(token)) return null;
-  return `https://chessfighter.inspiredmile.com/ws/blueprints/usdz?token=${encodeURIComponent(token)}`;
+  const col = resolve3dExportCollection(token);
+  if (!token || !col) return null;
+  return `https://chessfighter.inspiredmile.com/ws/${col}/usdz?token=${encodeURIComponent(token)}`;
 }
 
 /**
  * Build the binary `.GLB` 3D mesh export endpoint URL
- * (`https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=<VC1|WB1|WS1>`) when a verified
- * `VC1-...`, `WB1-...`, or `WS1-...` token is active, or `null` otherwise.
+ * (`/ws/blueprints/glb?token=...` or `/ws/dioramas/glb?token=<DM1>`) when a verified
+ * `VC1-`, `WB1-`, `WS1-`, `SP1-`, `MP1-`, or `DM1-` token is active, or `null` otherwise.
  */
 export function getBlueprintGlbUrl(tokenOverride?: string | null): string | null {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
-  if (!is3dExportableToken(token)) return null;
-  return `https://chessfighter.inspiredmile.com/ws/blueprints/glb?token=${encodeURIComponent(token)}`;
+  const col = resolve3dExportCollection(token);
+  if (!token || !col) return null;
+  return `https://chessfighter.inspiredmile.com/ws/${col}/glb?token=${encodeURIComponent(token)}`;
 }
 
 /**
  * Build the binary `.STL` 3D printing fabrication mesh export endpoint URL
- * (`https://chessfighter.inspiredmile.com/ws/blueprints/stl?token=<VC1|WB1|WS1>`) when a verified
- * `VC1-...`, `WB1-...`, or `WS1-...` token is active, or `null` otherwise.
+ * (`/ws/blueprints/stl?token=...` or `/ws/dioramas/stl?token=<DM1>`) when a verified
+ * `VC1-`, `WB1-`, `WS1-`, `SP1-`, `MP1-`, or `DM1-` token is active, or `null` otherwise.
  */
 export function getBlueprintStlUrl(tokenOverride?: string | null): string | null {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
-  if (!is3dExportableToken(token)) return null;
-  return `https://chessfighter.inspiredmile.com/ws/blueprints/stl?token=${encodeURIComponent(token)}`;
+  const col = resolve3dExportCollection(token);
+  if (!token || !col) return null;
+  return `https://chessfighter.inspiredmile.com/ws/${col}/stl?token=${encodeURIComponent(token)}`;
 }
 
 /**
  * Build the multi-color extruder-painted `.3MF` 3D fabrication keepsake endpoint URL
- * (`https://chessfighter.inspiredmile.com/ws/blueprints/3mf?token=<VC1|WB1|WS1>`) when a verified
- * `VC1-...`, `WB1-...`, or `WS1-...` token is active, or `null` otherwise.
+ * (`/ws/blueprints/3mf?token=...` or `/ws/dioramas/3mf?token=<DM1>`) when a verified
+ * `VC1-`, `WB1-`, `WS1-`, `SP1-`, `MP1-`, or `DM1-` token is active, or `null` otherwise.
  */
 export function getBlueprint3mfUrl(tokenOverride?: string | null): string | null {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
-  if (!is3dExportableToken(token)) return null;
-  return `https://chessfighter.inspiredmile.com/ws/blueprints/3mf?token=${encodeURIComponent(token)}`;
+  const col = resolve3dExportCollection(token);
+  if (!token || !col) return null;
+  return `https://chessfighter.inspiredmile.com/ws/${col}/3mf?token=${encodeURIComponent(token)}`;
 }
 
 /**
@@ -1678,6 +1936,9 @@ export function getBlueprint3mfUrl(tokenOverride?: string | null): string | null
 export function getVoxelCampUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (!token) return 'https://voxelcamp.inspiredmile.com/';
+  if (token.startsWith('DM1-')) {
+    return `https://voxelcamp.inspiredmile.com/?dm=${encodeURIComponent(token)}`;
+  }
   if (token.startsWith('MP1-')) {
     return `https://voxelcamp.inspiredmile.com/?mp=${encodeURIComponent(token)}`;
   }
@@ -1698,13 +1959,16 @@ export function getVoxelCampUrl(tokenOverride?: string | null): string {
 
 /**
  * Build the Waysong Ezo Road-Song URL, carrying `#ws=<WS1>` for WS1 Vinyl LPs,
- * `#vc=<VC1>` for VC1 Blueprints, `#wb1=<WB1>` for WB1 Workbenches, `#sp=<SP1>` for SP1 Specimens, `#mp=<MP1>` for MP1 Manuscripts, or `#card=<IM>` for DigiCards.
+ * `#vc=<VC1>` for VC1 Blueprints, `#wb1=<WB1>` for WB1 Workbenches, `#sp=<SP1>` for SP1 Specimens, `#mp=<MP1>` for MP1 Manuscripts, `#dm=<DM1>` for DM1 Dioramas, or `#card=<IM>` for DigiCards.
  */
 export function getWaysongUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (!token) return 'https://waysong.inspiredmile.com/';
   if (token.startsWith('WS1-')) {
     return `https://waysong.inspiredmile.com/#ws=${encodeURIComponent(token)}`;
+  }
+  if (token.startsWith('DM1-')) {
+    return `https://waysong.inspiredmile.com/#dm=${encodeURIComponent(token)}`;
   }
   if (token.startsWith('MP1-')) {
     return `https://waysong.inspiredmile.com/#mp=${encodeURIComponent(token)}`;
@@ -1723,13 +1987,16 @@ export function getWaysongUrl(tokenOverride?: string | null): string {
 
 /**
  * Build the Inspired Mile Card Ledger URL, carrying `#ws=<WS1>` for WS1 Vinyl LPs,
- * `#vc=<VC1>` for VC1 Blueprints, `#wb1=<WB1>` for WB1 Workbenches, `#sp=<SP1>` for SP1 Specimens, `#mp=<MP1>` for MP1 Manuscripts, or `#card=<IM>` for DigiCards.
+ * `#vc=<VC1>` for VC1 Blueprints, `#wb1=<WB1>` for WB1 Workbenches, `#sp=<SP1>` for SP1 Specimens, `#mp=<MP1>` for MP1 Manuscripts, `#dm=<DM1>` for DM1 Dioramas, or `#card=<IM>` for DigiCards.
  */
 export function getInspiredMileCardLedgerUrl(tokenOverride?: string | null): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (!token) return 'https://inspiredmile.com/card';
   if (token.startsWith('WS1-')) {
     return `https://inspiredmile.com/card#ws=${encodeURIComponent(token)}`;
+  }
+  if (token.startsWith('DM1-')) {
+    return `https://inspiredmile.com/card#dm=${encodeURIComponent(token)}`;
   }
   if (token.startsWith('MP1-')) {
     return `https://inspiredmile.com/card#mp=${encodeURIComponent(token)}`;

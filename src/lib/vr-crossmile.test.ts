@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CURATED_WAYSONG_LP } from './spoken-portal';
 import {
+  CANONICAL_DM1_KRUZHOK_TOKEN,
+  CANONICAL_DM1_SHOWCASE_TOKEN,
   CANONICAL_MP1_NEURAL_TOKEN,
   CANONICAL_MP1_WETLAB_TOKEN,
   CANONICAL_SP1_CRYO_TOKEN,
@@ -296,6 +298,53 @@ describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
       }
       expect(store['cf-digicard']).toBe(CANONICAL_MP1_NEURAL_TOKEN);
       expect(parseVrCrossMileContext({ search: `?mp=${CANONICAL_MP1_WETLAB_TOKEN.slice(0, -1)}A`, hash: '' })).toBeNull();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('parses ?dm=DM1-..., #dm=DM1-..., ?card=DM1-..., and #card=DM1-... into 4×4 DM1 Diorama context & /ws/dioramas/* keepsake URLs with zero fetch calls', () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    try {
+      const store: Record<string, string> = {};
+      const mockStorage = { setItem: (k: string, v: string) => { store[k] = v; } };
+      const enc = encodeURIComponent(CANONICAL_DM1_SHOWCASE_TOKEN);
+
+      for (const loc of [
+        { search: `?dm=${CANONICAL_DM1_SHOWCASE_TOKEN}`, hash: '' },
+        { search: '', hash: `#dm=${CANONICAL_DM1_SHOWCASE_TOKEN}` },
+        { search: `?card=${CANONICAL_DM1_SHOWCASE_TOKEN}`, hash: '' },
+        { search: '', hash: `#card=${CANONICAL_DM1_SHOWCASE_TOKEN}` },
+      ]) {
+        const ctx = parseVrCrossMileContext(loc, mockStorage);
+        expect(ctx).not.toBeNull();
+        expect(ctx?.kind).toBe('vc1');
+        expect(ctx?.stageMotif).toBe('vc1');
+        expect(ctx?.dm1Summary?.catalogId).toBe('DM-5MIL');
+        expect(ctx?.dm1Summary?.occupiedCount).toBe(5);
+        expect(ctx?.chipText).toBe('DM1 · DM-5MIL · 5/16 bays · a1·b2·c3·b4·d4');
+        expect(ctx?.storyHref).toBe(`/story?dm=${enc}`);
+        expect(ctx?.theatreHref).toBe(`/theatre?dm=${enc}`);
+        expect(ctx?.voxelcampHref).toBe(`https://voxelcamp.inspiredmile.com/?dm=${enc}`);
+        expect(ctx?.usdzHref).toBe(`https://chessfighter.inspiredmile.com/ws/dioramas/usdz?token=${enc}`);
+        expect(ctx?.glbHref).toBe(`https://chessfighter.inspiredmile.com/ws/dioramas/glb?token=${enc}`);
+        expect(ctx?.stlHref).toBe(`https://chessfighter.inspiredmile.com/ws/dioramas/stl?token=${enc}`);
+        expect(ctx?.threeMfHref).toBe(`https://chessfighter.inspiredmile.com/ws/dioramas/3mf?token=${enc}`);
+        expect(ctx?.chessHref).toBe(`https://chessfighter.inspiredmile.com/#dm=${enc}`);
+      }
+      expect(store['cf-digicard']).toBe(CANONICAL_DM1_SHOWCASE_TOKEN);
+      expect(
+        parseVrCrossMileContext({ search: `?dm=${CANONICAL_DM1_KRUZHOK_TOKEN}`, hash: '' })
+          ?.dm1Summary?.catalogId,
+      ).toBe('DM-KRUZ');
+      expect(
+        parseVrCrossMileContext({
+          search: `?dm=${CANONICAL_DM1_KRUZHOK_TOKEN.slice(0, -1)}B`,
+          hash: '',
+        }),
+      ).toBeNull();
       expect(fetchSpy).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();
