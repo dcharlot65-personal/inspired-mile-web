@@ -222,6 +222,13 @@ await loadArea('about');
                 >
                   <span data-proper-name translate="no" lang="en" dir="ltr" class="font-mono">P2P Plinth Sync</span>
                 </button>
+                <button
+                  id="cftag-hid-sync"
+                  type="button"
+                  class="min-h-[44px] min-w-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-purple-400/55 bg-purple-500/15 text-purple-200 hover:bg-purple-500/25 transition-colors"
+                >
+                  <span data-proper-name translate="no" lang="en" dir="ltr" class="font-mono">120Hz HID Sync</span>
+                </button>
               </div>
 
               <div id="cftag-synth-rot" class="flex flex-wrap items-center gap-2" role="group" aria-label="CF-TAG rotation">
@@ -376,6 +383,7 @@ await loadArea('about');
       (window as any).__theatrePv2Prop = propInfo.protocol === 'PV2' ? propInfo : null;
       (window as any).__theatreTr1Prop = propInfo.protocol === 'TR1' ? propInfo : null;
       (window as any).__theatreRp1Prop = propInfo.protocol === 'RP1' ? propInfo : null;
+      (window as any).__theatreAt1Prop = propInfo.protocol === 'AT1' ? propInfo : null;
       (window as any).__theatrePlinthPose = theatre.getPlinthPoseInfo();
       syncPlinthDrawerVisibility();
 
@@ -383,11 +391,15 @@ await loadArea('about');
       plinthConnBadge.textContent = snap.firmware ? `IMP1 · ${modeTag} · ${snap.firmware}` : `IMP1 · ${modeTag}`;
       plinthConnDot.className = `w-2 h-2 rounded-full ${snap.active ? 'bg-emerald-400 animate-pulse' : 'bg-obsidian-500'}`;
 
-      if (snap.resonance.kind === 'vc1' && snap.resonance.rp1) {
+      if (snap.resonance.kind === 'vc1' && snap.resonance.at1) {
+        plinthResonancePill.classList.remove('hidden');
+        plinthResonancePill.classList.add('inline-flex');
+        plinthResonanceCode.textContent = `AT1 · ${snap.resonance.at1.catalogId} · ${snap.resonance.at1.cleanSeason} · ★ ${snap.resonance.at1.cleanCallsign} · ELO ${snap.resonance.at1.eloAfter} (${snap.resonance.at1.eloDeltaLabel}) · #${snap.resonance.at1.merkleRootHex.slice(0, 8)}`;
+      } else if (snap.resonance.kind === 'vc1' && snap.resonance.rp1) {
         plinthResonancePill.classList.remove('hidden');
         plinthResonancePill.classList.add('inline-flex');
         plinthResonanceCode.textContent = `RP1 · ${snap.resonance.rp1.catalogId} · ${snap.resonance.rp1.totalFrames}f@${snap.resonance.rp1.tickRateHz}Hz · ${snap.resonance.rp1.callsignsLabel} · #${snap.resonance.rp1.replayHash.slice(0, 8)}`;
-      } else if (snap.resonance.kind === 'vc1' && snap.resonance.cfs1 && !snap.resonance.tr1 && !snap.resonance.pv2 && !snap.resonance.pv1 && !snap.resonance.dm1 && !snap.resonance.mp1 && !snap.resonance.sp1 && !snap.resonance.wb1 && !snap.resonance.vc1) {
+      } else if (snap.resonance.kind === 'vc1' && snap.resonance.cfs1 && !snap.resonance.at1 && !snap.resonance.rp1 && !snap.resonance.tr1 && !snap.resonance.pv2 && !snap.resonance.pv1 && !snap.resonance.dm1 && !snap.resonance.mp1 && !snap.resonance.sp1 && !snap.resonance.wb1 && !snap.resonance.vc1) {
         plinthResonancePill.classList.remove('hidden');
         plinthResonancePill.classList.add('inline-flex');
         plinthResonanceCode.textContent = `CFS1 · ${snap.resonance.cfs1.callsign} · ${snap.resonance.cfs1.isAnswer ? 'ANSWER' : 'OFFER'} · ${snap.resonance.cfs1.dtlsSetup} · ${snap.resonance.cfs1.candCount} cand`;
@@ -434,6 +446,7 @@ await loadArea('about');
 
       plinthSelectedLabel.textContent = selectedPlinthSq;
 
+      const at1Active = snap.resonance.at1 ?? null;
       const rp1BySq = snap.resonance.rp1
         ? new Map(snap.resonance.rp1.actors.map((a) => [a.sq, a]))
         : null;
@@ -453,6 +466,7 @@ await loadArea('about');
         if (!btn || !sqState) continue;
         const [r, g, b] = sqState.led.rgb;
         const isSel = sq === selectedPlinthSq;
+        const at1Here = at1Active?.sq === sq ? at1Active : null;
         const rp1Actor = rp1BySq?.get(sq);
         const tr1Entrant = tr1BySq?.get(sq);
         const pv2Member = pv2BySq?.get(sq);
@@ -464,19 +478,21 @@ await loadArea('about');
         if (meta) {
           meta.textContent = sqState.occupied
             ? `${sqState.rot}°`
-            : rp1Actor
-              ? `${rp1Actor.isWinner ? '★' : ''}${rp1Actor.cleanCallsign}·${rp1Actor.rotationDeg}°`
-              : tr1Entrant
-                ? `${tr1Entrant.isChampion ? '★' : ''}${tr1Entrant.cleanCallsign}·${tr1Entrant.rotationDeg}°`
-                : pv2Member
-                  ? `${pv2Member.cleanCallsign}·${pv2Member.rotationDeg}°`
-                  : dmEntry
-                    ? `${dmEntry.childProtocol}·${dmEntry.rotationDeg}°`
-                    : sqState.led.mode === 'off'
-                      ? '—'
-                      : '·';
+            : at1Here
+              ? `★${at1Here.cleanCallsign}·${at1Here.rotationDeg}°`
+              : rp1Actor
+                ? `${rp1Actor.isWinner ? '★' : ''}${rp1Actor.cleanCallsign}·${rp1Actor.rotationDeg}°`
+                : tr1Entrant
+                  ? `${tr1Entrant.isChampion ? '★' : ''}${tr1Entrant.cleanCallsign}·${tr1Entrant.rotationDeg}°`
+                  : pv2Member
+                    ? `${pv2Member.cleanCallsign}·${pv2Member.rotationDeg}°`
+                    : dmEntry
+                      ? `${dmEntry.childProtocol}·${dmEntry.rotationDeg}°`
+                      : sqState.led.mode === 'off'
+                        ? '—'
+                        : '·';
           meta.style.color =
-            sqState.occupied || rp1Actor || tr1Entrant || pv2Member || dmEntry
+            sqState.occupied || at1Here || rp1Actor || tr1Entrant || pv2Member || dmEntry
               ? `rgb(${r}, ${g}, ${b})`
               : '';
         }
@@ -642,6 +658,10 @@ await loadArea('about');
       beamAcousticChirp: (tok?: string, prof?: string) => plinth.beamAcousticChirp(tok, prof),
       syncPeerPlinth: (peer?: string, frame?: number, rttUs?: number) =>
         plinth.syncPeerPlinth(peer, frame, rttUs),
+      syncHidTurntablePad: (p1?: number, p2?: number, jog?: number, bpm?: number) =>
+        plinth.syncHidTurntablePad(p1, p2, jog, bpm),
+      ingestGamepadCue: (pad: any) => plinth.ingestGamepadCue(pad),
+      ingestMidiCue: (data: ArrayLike<number>) => plinth.ingestMidiCue(data),
       get plinthPose() {
         return theatre.getPlinthPoseInfo();
       },
@@ -658,6 +678,7 @@ await loadArea('about');
     (window as any).__theatrePv2Prop = initialPropInfo.protocol === 'PV2' ? initialPropInfo : null;
     (window as any).__theatreTr1Prop = initialPropInfo.protocol === 'TR1' ? initialPropInfo : null;
     (window as any).__theatreRp1Prop = initialPropInfo.protocol === 'RP1' ? initialPropInfo : null;
+    (window as any).__theatreAt1Prop = initialPropInfo.protocol === 'AT1' ? initialPropInfo : null;
     (window as any).__theatrePlinthPose = theatre.getPlinthPoseInfo();
 
     async function renderPreviewSyntheticCard(commitToPlinth: boolean) {
@@ -674,6 +695,8 @@ await loadArea('about');
 
     const initialCrossMileToken =
       params.get('card') ??
+      params.get('at1') ??
+      params.get('at') ??
       params.get('vc') ??
       params.get('wb1') ??
       params.get('sp') ??
@@ -692,6 +715,8 @@ await loadArea('about');
       params.get('pv1') ??
       params.get('ws') ??
       hashParams.get('card') ??
+      hashParams.get('at1') ??
+      hashParams.get('at') ??
       hashParams.get('vc') ??
       hashParams.get('wb1') ??
       hashParams.get('sp') ??
@@ -717,6 +742,8 @@ await loadArea('about');
       const sp = new URLSearchParams(window.location.search);
       plinth.setUrlCrossMileToken(
         sp.get('card') ??
+          sp.get('at1') ??
+          sp.get('at') ??
           sp.get('vc') ??
           sp.get('wb1') ??
           sp.get('sp') ??
@@ -735,6 +762,8 @@ await loadArea('about');
           sp.get('pv1') ??
           sp.get('ws') ??
           hp.get('card') ??
+          hp.get('at1') ??
+          hp.get('at') ??
           hp.get('vc') ??
           hp.get('wb1') ??
           hp.get('sp') ??
@@ -802,6 +831,10 @@ await loadArea('about');
       beamAcousticChirp: (tok?: string, prof?: string) => plinth.beamAcousticChirp(tok, prof),
       syncPeerPlinth: (peer?: string, frame?: number, rttUs?: number) =>
         plinth.syncPeerPlinth(peer, frame, rttUs),
+      syncHidTurntablePad: (p1?: number, p2?: number, jog?: number, bpm?: number) =>
+        plinth.syncHidTurntablePad(p1, p2, jog, bpm),
+      ingestGamepadCue: (pad: any) => plinth.ingestGamepadCue(pad),
+      ingestMidiCue: (data: ArrayLike<number>) => plinth.ingestMidiCue(data),
       get plinthPose() {
         return theatre.getPlinthPoseInfo();
       },
@@ -818,6 +851,7 @@ await loadArea('about');
     (window as any).__theatrePv2Prop = initialPropInfo.protocol === 'PV2' ? initialPropInfo : null;
     (window as any).__theatreTr1Prop = initialPropInfo.protocol === 'TR1' ? initialPropInfo : null;
     (window as any).__theatreRp1Prop = initialPropInfo.protocol === 'RP1' ? initialPropInfo : null;
+    (window as any).__theatreAt1Prop = initialPropInfo.protocol === 'AT1' ? initialPropInfo : null;
     (window as any).__theatrePlinthPose = theatre.getPlinthPoseInfo();
     (window as any).__theatreMp1Prop = initialPropInfo.protocol === 'MP1' ? initialPropInfo : null;
     (window as any).__theatreDm1Prop = initialPropInfo.protocol === 'DM1' ? initialPropInfo : null;
@@ -843,7 +877,7 @@ await loadArea('about');
       try {
         const ok = await plinth.connectBle();
         if (ok) {
-          setPlinthStatus('about.plinth.statusBle', { fw: plinth.snapshot().firmware ?? '0.7.4' }, true);
+          setPlinthStatus('about.plinth.statusBle', { fw: plinth.snapshot().firmware ?? '0.7.5' }, true);
         }
       } catch (err) {
         console.error('[theatre ble]', err);
@@ -854,7 +888,7 @@ await loadArea('about');
       try {
         const ok = await plinth.connectUsb();
         if (ok) {
-          setPlinthStatus('about.plinth.statusUsb', { fw: plinth.snapshot().firmware ?? '0.7.4' }, true);
+          setPlinthStatus('about.plinth.statusUsb', { fw: plinth.snapshot().firmware ?? '0.7.5' }, true);
         }
       } catch (err) {
         console.error('[theatre usb]', err);
@@ -955,6 +989,86 @@ await loadArea('about');
       }
     });
 
+    function updateHidReadout(ack: { ok: boolean; p1: number; p2: number; rot: number; tick_hz: number; fw: string }) {
+      if (ack.ok) {
+        cftagReadout.textContent = `HID · p1=${ack.p1} p2=${ack.p2} · ${ack.rot}° · ${ack.tick_hz}Hz · ${ack.fw}`;
+      }
+    }
+
+    async function attachPermittedWebMidiListener() {
+      if ((window as any).__theatreMidiAttached) return;
+      const reqMidi = (navigator as any).requestMIDIAccess;
+      const perms = (navigator as any).permissions;
+      if (typeof reqMidi !== 'function' || typeof perms?.query !== 'function') return;
+      try {
+        const perm = await perms.query({ name: 'midi' });
+        if (perm?.state !== 'granted') return;
+        const midi = await reqMidi.call(navigator, { sysex: false });
+        (window as any).__theatreMidiAttached = true;
+        const bindInputs = () => {
+          for (const input of midi.inputs.values()) {
+            input.onmidimessage = async (ev: any) => {
+              if (!ev?.data) return;
+              if (!plinth.active) plinth.activateVirtualSync();
+              const ack = await plinth.ingestMidiCue(ev.data);
+              if (ack) updateHidReadout(ack);
+            };
+          }
+        };
+        bindInputs();
+        midi.onstatechange = bindInputs;
+      } catch {
+        /* WebMIDI unavailable or not permitted */
+      }
+    }
+
+    let gamepadPollTimer: ReturnType<typeof setInterval> | null = null;
+    let lastGamepadBtnMask = 0;
+
+    function startGamepad120HzPoll() {
+      if (gamepadPollTimer !== null) return;
+      gamepadPollTimer = setInterval(() => {
+        const pads = typeof navigator.getGamepads === 'function' ? navigator.getGamepads() : [];
+        const pad = Array.from(pads ?? []).find(Boolean);
+        if (!pad) return;
+        let btnMask = 0;
+        for (let i = 0; i < Math.min(4, pad.buttons.length); i++) {
+          if (pad.buttons[i]?.pressed) btnMask |= 1 << i;
+        }
+        if (btnMask !== 0 && btnMask !== lastGamepadBtnMask) {
+          lastGamepadBtnMask = btnMask;
+          if (!plinth.active) plinth.activateVirtualSync();
+          void plinth.ingestGamepadCue(pad).then(updateHidReadout);
+        } else if (btnMask === 0) {
+          lastGamepadBtnMask = 0;
+        }
+      }, 8);
+    }
+
+    function stopGamepad120HzPoll() {
+      if (gamepadPollTimer !== null) {
+        clearInterval(gamepadPollTimer);
+        gamepadPollTimer = null;
+      }
+    }
+
+    window.addEventListener('gamepadconnected', () => {
+      startGamepad120HzPoll();
+    });
+    window.addEventListener('gamepaddisconnected', () => {
+      const pads = typeof navigator.getGamepads === 'function' ? navigator.getGamepads() : [];
+      if (!Array.from(pads ?? []).some(Boolean)) {
+        stopGamepad120HzPoll();
+      }
+    });
+
+    document.getElementById('cftag-hid-sync')!.addEventListener('click', async () => {
+      if (!plinth.active) plinth.activateVirtualSync();
+      void attachPermittedWebMidiListener();
+      const ack = await plinth.syncHidTurntablePad();
+      updateHidReadout(ack);
+    });
+
     document.querySelectorAll<HTMLButtonElement>('[data-cftag-synth-rot]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         if (cftagScanner.isCameraRunning) {
@@ -969,6 +1083,7 @@ await loadArea('about');
 
     window.addEventListener('pagehide', () => {
       cftagScanner.stopCamera(cftagVideo);
+      stopGamepad120HzPoll();
     });
 
     plinthDrawer.querySelectorAll<HTMLButtonElement>('[data-plinth-sq]').forEach((btn) => {

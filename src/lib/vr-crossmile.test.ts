@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CURATED_WAYSONG_LP } from './spoken-portal';
 import {
+  CANONICAL_AT1_DUEL_ATTESTATION_TOKEN,
+  CANONICAL_AT1_PENTATHLON_ATTESTATION_TOKEN,
   CANONICAL_DM1_KRUZHOK_TOKEN,
   CANONICAL_DM1_SHOWCASE_TOKEN,
   CANONICAL_MP1_NEURAL_TOKEN,
@@ -561,6 +563,66 @@ describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
       expect(
         parseVrCrossMileContext({
           search: `?rp1=${CANONICAL_RP1_PENTATHLON_REEL_TOKEN.slice(0, -1)}${flip}`,
+          hash: '',
+        }),
+      ).toBeNull();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('parses ?at1=AT1-..., #at1=AT1-..., and ?card=AT1-... Sovereign Merkle Attestation tokens offline with zero fetch calls', () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    const store: Record<string, string> = {};
+    const mockStorage = {
+      getItem: (k: string) => store[k] ?? null,
+      setItem: (k: string, v: string) => {
+        store[k] = v;
+      },
+    };
+    try {
+      const enc = encodeURIComponent(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN);
+      for (const loc of [
+        { search: `?at1=${CANONICAL_AT1_DUEL_ATTESTATION_TOKEN}`, hash: '' },
+        { search: '', hash: `#at1=${CANONICAL_AT1_DUEL_ATTESTATION_TOKEN}` },
+        { search: `?at=${CANONICAL_AT1_DUEL_ATTESTATION_TOKEN}`, hash: '' },
+        { search: `?card=${CANONICAL_AT1_DUEL_ATTESTATION_TOKEN}`, hash: '' },
+        { search: '', hash: `#card=${CANONICAL_AT1_DUEL_ATTESTATION_TOKEN}` },
+      ]) {
+        const ctx = parseVrCrossMileContext(loc, mockStorage);
+        expect(ctx).not.toBeNull();
+        expect(ctx?.kind).toBe('vc1');
+        expect(ctx?.stageMotif).toBe('vc1');
+        expect(ctx?.at1Summary?.catalogId).toBe('ATST-01');
+        expect(ctx?.at1Summary?.eloAfter).toBe(1642);
+        expect(ctx?.at1Summary?.merkleRootHex).toBe('E7B3C811CB0650D891BCDB01E62BEEDB');
+        expect(ctx?.chipText).toBe('AT1 · ATST-01 · S1CF · ★ KATO · ELO 1642 (+42) · #E7B3C811');
+        expect(ctx?.storyHref).toBe(`/story?at1=${enc}`);
+        expect(ctx?.theatreHref).toBe(`/theatre?at1=${enc}`);
+        expect(ctx?.voxelcampHref).toBe(`https://voxelcamp.inspiredmile.com/?at1=${enc}`);
+        expect(ctx?.usdzHref).toBe(`https://chessfighter.inspiredmile.com/ws/attestations/usdz?token=${enc}`);
+        expect(ctx?.glbHref).toBe(`https://chessfighter.inspiredmile.com/ws/attestations/glb?token=${enc}`);
+        expect(ctx?.stlHref).toBe(`https://chessfighter.inspiredmile.com/ws/attestations/stl?token=${enc}`);
+        expect(ctx?.threeMfHref).toBe(`https://chessfighter.inspiredmile.com/ws/attestations/3mf?token=${enc}`);
+        expect(ctx?.diplomaSvgHref).toBe(
+          `https://chessfighter.inspiredmile.com/ws/attestations/diploma.svg?token=${enc}`,
+        );
+        expect(ctx?.storyboardSvgHref).toBeNull();
+        expect(ctx?.wallchartSvgHref).toBeNull();
+        expect(ctx?.charterSvgHref).toBeNull();
+        expect(ctx?.chessHref).toBe(`https://chessfighter.inspiredmile.com/#at1=${enc}`);
+      }
+      expect(store['cf-digicard']).toBe(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN);
+      expect(
+        parseVrCrossMileContext({ search: `?at1=${CANONICAL_AT1_PENTATHLON_ATTESTATION_TOKEN}`, hash: '' })
+          ?.chipText,
+      ).toBe('AT1 · ATST-02 · S1RG · ★ MIRA · ELO 1736 (+56) · #091D01AE');
+      const flip = CANONICAL_AT1_PENTATHLON_ATTESTATION_TOKEN.endsWith('A') ? 'B' : 'A';
+      expect(
+        parseVrCrossMileContext({
+          search: `?at1=${CANONICAL_AT1_PENTATHLON_ATTESTATION_TOKEN.slice(0, -1)}${flip}`,
           hash: '',
         }),
       ).toBeNull();

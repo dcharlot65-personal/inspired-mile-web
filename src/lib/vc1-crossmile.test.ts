@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CURATED_WAYSONG_LP } from './spoken-portal';
 import {
+  AT1_ASTROLABE_THEMES,
+  AT1_LAUREATE_RANKS,
+  CANONICAL_AT1_DUEL_ATTESTATION_TOKEN,
+  CANONICAL_AT1_PENTATHLON_ATTESTATION_TOKEN,
   CANONICAL_CFS1_OFFER_TOKEN,
   CANONICAL_DM1_KRUZHOK_TOKEN,
   CANONICAL_DM1_SHOWCASE_TOKEN,
@@ -29,6 +33,7 @@ import {
   VOXELCAMP_BIOMES,
   VOXELCAMP_MATERIAL_NAMES,
   computeSha256Bytes,
+  decodeAt1AttestationToken,
   decodeCfs1SignalToken,
   decodeDigiCardSummary,
   decodeDm1DioramaToken,
@@ -41,6 +46,7 @@ import {
   decodeVoxelCampVc1Token,
   decodeVoxelCampWb1Token,
   getActiveDigiCardToken,
+  getAttestationDiplomaSvgUrl,
   getBlueprint3mfUrl,
   getBlueprintGlbUrl,
   getBlueprintStlUrl,
@@ -1438,5 +1444,180 @@ describe('VC1- VoxelCamp Mastery & Blueprint offline codec & Cross-Mile routing'
       `https://chessfighter.inspiredmile.com/ws/replays/storyboard.svg?token=${encRp1}`,
     );
     expect(getReplayStoryboardSvgUrl(tamperedRp1)).toBeNull();
+    expect(getAttestationDiplomaSvgUrl(CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN)).toBeNull();
+  });
+
+  it('decodes CANONICAL_AT1_DUEL_ATTESTATION_TOKEN (ATST-01) & CANONICAL_AT1_PENTATHLON_ATTESTATION_TOKEN (ATST-02), verifies SHA-256-128 Merkle inclusion & CRC-32, and routes AT1 to /ws/attestations/* keepsakes', () => {
+    expect(AT1_ASTROLABE_THEMES).toHaveLength(4);
+    expect(AT1_LAUREATE_RANKS).toHaveLength(5);
+
+    const at01 = decodeAt1AttestationToken(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN);
+    expect(at01).not.toBeNull();
+    expect(at01).toMatchObject({
+      version: 1,
+      astrolabeTheme: 0,
+      laureateRank: 0,
+      proofDepth: 3,
+      sqIdx: 1,
+      sq: 'b1',
+      rotQuarter: 0,
+      rotationDeg: 0,
+      milesMask: 0x1f,
+      milesCount: 5,
+      seasonTag: 'S1CF',
+      cleanSeason: 'S1CF',
+      callsign: 'KATO',
+      cleanCallsign: 'KATO',
+      eloBefore: 1600,
+      eloAfter: 1642,
+      eloDelta: 42,
+      eloDeltaLabel: '+42',
+      matchesWon: 14,
+      matchesPlayed: 16,
+      totalUj: 2_480_000,
+      totalJoules: 2.48,
+      stateFingerprint: '0x3faa61ca0221a259',
+      leafIndex: 2,
+      anchorProtocol: 'IM1',
+      tr1BracketDigestHex: '40278DCC85158622',
+      rp1ReplayHashHex: '193DF695B600B6BE',
+      leafHashHex: 'AD076B7ACE484EEE97C451599E81188A',
+      merkleRootHex: 'E7B3C811CB0650D891BCDB01E62BEEDB',
+      crc32: 0x9a4d1ff9,
+      crc32Hex: '9A4D1FF9',
+      catalogId: 'ATST-01',
+      hasChancellorSeal: false,
+    });
+    expect(at01?.siblingHexes).toHaveLength(3);
+
+    const at02 = decodeAt1AttestationToken(CANONICAL_AT1_PENTATHLON_ATTESTATION_TOKEN);
+    expect(at02).not.toBeNull();
+    expect(at02).toMatchObject({
+      version: 1,
+      astrolabeTheme: 1,
+      laureateRank: 1,
+      proofDepth: 3,
+      sqIdx: 8,
+      sq: 'a3',
+      rotQuarter: 3,
+      rotationDeg: 270,
+      milesMask: 0x1f,
+      milesCount: 5,
+      seasonTag: 'S1RG',
+      cleanSeason: 'S1RG',
+      callsign: 'MIRA',
+      cleanCallsign: 'MIRA',
+      eloBefore: 1680,
+      eloAfter: 1736,
+      eloDelta: 56,
+      eloDeltaLabel: '+56',
+      matchesWon: 19,
+      matchesPlayed: 20,
+      totalUj: 5_120_000,
+      totalJoules: 5.12,
+      stateFingerprint: '0x7bc49012e855d301',
+      leafIndex: 5,
+      anchorProtocol: 'MP1',
+      tr1BracketDigestHex: '7F93E7B5C94B7EE9',
+      rp1ReplayHashHex: '8F5A4FC22C293358',
+      leafHashHex: '63437A358BA653BC2211B36D64C8E1D0',
+      merkleRootHex: '091D01AED501F3FF4F347F4309A1E4D2',
+      crc32: 0xcca6ecf4,
+      crc32Hex: 'CCA6ECF4',
+      catalogId: 'ATST-02',
+      hasChancellorSeal: false,
+    });
+
+    const toB64Url = (bytes: Uint8Array): string => {
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    };
+    const seal96 = new Uint8Array(96);
+    seal96[0] = 0xab;
+    const sealedAt01 = decodeAt1AttestationToken(
+      `${CANONICAL_AT1_DUEL_ATTESTATION_TOKEN}.${toB64Url(seal96)}`,
+    );
+    expect(sealedAt01?.hasChancellorSeal).toBe(true);
+    expect(sealedAt01?.chancellorPubHex?.startsWith('AB')).toBe(true);
+    expect(
+      decodeAt1AttestationToken(`${CANONICAL_AT1_DUEL_ATTESTATION_TOKEN}.${toB64Url(new Uint8Array(95))}`),
+    ).toBeNull();
+    expect(
+      decodeAt1AttestationToken(`${CANONICAL_AT1_DUEL_ATTESTATION_TOKEN}.${toB64Url(new Uint8Array(97))}`),
+    ).toBeNull();
+
+    // Re-CRC helper to verify Merkle inclusion / header validation catches semantic tampering even with valid CRC-32
+    const rawAt01Bin = atob(
+      CANONICAL_AT1_DUEL_ATTESTATION_TOKEN.slice(4)
+        .replace(/-/g, '+')
+        .replace(/_/g, '/')
+        .padEnd(Math.ceil((CANONICAL_AT1_DUEL_ATTESTATION_TOKEN.length - 4) / 4) * 4, '='),
+    );
+    const reCrcAt1 = (mutator: (b: Uint8Array) => void): string => {
+      const b = Uint8Array.from(rawAt01Bin, (c) => c.charCodeAt(0));
+      mutator(b);
+      let crc = 0xffffffff;
+      for (let i = 0; i < b.length - 4; i++) {
+        crc ^= b[i];
+        for (let k = 0; k < 8; k++) {
+          crc = (crc & 1) !== 0 ? (0xedb88320 ^ (crc >>> 1)) >>> 0 : (crc >>> 1) >>> 0;
+        }
+      }
+      new DataView(b.buffer).setUint32(b.length - 4, (crc ^ 0xffffffff) >>> 0, true);
+      return `AT1-${toB64Url(b)}`;
+    };
+
+    expect(decodeAt1AttestationToken(reCrcAt1((b) => { b[14] += 1; }))).toBeNull(); // ELO tamper breaks Merkle root
+    expect(decodeAt1AttestationToken(reCrcAt1((b) => { b[b.length - 25] ^= 0x01; }))).toBeNull(); // Sibling tamper breaks Merkle root
+    expect(decodeAt1AttestationToken(reCrcAt1((b) => { b[3] = 0x00; }))).toBeNull(); // milesMask = 0 rejected
+    expect(decodeAt1AttestationToken(reCrcAt1((b) => { b[36] = 8; }))).toBeNull(); // leafIndex >= (1 << proofDepth) rejected
+
+    const flipAt1 = CANONICAL_AT1_DUEL_ATTESTATION_TOKEN.endsWith('A') ? 'B' : 'A';
+    const tamperedAt1 = `${CANONICAL_AT1_DUEL_ATTESTATION_TOKEN.slice(0, -1)}${flipAt1}`;
+    expect(decodeAt1AttestationToken(tamperedAt1)).toBeNull();
+
+    for (const [s, h] of [
+      [`?at1=${CANONICAL_AT1_DUEL_ATTESTATION_TOKEN}`, ''],
+      ['', `#at1=${CANONICAL_AT1_DUEL_ATTESTATION_TOKEN}`],
+      [`?card=${CANONICAL_AT1_DUEL_ATTESTATION_TOKEN}`, ''],
+      ['', `#card=${CANONICAL_AT1_DUEL_ATTESTATION_TOKEN}`],
+    ] as const) {
+      const ctx = parseStoryCardContext(s, h);
+      expect(ctx?.format).toBe('AT1');
+      expect(ctx?.vcCatalogId).toBe('ATST-01');
+      expect(ctx?.elo).toBe(1642);
+      expect(ctx?.at1Summary?.merkleRootHex).toBe('E7B3C811CB0650D891BCDB01E62BEEDB');
+    }
+
+    const encAt1 = encodeURIComponent(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN);
+    expect(getVoxelCampUrl(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN)).toBe(
+      `https://voxelcamp.inspiredmile.com/?at1=${encAt1}`,
+    );
+    expect(getChessFighterMonumentUrl(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/#at1=${encAt1}`,
+    );
+    expect(getWaysongUrl(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN)).toBe(
+      `https://waysong.inspiredmile.com/#at1=${encAt1}`,
+    );
+    expect(getInspiredMileCardLedgerUrl(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN)).toBe(
+      `https://inspiredmile.com/card#at1=${encAt1}`,
+    );
+    expect(getBlueprintUsdzUrl(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/attestations/usdz?token=${encAt1}`,
+    );
+    expect(getBlueprintGlbUrl(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/attestations/glb?token=${encAt1}`,
+    );
+    expect(getBlueprintStlUrl(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/attestations/stl?token=${encAt1}`,
+    );
+    expect(getBlueprint3mfUrl(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/attestations/3mf?token=${encAt1}`,
+    );
+    expect(getAttestationDiplomaSvgUrl(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/attestations/diploma.svg?token=${encAt1}`,
+    );
+    expect(getAttestationDiplomaSvgUrl(tamperedAt1)).toBeNull();
   });
 });

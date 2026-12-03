@@ -12,6 +12,7 @@ import '@babylonjs/loaders';
 
 import { CARD_CATALOG } from './cards';
 import {
+  type VoxelCampAt1Summary,
   type VoxelCampDm1Summary,
   type VoxelCampMp1Summary,
   type VoxelCampPv1Summary,
@@ -37,7 +38,7 @@ import {
 
 export interface Vc1StagePropState {
   active: boolean;
-  protocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | 'PV2' | 'TR1' | 'RP1' | null;
+  protocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | 'PV2' | 'TR1' | 'RP1' | 'AT1' | null;
   catalogId: string | null;
   renderedBlocks: number;
   bondCount: number;
@@ -55,7 +56,7 @@ export interface VREngineOptions {
   canvas: HTMLCanvasElement;
   /** Optional Cross-Mile stage motif ('lantern', 'crown', 'rose', 'dagger', 'tempest', 'lute', 'mask', 'banner', 'ws1', 'vc1', or keyword). */
   initialMotif?: string | null;
-  /** Optional decoded VC1, WB1, SP1, MP1, DM1, PV1, PV2, TR1, or RP1 token materialized as a 3D Kruzhok/Sovereign stage prop. */
+  /** Optional decoded VC1, WB1, SP1, MP1, DM1, PV1, PV2, TR1, RP1, or AT1 token materialized as a 3D Kruzhok/Sovereign stage prop. */
   initialVc1?:
     | VoxelCampVc1Summary
     | VoxelCampWb1Summary
@@ -66,6 +67,7 @@ export interface VREngineOptions {
     | VoxelCampPv2Summary
     | VoxelCampTr1Summary
     | VoxelCampRp1Summary
+    | VoxelCampAt1Summary
     | null;
   /**
    * What the gallery is doing, as a message key and its variables (src/i18n/pages/viewer),
@@ -96,7 +98,7 @@ export class VRCardEngine {
   private vc1PropMeshes: Mesh[] = [];
   private vc1PropMaterials: StandardMaterial[] = [];
   private vc1PropTokenKey = '';
-  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | 'PV2' | 'TR1' | 'RP1' | null = null;
+  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | 'PV2' | 'TR1' | 'RP1' | 'AT1' | null = null;
   private vc1PropCatalogId: string | null = null;
   private vc1PropRenderedBlocks = 0;
   private vc1PropBondCount = 0;
@@ -401,6 +403,7 @@ export class VRCardEngine {
       | VoxelCampPv2Summary
       | VoxelCampTr1Summary
       | VoxelCampRp1Summary
+      | VoxelCampAt1Summary
       | null
       | undefined,
   ): Vc1StagePropState {
@@ -473,11 +476,188 @@ export class VRCardEngine {
     halo.material = haloMat;
     this.vc1PropMeshes.push(halo);
 
-    // Rotating turntable for the unpacked VC1 / WB1 / SP1 / MP1 / DM1 / PV1 / PV2 / TR1 / RP1 sculpture
+    // Rotating turntable for the unpacked VC1 / WB1 / SP1 / MP1 / DM1 / PV1 / PV2 / TR1 / RP1 / AT1 sculpture
     const turntable = new TransformNode('vc1-prop-turntable', this.scene);
     turntable.parent = root;
     turntable.position = new Vector3(0, 0.31, 0);
     this.vc1PropTurntable = turntable;
+
+    if ('merkleRootHex' in summary) {
+      // 3D AT1 Sovereign Merkle Astrolabe & Armillary Sphere:
+      // theme-tinted celestial dais + 3 nested Armillary meridian/ecliptic/horizon torus rings + radiant Merkle Root core crystal + 4×4 plinth bay pads highlighting the attested laureate square + Merkle branch proof nodes & struts
+      const daisMat = new StandardMaterial('at1-vr-dais-mat', this.scene);
+      if (summary.astrolabeTheme === 1) {
+        daisMat.diffuseColor = new Color3(0.07, 0.2, 0.42);
+        daisMat.emissiveColor = new Color3(0.03, 0.1, 0.24);
+      } else if (summary.astrolabeTheme === 2) {
+        daisMat.diffuseColor = new Color3(0.08, 0.3, 0.18);
+        daisMat.emissiveColor = new Color3(0.03, 0.14, 0.08);
+      } else if (summary.astrolabeTheme === 3) {
+        daisMat.diffuseColor = new Color3(0.11, 0.1, 0.16);
+        daisMat.emissiveColor = new Color3(0.05, 0.04, 0.09);
+      } else {
+        daisMat.diffuseColor = new Color3(0.18, 0.14, 0.06);
+        daisMat.emissiveColor = new Color3(0.08, 0.055, 0.02);
+      }
+      daisMat.specularColor = new Color3(0.5, 0.52, 0.56);
+      this.vc1PropMaterials.push(daisMat);
+
+      const astrolabeDais = MeshBuilder.CreateCylinder(
+        'at1-astrolabe-dais',
+        { height: 0.056, diameter: 0.74, tessellation: 24 },
+        this.scene,
+      );
+      astrolabeDais.parent = turntable;
+      astrolabeDais.position = new Vector3(0, 0.028, 0);
+      astrolabeDais.isPickable = false;
+      astrolabeDais.material = daisMat;
+      this.vc1PropMeshes.push(astrolabeDais);
+
+      const goldRingMat = new StandardMaterial('at1-vr-gold-ring', this.scene);
+      goldRingMat.diffuseColor = new Color3(1.0, 0.86, 0.3);
+      goldRingMat.emissiveColor = new Color3(0.76, 0.6, 0.14);
+      goldRingMat.specularColor = new Color3(0.95, 0.9, 0.55);
+      this.vc1PropMaterials.push(goldRingMat);
+
+      const cyanRingMat = new StandardMaterial('at1-vr-cyan-ring', this.scene);
+      cyanRingMat.diffuseColor = new Color3(0.18, 0.9, 1.0);
+      cyanRingMat.emissiveColor = new Color3(0.14, 0.78, 0.98);
+      cyanRingMat.specularColor = new Color3(0.5, 0.95, 1.0);
+      this.vc1PropMaterials.push(cyanRingMat);
+
+      const sphereCenterY = 0.295;
+      const merkleCore = MeshBuilder.CreateSphere(
+        'at1-merkle-root-core',
+        { diameter: 0.125, segments: 18 },
+        this.scene,
+      );
+      merkleCore.parent = turntable;
+      merkleCore.position = new Vector3(0, sphereCenterY, 0);
+      merkleCore.isPickable = false;
+      merkleCore.material = summary.astrolabeTheme === 1 ? cyanRingMat : goldRingMat;
+      this.vc1PropMeshes.push(merkleCore);
+
+      const ringSpecs = [
+        { diam: 0.42, thick: 0.016, rx: 0.36, ry: 0.0, rz: 0.18, mat: goldRingMat },
+        { diam: 0.35, thick: 0.014, rx: 1.12, ry: 0.58, rz: -0.32, mat: cyanRingMat },
+        { diam: 0.28, thick: 0.012, rx: -0.68, ry: 1.05, rz: 0.48, mat: goldRingMat },
+      ] as const;
+      ringSpecs.forEach((spec, rIdx) => {
+        const ring = MeshBuilder.CreateTorus(
+          `at1-armillary-ring-${rIdx}`,
+          { diameter: spec.diam, thickness: spec.thick, tessellation: 40 },
+          this.scene,
+        );
+        ring.parent = turntable;
+        ring.position = new Vector3(0, sphereCenterY, 0);
+        ring.rotation = new Vector3(spec.rx, spec.ry, spec.rz);
+        ring.isPickable = false;
+        ring.material = spec.mat;
+        this.vc1PropMeshes.push(ring);
+      });
+
+      const dimBayMat = new StandardMaterial('at1-vr-bay-dim', this.scene);
+      dimBayMat.diffuseColor = new Color3(0.14, 0.17, 0.22);
+      dimBayMat.emissiveColor = new Color3(0.02, 0.03, 0.045);
+      this.vc1PropMaterials.push(dimBayMat);
+
+      const step = 0.12;
+      for (let sqIdx = 0; sqIdx < 16; sqIdx++) {
+        const col = sqIdx & 3;
+        const row = (sqIdx >> 2) & 3;
+        const sq = `${String.fromCharCode(97 + col)}${row + 1}`;
+        const bx = (col - 1.5) * step;
+        const bz = (1.5 - row) * step;
+        const pad = MeshBuilder.CreateBox(
+          `at1-laureate-sq-${sq}`,
+          { width: 0.086, height: 0.01, depth: 0.086 },
+          this.scene,
+        );
+        pad.parent = turntable;
+        pad.position = new Vector3(bx, 0.058, bz);
+        pad.isPickable = false;
+        pad.material = sqIdx === summary.sqIdx ? goldRingMat : dimBayMat;
+        this.vc1PropMeshes.push(pad);
+      }
+
+      const lx = (summary.fileIdx - 1.5) * step;
+      const lz = (1.5 - summary.rankIdx) * step;
+      const pedH = 0.175;
+      const laureatePedestal = MeshBuilder.CreateCylinder(
+        'at1-laureate-pedestal',
+        { height: pedH, diameterTop: 0.038, diameterBottom: 0.056, tessellation: 8 },
+        this.scene,
+      );
+      laureatePedestal.parent = turntable;
+      laureatePedestal.position = new Vector3(lx, 0.06 + pedH * 0.5, lz);
+      laureatePedestal.rotation.y = (summary.rotQuarter * Math.PI) / 2;
+      laureatePedestal.isPickable = false;
+      laureatePedestal.material = goldRingMat;
+      this.vc1PropMeshes.push(laureatePedestal);
+
+      const laureateHalo = MeshBuilder.CreateTorus(
+        'at1-laureate-halo',
+        { diameter: 0.088, thickness: 0.012, tessellation: 24 },
+        this.scene,
+      );
+      laureateHalo.parent = turntable;
+      laureateHalo.position = new Vector3(lx, 0.06 + pedH + 0.018, lz);
+      laureateHalo.isPickable = false;
+      laureateHalo.material = cyanRingMat;
+      this.vc1PropMeshes.push(laureateHalo);
+
+      // Merkle proof leaf + sibling branch nodes ascending from the laureate pedestal into the Merkle root core
+      const nodePositions: Vector3[] = [];
+      const totalNodes = summary.proofDepth + 1;
+      const pStart = new Vector3(lx, 0.06 + pedH + 0.02, lz);
+      const pEnd = new Vector3(0, sphereCenterY, 0);
+      for (let i = 0; i < totalNodes; i++) {
+        const tFrac = i / Math.max(1, totalNodes);
+        const ang = (i * Math.PI) / 2 + summary.leafIndex * 0.45;
+        const arcR = (1 - tFrac) * 0.095;
+        const pos = Vector3.Lerp(pStart, pEnd, tFrac).add(
+          new Vector3(Math.cos(ang) * arcR, 0.025 * Math.sin(tFrac * Math.PI), Math.sin(ang) * arcR),
+        );
+        nodePositions.push(pos);
+        const node = MeshBuilder.CreateSphere(
+          `vc1-voxel-${i}`,
+          { diameter: i === 0 ? 0.044 : 0.036, segments: 12 },
+          this.scene,
+        );
+        node.parent = turntable;
+        node.position = pos;
+        node.isPickable = false;
+        node.material = i === 0 ? goldRingMat : cyanRingMat;
+        this.vc1PropMeshes.push(node);
+      }
+
+      for (let lvl = 0; lvl < summary.proofDepth; lvl++) {
+        const pA = nodePositions[lvl];
+        const pB = lvl + 1 < nodePositions.length ? nodePositions[lvl + 1] : pEnd;
+        const delta = pB.subtract(pA);
+        const len = delta.length();
+        if (len > 1e-4) {
+          const strut = MeshBuilder.CreateCylinder(
+            `vc1-bond-${lvl}`,
+            { height: len, diameter: 0.013, tessellation: 8 },
+            this.scene,
+          );
+          strut.parent = turntable;
+          strut.position = pA.add(pB).scale(0.5);
+          strut.rotationQuaternion = orientYAxisToDir(delta.scale(1 / len));
+          strut.isPickable = false;
+          strut.material = (((summary.leafIndex >> lvl) & 1) === 0) ? goldRingMat : cyanRingMat;
+          this.vc1PropMeshes.push(strut);
+        }
+      }
+
+      this.vc1PropTokenKey = summary.token;
+      this.vc1PropProtocol = 'AT1';
+      this.vc1PropCatalogId = summary.catalogId;
+      this.vc1PropRenderedBlocks = summary.proofDepth + 1;
+      this.vc1PropBondCount = summary.proofDepth;
+      return this.getVc1PropState();
+    }
 
     if ('rleStream' in summary) {
       // 3D RP1 Brass Replay Cartridge & Rotating Mechanical Zoetrope Drum:

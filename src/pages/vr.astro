@@ -155,6 +155,17 @@ import BaseLayout from '../layouts/BaseLayout.astro';
               <span aria-hidden="true">&#x2197;</span>
             </a>
             <a
+              id="vr-link-diploma-svg"
+              data-vr-diploma-svg-link
+              href="https://chessfighter.inspiredmile.com/ws/attestations/diploma.svg"
+              target="_blank"
+              rel="noopener"
+              class="hidden min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-gold-400/60 bg-obsidian-900/90 text-gold-200 hover:border-gold-300 transition-colors whitespace-nowrap"
+            >
+              <span lang="en" dir="ltr" data-proper-name translate="no">Diploma SVG</span>
+              <span aria-hidden="true">&#x2197;</span>
+            </a>
+            <a
               id="vr-link-waysong"
               href="https://waysong.inspiredmile.com/"
               target="_blank"
@@ -295,6 +306,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     const linkCharterSvg = document.getElementById('vr-link-charter-svg') as HTMLAnchorElement | null;
     const linkWallchartSvg = document.getElementById('vr-link-wallchart-svg') as HTMLAnchorElement | null;
     const linkStoryboardSvg = document.getElementById('vr-link-storyboard-svg') as HTMLAnchorElement | null;
+    const linkDiplomaSvg = document.getElementById('vr-link-diploma-svg') as HTMLAnchorElement | null;
     const linkWaysong = document.getElementById('vr-link-waysong') as HTMLAnchorElement | null;
     const linkLedger = document.getElementById('vr-link-ledger') as HTMLAnchorElement | null;
     const motifButtons = document.querySelectorAll<HTMLButtonElement>('[data-vr-motif]');
@@ -352,6 +364,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       (window as any).__sonnetVrPv2Prop = state.protocol === 'PV2' ? state : null;
       (window as any).__sonnetVrTr1Prop = state.protocol === 'TR1' ? state : null;
       (window as any).__sonnetVrRp1Prop = state.protocol === 'RP1' ? state : null;
+      (window as any).__sonnetVrAt1Prop = state.protocol === 'AT1' ? state : null;
     }
 
     function syncCrossMileBanner(): {
@@ -365,7 +378,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['pv1Summary']
         | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['pv2Summary']
         | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['tr1Summary']
-        | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['rp1Summary'];
+        | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['rp1Summary']
+        | NonNullable<ReturnType<typeof parseVrCrossMileContext>>['at1Summary'];
     } {
       const ctx = parseVrCrossMileContext(window.location, window.localStorage);
       if (!ctx) {
@@ -447,6 +461,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           'https://chessfighter.inspiredmile.com/ws/replays/storyboard.svg';
         togglePill(linkStoryboardSvg, Boolean(ctx.storyboardSvgHref));
       }
+      if (linkDiplomaSvg) {
+        linkDiplomaSvg.href =
+          ctx.diplomaSvgHref ??
+          'https://chessfighter.inspiredmile.com/ws/attestations/diploma.svg';
+        togglePill(linkDiplomaSvg, Boolean(ctx.diplomaSvgHref));
+      }
       if (linkWaysong) linkWaysong.href = ctx.waysongHref;
       if (linkLedger) linkLedger.href = ctx.ledgerHref;
 
@@ -454,6 +474,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       return {
         motif: ctx.stageMotif,
         vc1:
+          ctx.at1Summary ??
           ctx.rp1Summary ??
           ctx.tr1Summary ??
           ctx.pv2Summary ??

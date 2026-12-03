@@ -588,7 +588,7 @@ test.describe('Theatre IMP1 Smart Plinth: BLE GATT, Quest 3 WebXR & 5-Device Sui
         await checkTargets('#pair-ble-plinth, #scan-cftag-cam, #toggle-virtual-plinth, #restart');
         await checkTargets('#plinth-grid [data-plinth-sq]');
         await checkTargets('#plinth-seat-card, #plinth-seat-ws1, #plinth-lift-card, #plinth-stamp-ndef, [data-plinth-rot]');
-        await checkTargets('#cftag-synth-slot-0, #cftag-synth-slot-3, #cftag-opt-pose, #cftag-chirp-beam, #cftag-p2p-sync, #cftag-synth-rot button');
+        await checkTargets('#cftag-synth-slot-0, #cftag-synth-slot-3, #cftag-opt-pose, #cftag-chirp-beam, #cftag-p2p-sync, #cftag-hid-sync, #cftag-synth-rot button');
       }
 
       expect(errors, `${device.name} errors:\n${errors.join('\n')}`).toEqual([]);

@@ -14,6 +14,7 @@
 
 import {
   type SovereignCardSummary,
+  type VoxelCampAt1Summary,
   type VoxelCampDm1Summary,
   type VoxelCampMp1Summary,
   type VoxelCampPv1Summary,
@@ -24,6 +25,7 @@ import {
   type VoxelCampVc1Op,
   type VoxelCampVc1Summary,
   type VoxelCampWb1Summary,
+  decodeAt1AttestationToken,
   decodeDm1DioramaToken,
   decodeMp1ManuscriptToken,
   decodePv1PassportToken,
@@ -35,6 +37,7 @@ import {
   decodeVoxelCampVc1Token,
   decodeVoxelCampWb1Token,
   extractDigiCardToken,
+  getAttestationDiplomaSvgUrl,
   getBlueprint3mfUrl,
   getBlueprintGlbUrl,
   getBlueprintStlUrl,
@@ -423,6 +426,7 @@ export interface VrCrossMileContext {
   pv2Summary?: VoxelCampPv2Summary | null;
   tr1Summary?: VoxelCampTr1Summary | null;
   rp1Summary?: VoxelCampRp1Summary | null;
+  at1Summary?: VoxelCampAt1Summary | null;
   vc1Ops?: VoxelCampVc1Op[];
   keyword?: string;
   seed?: number;
@@ -437,6 +441,7 @@ export interface VrCrossMileContext {
   charterSvgHref?: string | null;
   wallchartSvgHref?: string | null;
   storyboardSvgHref?: string | null;
+  diplomaSvgHref?: string | null;
   chessHref: string;
   waysongHref: string;
   ledgerHref: string;
@@ -447,6 +452,7 @@ export interface VrCrossMileContext {
  *
  * Supported URL / hash forms:
  * - `?vc=VC1-...`, `#vc=VC1-...`, `?card=VC1-...`, `#card=VC1-...`
+ * - `?at1=AT1-...`, `#at1=AT1-...`, `?card=AT1-...`, `#card=AT1-...`
  * - `?rp1=RP1-...`, `#rp1=RP1-...`, `?card=RP1-...`, `#card=RP1-...`
  * - `?tr1=TR1-...`, `#tr1=TR1-...`, `?card=TR1-...`, `#card=TR1-...`
  * - `?card=WS1-...`, `#card=WS1-...`, `?ws=WS1-...`, `#ws=WS1-...`
@@ -475,6 +481,8 @@ export function parseVrCrossMileContext(
       extractDigiCardToken(searchParams.get('mp1')) ??
       extractDigiCardToken(searchParams.get('dm')) ??
       extractDigiCardToken(searchParams.get('dm1')) ??
+      extractDigiCardToken(searchParams.get('at1')) ??
+      extractDigiCardToken(searchParams.get('at')) ??
       extractDigiCardToken(searchParams.get('rp1')) ??
       extractDigiCardToken(searchParams.get('rp')) ??
       extractDigiCardToken(searchParams.get('tr1')) ??
@@ -492,6 +500,8 @@ export function parseVrCrossMileContext(
       extractDigiCardToken(hashParams.get('mp1')) ??
       extractDigiCardToken(hashParams.get('dm')) ??
       extractDigiCardToken(hashParams.get('dm1')) ??
+      extractDigiCardToken(hashParams.get('at1')) ??
+      extractDigiCardToken(hashParams.get('at')) ??
       extractDigiCardToken(hashParams.get('rp1')) ??
       extractDigiCardToken(hashParams.get('rp')) ??
       extractDigiCardToken(hashParams.get('tr1')) ??
@@ -517,22 +527,30 @@ export function parseVrCrossMileContext(
         /* ignore quota / private mode */
       }
       const summary = decodeSovereignDigiCard(cardToken);
-      const isRp1 = summary?.format === 'RP1' || cardToken.startsWith('RP1-');
-      const isTr1 = !isRp1 && (summary?.format === 'TR1' || cardToken.startsWith('TR1-'));
+      const isAt1 = summary?.format === 'AT1' || cardToken.startsWith('AT1-');
+      const isRp1 = !isAt1 && (summary?.format === 'RP1' || cardToken.startsWith('RP1-'));
+      const isTr1 =
+        !isAt1 && !isRp1 && (summary?.format === 'TR1' || cardToken.startsWith('TR1-'));
       const isPv2 =
-        !isRp1 && !isTr1 && (summary?.format === 'PV2' || cardToken.startsWith('PV2-'));
+        !isAt1 &&
+        !isRp1 &&
+        !isTr1 &&
+        (summary?.format === 'PV2' || cardToken.startsWith('PV2-'));
       const isPv1 =
+        !isAt1 &&
         !isRp1 &&
         !isTr1 &&
         !isPv2 &&
         (summary?.format === 'PV1' || cardToken.startsWith('PV1-'));
       const isDm1 =
+        !isAt1 &&
         !isRp1 &&
         !isTr1 &&
         !isPv2 &&
         !isPv1 &&
         (summary?.format === 'DM1' || cardToken.startsWith('DM1-'));
       const isMp1 =
+        !isAt1 &&
         !isRp1 &&
         !isTr1 &&
         !isPv2 &&
@@ -540,6 +558,7 @@ export function parseVrCrossMileContext(
         !isDm1 &&
         (summary?.format === 'MP1' || cardToken.startsWith('MP1-'));
       const isSp1 =
+        !isAt1 &&
         !isRp1 &&
         !isTr1 &&
         !isPv2 &&
@@ -548,6 +567,7 @@ export function parseVrCrossMileContext(
         !isMp1 &&
         (summary?.format === 'SP1' || cardToken.startsWith('SP1-'));
       const isWb1 =
+        !isAt1 &&
         !isRp1 &&
         !isTr1 &&
         !isPv2 &&
@@ -557,6 +577,7 @@ export function parseVrCrossMileContext(
         !isSp1 &&
         (summary?.format === 'WB1' || cardToken.startsWith('WB1-'));
       const isVc1 =
+        isAt1 ||
         isRp1 ||
         isTr1 ||
         isPv2 ||
@@ -579,6 +600,7 @@ export function parseVrCrossMileContext(
       const stageMotif: Exclude<CrossMileStageMotif, 'default'> =
         explicitMotif !== 'default' ? explicitMotif : defaultCardMotif;
 
+      const at1Summary = isAt1 ? decodeAt1AttestationToken(cardToken) : null;
       const rp1Summary = isRp1 ? decodeRp1ReplayToken(cardToken) : null;
       const tr1Summary = isTr1 ? decodeTr1BracketToken(cardToken) : null;
       const pv2Summary = isPv2 ? decodePv2ConvoyToken(cardToken) : null;
@@ -587,52 +609,57 @@ export function parseVrCrossMileContext(
       const mp1Summary = isMp1 ? decodeMp1ManuscriptToken(cardToken) : null;
       const sp1Summary = isSp1 ? decodeSp1Token(cardToken) : null;
       const baseChip =
-        isRp1 && rp1Summary
-          ? `RP1 · ${rp1Summary.catalogId} · ${rp1Summary.totalFrames}f@${rp1Summary.tickRateHz}Hz · ${rp1Summary.callsignsLabel} · #${rp1Summary.replayHash.slice(0, 8)}`
-          : isTr1 && tr1Summary
-            ? `TR1 · ${tr1Summary.catalogId} · ${tr1Summary.entrantCount}-seed · ★ ${tr1Summary.championCallsign} · #${tr1Summary.bracketHash.slice(0, 8)}`
-            : isPv2 && pv2Summary
-              ? `PV2 · ${pv2Summary.catalogId} · ${pv2Summary.memberCount} members · ${pv2Summary.formationName} · #${pv2Summary.charterHash.slice(0, 8)}`
-              : isPv1 && pv1Summary
-                ? `PV1 · ${pv1Summary.catalogId} · ${pv1Summary.slotCount}/7 slots · ${pv1Summary.milesCount}/5 miles · ${(pv1Summary.totalUj / 1_000_000).toFixed(2)} J`
-                : isDm1 && dm1Summary
-                  ? `DM1 · ${dm1Summary.catalogId} · ${dm1Summary.occupiedCount}/16 bays · ${dm1Summary.squaresLabel}`
-                  : isMp1 && mp1Summary
-                    ? `MP1 · ${mp1Summary.categoryName} · ${mp1Summary.authorTag} · R² ${(mp1Summary.rSquaredBp / 10000).toFixed(4)} · N=${mp1Summary.nTrials}`
-                    : isSp1 && sp1Summary
-                      ? `SP1 · ${sp1Summary.catalogId} · ${sp1Summary.slotCount}/6 slots · SYN ${sp1Summary.synthesizedCount}/4`
-                      : isWb1 && summary
-                        ? `WB1 · ${summary.vcCatalogId ?? 'WB-01'} · ${summary.vcVoxelCount ?? 0} cells · ${summary.wb1BondCount ?? 0} bonds`
-                        : isVc1 && summary
-                          ? `VC1 · ${summary.vcCatalogId ?? 'VC-01'} · ${summary.vcSovereignRank ?? 'Wayfarer Apprentice'} · ${summary.vcMasteredCount ?? 0}/12`
-                          : isWs1 && summary
-                            ? `WS1 · ${summary.waysongTransit ?? 'Footpath'} · ${(summary.waysongMiles ?? 0).toFixed(2)} mi · ${summary.waysongScore ?? 0} pts · #${summary.uid}`
-                            : summary
-                              ? `${summary.format} · #${summary.uid} · ${summary.elo} ELO · ${summary.rarity}`
-                              : cardToken.slice(0, 20);
+        isAt1 && at1Summary
+          ? `AT1 · ${at1Summary.catalogId} · ${at1Summary.cleanSeason} · ★ ${at1Summary.cleanCallsign} · ELO ${at1Summary.eloAfter} (${at1Summary.eloDeltaLabel}) · #${at1Summary.merkleRootHex.slice(0, 8)}`
+          : isRp1 && rp1Summary
+            ? `RP1 · ${rp1Summary.catalogId} · ${rp1Summary.totalFrames}f@${rp1Summary.tickRateHz}Hz · ${rp1Summary.callsignsLabel} · #${rp1Summary.replayHash.slice(0, 8)}`
+            : isTr1 && tr1Summary
+              ? `TR1 · ${tr1Summary.catalogId} · ${tr1Summary.entrantCount}-seed · ★ ${tr1Summary.championCallsign} · #${tr1Summary.bracketHash.slice(0, 8)}`
+              : isPv2 && pv2Summary
+                ? `PV2 · ${pv2Summary.catalogId} · ${pv2Summary.memberCount} members · ${pv2Summary.formationName} · #${pv2Summary.charterHash.slice(0, 8)}`
+                : isPv1 && pv1Summary
+                  ? `PV1 · ${pv1Summary.catalogId} · ${pv1Summary.slotCount}/7 slots · ${pv1Summary.milesCount}/5 miles · ${(pv1Summary.totalUj / 1_000_000).toFixed(2)} J`
+                  : isDm1 && dm1Summary
+                    ? `DM1 · ${dm1Summary.catalogId} · ${dm1Summary.occupiedCount}/16 bays · ${dm1Summary.squaresLabel}`
+                    : isMp1 && mp1Summary
+                      ? `MP1 · ${mp1Summary.categoryName} · ${summary?.mp1Summary?.authorTag ?? mp1Summary.authorTag} · R² ${(mp1Summary.rSquaredBp / 10000).toFixed(4)} · N=${mp1Summary.nTrials}`
+                      : isSp1 && sp1Summary
+                        ? `SP1 · ${sp1Summary.catalogId} · ${sp1Summary.slotCount}/6 slots · SYN ${sp1Summary.synthesizedCount}/4`
+                        : isWb1 && summary
+                          ? `WB1 · ${summary.vcCatalogId ?? 'WB-01'} · ${summary.vcVoxelCount ?? 0} cells · ${summary.wb1BondCount ?? 0} bonds`
+                          : isVc1 && summary
+                            ? `VC1 · ${summary.vcCatalogId ?? 'VC-01'} · ${summary.vcSovereignRank ?? 'Wayfarer Apprentice'} · ${summary.vcMasteredCount ?? 0}/12`
+                            : isWs1 && summary
+                              ? `WS1 · ${summary.waysongTransit ?? 'Footpath'} · ${(summary.waysongMiles ?? 0).toFixed(2)} mi · ${summary.waysongScore ?? 0} pts · #${summary.uid}`
+                              : summary
+                                ? `${summary.format} · #${summary.uid} · ${summary.elo} ELO · ${summary.rarity}`
+                                : cardToken.slice(0, 20);
       const chipText = cleanKeyword ? `${baseChip} · [${cleanKeyword}]` : baseChip;
 
       const storyHash = cleanKeyword ? `#tale=${encodeURIComponent(cleanKeyword)}${seedSuffix}` : '';
-      const paramName = isRp1
-        ? 'rp1'
-        : isTr1
-          ? 'tr1'
-          : isPv2
-            ? 'pv2'
-            : isPv1
-              ? 'pv'
-              : isDm1
-                ? 'dm'
-                : isMp1
-                  ? 'mp'
-                  : isSp1
-                    ? 'sp'
-                    : isWb1
-                      ? 'wb1'
-                      : isVc1
-                        ? 'vc'
-                        : 'card';
+      const paramName = isAt1
+        ? 'at1'
+        : isRp1
+          ? 'rp1'
+          : isTr1
+            ? 'tr1'
+            : isPv2
+              ? 'pv2'
+              : isPv1
+                ? 'pv'
+                : isDm1
+                  ? 'dm'
+                  : isMp1
+                    ? 'mp'
+                    : isSp1
+                      ? 'sp'
+                      : isWb1
+                        ? 'wb1'
+                        : isVc1
+                          ? 'vc'
+                          : 'card';
       const vc1Summary =
+        !isAt1 &&
         !isRp1 &&
         !isTr1 &&
         !isPv2 &&
@@ -660,6 +687,7 @@ export function parseVrCrossMileContext(
         pv2Summary,
         tr1Summary,
         rp1Summary,
+        at1Summary,
         vc1Ops: vc1Summary ? getEffectiveVc1RenderOps(vc1Summary) : undefined,
         keyword: cleanKeyword || undefined,
         seed: seedNum,
@@ -674,6 +702,7 @@ export function parseVrCrossMileContext(
         charterSvgHref: isPv2 ? getConvoyCharterSvgUrl(cardToken) : null,
         wallchartSvgHref: isTr1 ? getBracketWallchartSvgUrl(cardToken) : null,
         storyboardSvgHref: isRp1 ? getReplayStoryboardSvgUrl(cardToken) : null,
+        diplomaSvgHref: isAt1 ? getAttestationDiplomaSvgUrl(cardToken) : null,
         chessHref: isVc1
           ? getChessFighterMonumentUrl(cardToken)
           : getChessFighterStoryUrl(1, cardToken),

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CANONICAL_AT1_DUEL_ATTESTATION_TOKEN,
+  CANONICAL_AT1_PENTATHLON_ATTESTATION_TOKEN,
   CANONICAL_CFS1_OFFER_TOKEN,
   CANONICAL_DM1_SHOWCASE_TOKEN,
   CANONICAL_MP1_WETLAB_TOKEN,
@@ -469,7 +471,7 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
     dmPlinth.setUrlCrossMileToken(CANONICAL_DM1_SHOWCASE_TOKEN);
     dmPlinth.activateVirtualSync();
     const dmSnap = dmPlinth.snapshot();
-    expect(dmSnap.firmware).toBe('0.7.4-virtual');
+    expect(dmSnap.firmware).toBe('0.7.5-virtual');
     expect(dmSnap.resonance.kind).toBe('vc1');
     expect(dmSnap.resonance.dm1?.catalogId).toBe('DM-5MIL');
     expect(dmSnap.squares.c3.led).toEqual({ sq: 'c3', rgb: SK6812_COLORS.meijiBrass, mode: 'breathe' });
@@ -589,7 +591,7 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
       imp: 1,
       ev: 'chirp_ack',
       ok: true,
-      fw: '0.7.4',
+      fw: '0.7.5',
       profile: 'audible-harp',
       token: CANONICAL_TR1_FINAL_FOUR_TOKEN,
       frames: Math.ceil(CANONICAL_TR1_FINAL_FOUR_TOKEN.length / 16),
@@ -654,7 +656,7 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
       imp: 1,
       ev: 'p2p_ack',
       ok: true,
-      fw: '0.7.4',
+      fw: '0.7.5',
       peer: 'KATO',
       frame: 720,
       rttUs: 420,
@@ -678,5 +680,92 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
       frame: 720,
       rtt_us: 420,
     });
+
+    // Seat AT1 Sovereign Merkle Attestation (ATST-02, sq=a3) -> lights attested square a3 (gold pulse), stamps AT1 NDEF, and runs 120 Hz Gamepad / WebMIDI hid_pad -> hid_ack sync (fw 0.7.5-virtual)
+    await dmPlinth.injectLine(
+      JSON.stringify({ imp: 1, ev: 'place', sq: 'd4', at1: CANONICAL_AT1_PENTATHLON_ATTESTATION_TOKEN, rot: 0 }),
+    );
+    const at1Snap = dmPlinth.snapshot();
+    expect(at1Snap.resonance.kind).toBe('vc1');
+    expect(at1Snap.resonance.at1?.catalogId).toBe('ATST-02');
+    expect(at1Snap.resonance.at1?.sq).toBe('a3');
+    expect(at1Snap.squares.d4.led).toEqual({
+      sq: 'd4',
+      rgb: SK6812_COLORS.gold,
+      mode: 'pulse',
+    });
+    expect(at1Snap.squares.a3.led).toEqual({
+      sq: 'a3',
+      rgb: SK6812_COLORS.gold,
+      mode: 'pulse',
+    });
+
+    const at1NdefAck = await dmPlinth.stampSeatedCard('d4', CANONICAL_AT1_DUEL_ATTESTATION_TOKEN);
+    expect(at1NdefAck).toEqual({ imp: 1, ev: 'ack', cmd: 'write_ndef', sq: 'd4', ok: true, err: undefined });
+    expect(dmPlinth.snapshot().squares.d4.im).toBe(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN);
+
+    const hidAck = await dmPlinth.syncHidTurntablePad();
+    expect(hidAck).toEqual({
+      imp: 1,
+      ev: 'hid_ack',
+      ok: true,
+      p1: 40,
+      p2: 128,
+      jog: 90,
+      rot: 90,
+      tick_hz: 120,
+      fw: '0.7.5-virtual',
+      err: undefined,
+    });
+    expect(dmPlinth.snapshot().hidPad).toEqual({
+      synced: true,
+      p1: 40,
+      p2: 128,
+      jog: 90,
+      bpm: 120,
+      rot: 90,
+      tickHz: 120,
+      acked: true,
+    });
+    const hidTx = dmPlinth
+      .snapshot()
+      .telemetry.find((t) => t.dir === 'tx' && t.line.includes('"cmd":"hid_pad"'));
+    expect(hidTx).toBeDefined();
+    expect(JSON.parse(hidTx!.line)).toEqual({
+      imp: 1,
+      cmd: 'hid_pad',
+      p1: 40,
+      p2: 128,
+      jog: 90,
+      bpm: 120,
+    });
+
+    const padAck = await dmPlinth.ingestGamepadCue({
+      axes: [-0.5, 0],
+      buttons: [{ pressed: false }, { pressed: false }, { pressed: true }, { pressed: false }],
+    });
+    expect(padAck).toMatchObject({
+      ev: 'hid_ack',
+      ok: true,
+      p1: 64,
+      p2: 128,
+      jog: 270,
+      rot: 270,
+      tick_hz: 120,
+      fw: '0.7.5-virtual',
+    });
+
+    const midiAck = await dmPlinth.ingestMidiCue([0x90, 61, 100]);
+    expect(midiAck).toMatchObject({
+      ev: 'hid_ack',
+      ok: true,
+      p1: 61,
+      p2: 200,
+      jog: 90,
+      rot: 90,
+      tick_hz: 120,
+      fw: '0.7.5-virtual',
+    });
+    expect(await dmPlinth.ingestMidiCue([0x80, 61, 0])).toBeNull();
   });
 });
