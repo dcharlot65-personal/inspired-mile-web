@@ -478,6 +478,17 @@ const ko: Record<string, string> = {
   'notice.aiJudges': '심판은 인공지능이 맡아요. 이 기기에서 실행되는 {model} 모델이에요. 상대는 미리 쓰인 시를 내는 프로그램이에요.',
   'notice.none': '이 결투에서는 인공지능이 시를 내지도, 심사하지도 않아요. 상대는 미리 쓰인 시를 내는 프로그램이고, 규칙으로 심사해요.',
   'notice.online': '온라인 결투에서는 다른 플레이어가 상대이고, 저희 서버가 정해진 규칙으로 두 사람의 시를 심사해요. 온라인 결투에서는 인공지능이 시를 내지도, 심사하지도 않아요.',
+  'phygital.optPose': '광학 자세 동기화',
+  'phygital.chirpBeam': '음향 신호 전송',
+  'phygital.p2pSync': '피어 받침대 동기화',
+  'phygital.hidSync': '120Hz 입력 동기화',
+  'phygital.charterSvg': '호송 헌장 SVG',
+  'phygital.wallchartSvg': '대진표 벽보 SVG',
+  'phygital.storyboardSvg': '리플레이 스토리보드 SVG',
+  'phygital.diplomaSvg': '계관 증서 SVG',
+  'phygital.cap.ready': '지원 연결',
+  'phygital.cap.blocked': '브라우저 제한',
+  'phygital.cap.lite': '경량 3D 활성',
 };
 
 export default ko;

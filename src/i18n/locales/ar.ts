@@ -478,6 +478,17 @@ const ar: Record<string, string> = {
   'notice.aiJudges': 'الحكم ذكاء اصطناعي: {model}، وهو نموذج يعمل على هذا الجهاز. وتواجه خصم الأبيات المكتوبة، وهو برنامج يلعب أبياتًا أُعدّت مسبقًا.',
   'notice.none': 'لا يلعب ذكاء اصطناعي في هذه المبارزة ولا يحكم فيها. تواجه خصم الأبيات المكتوبة، وهو برنامج يلعب أبياتًا أُعدّت مسبقًا، ويكون الحكم بالقواعد.',
   'notice.online': 'في المبارزة عبر الإنترنت يكون خصمك لاعبًا آخر، ويحكم خادمنا على أبيات الطرفين بقواعد ثابتة. ولا يلعب ذكاء اصطناعي فيها ولا يحكم.',
+  'phygital.optPose': 'مزامنة الوضعية البصرية',
+  'phygital.chirpBeam': 'حزمة الصوت CF-CHIRP',
+  'phygital.p2pSync': 'مزامنة القاعدة النظيرة P2P',
+  'phygital.hidSync': 'مزامنة HID بتردد 120Hz',
+  'phygital.charterSvg': 'ميثاق القافلة SVG',
+  'phygital.wallchartSvg': 'مخطط البطولة SVG',
+  'phygital.storyboardSvg': 'لوحة الإعادة SVG',
+  'phygital.diplomaSvg': 'شهادة الفائز SVG',
+  'phygital.cap.ready': 'جاهز في هذا المتصفح',
+  'phygital.cap.blocked': 'قيود المتصفح',
+  'phygital.cap.lite': 'الوضع الخفيف 3D نشط',
 };
 
 export default ar;

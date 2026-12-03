@@ -25,6 +25,7 @@ import {
   type VoxelCampVc1Op,
   type VoxelCampVc1Summary,
   type VoxelCampWb1Summary,
+  appendSisterMileLang,
   decodeAt1AttestationToken,
   decodeDm1DioramaToken,
   decodeMp1ManuscriptToken,
@@ -37,6 +38,8 @@ import {
   decodeVoxelCampVc1Token,
   decodeVoxelCampWb1Token,
   extractDigiCardToken,
+  formatCallsignWithAlias,
+  formatRp1CallsignsWithAlias,
   getAttestationDiplomaSvgUrl,
   getBlueprint3mfUrl,
   getBlueprintGlbUrl,
@@ -51,6 +54,8 @@ import {
   getReplayStoryboardSvgUrl,
   getVoxelCampUrl,
   getWaysongUrl,
+  resolveActiveCrossMileAlias,
+  resolveCrossMileLocale,
 } from './story-mode';
 
 export type CrossMileStageMotif =
@@ -427,6 +432,7 @@ export interface VrCrossMileContext {
   tr1Summary?: VoxelCampTr1Summary | null;
   rp1Summary?: VoxelCampRp1Summary | null;
   at1Summary?: VoxelCampAt1Summary | null;
+  displayName?: string | null;
   vc1Ops?: VoxelCampVc1Op[];
   keyword?: string;
   seed?: number;
@@ -465,11 +471,17 @@ export interface VrCrossMileContext {
 export function parseVrCrossMileContext(
   loc: { search?: string; hash?: string } | null | undefined,
   storage?: Pick<Storage, 'setItem'> | null,
+  langOverride?: string | null,
 ): VrCrossMileContext | null {
   if (!loc) return null;
   try {
     const searchParams = new URLSearchParams(loc.search ?? '');
     const hashParams = new URLSearchParams((loc.hash ?? '').replace(/^#/, ''));
+    const displayName = resolveActiveCrossMileAlias(undefined, loc);
+    const urlLang = resolveCrossMileLocale(langOverride, loc);
+    const explicitUrlLang = resolveCrossMileLocale(undefined, loc);
+    const aliasQuerySuffix = displayName ? `&alias=${encodeURIComponent(displayName)}` : '';
+    const langQuerySuffix = explicitUrlLang ? `&lang=${encodeURIComponent(explicitUrlLang)}` : '';
 
     const cardToken =
       extractDigiCardToken(searchParams.get('card')) ??
@@ -600,9 +612,25 @@ export function parseVrCrossMileContext(
       const stageMotif: Exclude<CrossMileStageMotif, 'default'> =
         explicitMotif !== 'default' ? explicitMotif : defaultCardMotif;
 
-      const at1Summary = isAt1 ? decodeAt1AttestationToken(cardToken) : null;
-      const rp1Summary = isRp1 ? decodeRp1ReplayToken(cardToken) : null;
-      const tr1Summary = isTr1 ? decodeTr1BracketToken(cardToken) : null;
+      const rawAt1Summary = isAt1 ? decodeAt1AttestationToken(cardToken) : null;
+      const rawRp1Summary = isRp1 ? decodeRp1ReplayToken(cardToken) : null;
+      const rawTr1Summary = isTr1 ? decodeTr1BracketToken(cardToken) : null;
+      const at1Summary =
+        rawAt1Summary && displayName ? { ...rawAt1Summary, displayName } : rawAt1Summary;
+      const rp1Summary =
+        rawRp1Summary && displayName ? { ...rawRp1Summary, displayName } : rawRp1Summary;
+      const tr1Summary =
+        rawTr1Summary && displayName ? { ...rawTr1Summary, displayName } : rawTr1Summary;
+      const summaryWithAlias =
+        summary && displayName
+          ? {
+              ...summary,
+              displayName,
+              ...(at1Summary ? { at1Summary } : {}),
+              ...(rp1Summary ? { rp1Summary } : {}),
+              ...(tr1Summary ? { tr1Summary } : {}),
+            }
+          : summary;
       const pv2Summary = isPv2 ? decodePv2ConvoyToken(cardToken) : null;
       const pv1Summary = isPv1 ? decodePv1PassportToken(cardToken) : null;
       const dm1Summary = isDm1 ? decodeDm1DioramaToken(cardToken) : null;
@@ -610,11 +638,11 @@ export function parseVrCrossMileContext(
       const sp1Summary = isSp1 ? decodeSp1Token(cardToken) : null;
       const baseChip =
         isAt1 && at1Summary
-          ? `AT1 · ${at1Summary.catalogId} · ${at1Summary.cleanSeason} · ★ ${at1Summary.cleanCallsign} · ELO ${at1Summary.eloAfter} (${at1Summary.eloDeltaLabel}) · #${at1Summary.merkleRootHex.slice(0, 8)}`
+          ? `AT1 · ${at1Summary.catalogId} · ${at1Summary.cleanSeason} · ★ ${formatCallsignWithAlias(at1Summary.cleanCallsign, displayName)} · ELO ${at1Summary.eloAfter} (${at1Summary.eloDeltaLabel}) · #${at1Summary.merkleRootHex.slice(0, 8)}`
           : isRp1 && rp1Summary
-            ? `RP1 · ${rp1Summary.catalogId} · ${rp1Summary.totalFrames}f@${rp1Summary.tickRateHz}Hz · ${rp1Summary.callsignsLabel} · #${rp1Summary.replayHash.slice(0, 8)}`
+            ? `RP1 · ${rp1Summary.catalogId} · ${rp1Summary.totalFrames}f@${rp1Summary.tickRateHz}Hz · ${formatRp1CallsignsWithAlias(rp1Summary, displayName)} · #${rp1Summary.replayHash.slice(0, 8)}`
             : isTr1 && tr1Summary
-              ? `TR1 · ${tr1Summary.catalogId} · ${tr1Summary.entrantCount}-seed · ★ ${tr1Summary.championCallsign} · #${tr1Summary.bracketHash.slice(0, 8)}`
+              ? `TR1 · ${tr1Summary.catalogId} · ${tr1Summary.entrantCount}-seed · ★ ${formatCallsignWithAlias(tr1Summary.championCallsign, displayName)} · #${tr1Summary.bracketHash.slice(0, 8)}`
               : isPv2 && pv2Summary
                 ? `PV2 · ${pv2Summary.catalogId} · ${pv2Summary.memberCount} members · ${pv2Summary.formationName} · #${pv2Summary.charterHash.slice(0, 8)}`
                 : isPv1 && pv1Summary
@@ -677,7 +705,7 @@ export function parseVrCrossMileContext(
         stageMotif,
         palette: STAGE_MOTIF_PALETTES[stageMotif],
         token: cardToken,
-        summary,
+        summary: summaryWithAlias,
         vc1Summary,
         wb1Summary,
         sp1Summary,
@@ -688,13 +716,14 @@ export function parseVrCrossMileContext(
         tr1Summary,
         rp1Summary,
         at1Summary,
+        ...(displayName ? { displayName } : {}),
         vc1Ops: vc1Summary ? getEffectiveVc1RenderOps(vc1Summary) : undefined,
         keyword: cleanKeyword || undefined,
         seed: seedNum,
         chipText,
-        theatreHref: `/theatre?${paramName}=${encodeURIComponent(cardToken)}`,
-        storyHref: `/story?${paramName}=${encodeURIComponent(cardToken)}${storyHash}`,
-        voxelcampHref: getVoxelCampUrl(cardToken),
+        theatreHref: `/theatre?${paramName}=${encodeURIComponent(cardToken)}${aliasQuerySuffix}${langQuerySuffix}`,
+        storyHref: `/story?${paramName}=${encodeURIComponent(cardToken)}${aliasQuerySuffix}${langQuerySuffix}${storyHash}`,
+        voxelcampHref: getVoxelCampUrl(cardToken, urlLang),
         usdzHref: isVc1 || isWs1 ? getBlueprintUsdzUrl(cardToken) : null,
         glbHref: isVc1 || isWs1 ? getBlueprintGlbUrl(cardToken) : null,
         stlHref: isVc1 || isWs1 ? getBlueprintStlUrl(cardToken) : null,
@@ -702,12 +731,12 @@ export function parseVrCrossMileContext(
         charterSvgHref: isPv2 ? getConvoyCharterSvgUrl(cardToken) : null,
         wallchartSvgHref: isTr1 ? getBracketWallchartSvgUrl(cardToken) : null,
         storyboardSvgHref: isRp1 ? getReplayStoryboardSvgUrl(cardToken) : null,
-        diplomaSvgHref: isAt1 ? getAttestationDiplomaSvgUrl(cardToken) : null,
+        diplomaSvgHref: isAt1 ? getAttestationDiplomaSvgUrl(cardToken, displayName) : null,
         chessHref: isVc1
-          ? getChessFighterMonumentUrl(cardToken)
-          : getChessFighterStoryUrl(1, cardToken),
-        waysongHref: getWaysongUrl(cardToken),
-        ledgerHref: getInspiredMileCardLedgerUrl(cardToken),
+          ? getChessFighterMonumentUrl(cardToken, urlLang)
+          : getChessFighterStoryUrl(1, cardToken, urlLang),
+        waysongHref: getWaysongUrl(cardToken, urlLang),
+        ledgerHref: getInspiredMileCardLedgerUrl(cardToken, urlLang),
       };
     }
 
@@ -716,6 +745,7 @@ export function parseVrCrossMileContext(
       const stageMotif: Exclude<CrossMileStageMotif, 'default'> =
         resolved === 'default' ? 'lantern' : resolved;
       const taleFragment = `tale=${encodeURIComponent(cleanKeyword)}${seedSuffix}`;
+      const taleLangPrefix = explicitUrlLang ? `?lang=${encodeURIComponent(explicitUrlLang)}` : '';
       return {
         kind: 'tale',
         stageMotif,
@@ -723,11 +753,11 @@ export function parseVrCrossMileContext(
         keyword: cleanKeyword,
         seed: seedNum,
         chipText: seedNum ? `[${cleanKeyword}] · seed ${seedNum}` : `[${cleanKeyword}]`,
-        theatreHref: `/theatre#${taleFragment}`,
-        storyHref: `/story#${taleFragment}`,
-        chessHref: `https://chessfighter.inspiredmile.com/#${taleFragment}`,
-        waysongHref: `https://waysong.inspiredmile.com/#${taleFragment}`,
-        ledgerHref: `https://inspiredmile.com/card#${taleFragment}`,
+        theatreHref: `/theatre${taleLangPrefix}#${taleFragment}`,
+        storyHref: `/story${taleLangPrefix}#${taleFragment}`,
+        chessHref: appendSisterMileLang(`https://chessfighter.inspiredmile.com/#${taleFragment}`, urlLang, loc),
+        waysongHref: appendSisterMileLang(`https://waysong.inspiredmile.com/#${taleFragment}`, urlLang, loc),
+        ledgerHref: appendSisterMileLang(`https://inspiredmile.com/card#${taleFragment}`, urlLang, loc),
       };
     }
   } catch {

@@ -45,6 +45,7 @@ import {
   decodeVoxelCampWb1Token,
   decodeWaysongLpToken,
   extractDigiCardToken,
+  normalizeCrossMileAlias,
 } from '../story-mode';
 import type { DuelSession } from '../verse/session';
 import type { Action } from './theatre';
@@ -261,8 +262,267 @@ export interface Imp1StageResonance {
   rp1?: VoxelCampRp1Summary | null;
   at1?: VoxelCampAt1Summary | null;
   cfs1?: Cfs1SignalSummary | null;
+  displayName?: string | null;
   ws1: (DecodedWs1 & { token: string }) | null;
   card: SovereignCardSummary | null;
+}
+
+export type PhygitalBrowserProfile =
+  | 'ios-webkit'
+  | 'visionos-webkit'
+  | 'macos-webkit'
+  | 'firefox'
+  | 'android-chromium'
+  | 'desktop-chromium'
+  | 'other';
+
+export type Lite3dReason = 'none' | 'url-lite' | 'save-data' | 'low-memory';
+
+export interface Lite3dTierStatus {
+  lite: boolean;
+  reason: Lite3dReason;
+  saveData: boolean;
+  deviceMemoryGb: number | null;
+  maxPixelRatio: number;
+  maxParticles: number;
+  shadowMapSize: number;
+}
+
+export interface PhygitalCapabilityEnv {
+  userAgent?: string;
+  maxTouchPoints?: number;
+  bluetooth?: unknown;
+  serial?: unknown;
+  hid?: unknown;
+  xr?: unknown;
+  requestMIDIAccess?: unknown;
+  getGamepads?: unknown;
+  mediaDevices?: { getUserMedia?: unknown } | null;
+  audioContextAvailable?: boolean;
+  rtcAvailable?: boolean;
+  saveData?: boolean;
+  deviceMemory?: number;
+  search?: string;
+  hash?: string;
+}
+
+export interface PhygitalCapabilityMatrix {
+  browserProfile: PhygitalBrowserProfile;
+  isWebKitRestricted: boolean;
+  webBluetooth: boolean;
+  webSerial: boolean;
+  webHid: boolean;
+  webMidi: boolean;
+  gamepad: boolean;
+  webXr: boolean;
+  cameraScan: boolean;
+  chirpAudio: boolean;
+  p2pWebRtc: boolean;
+  sunNfcUrlTap: boolean;
+  virtualPlinth: boolean;
+  supportedTransports: string[];
+  blockedTransports: string[];
+  lite3d: Lite3dTierStatus;
+}
+
+/**
+ * Inspect `navigator.connection?.saveData`, `navigator.deviceMemory <= 4`, and `?lite=1`
+ * to clamp pixel ratio, particle count, and shadow-map resolution on 2–4 GB mobile devices.
+ */
+export function detectLite3dTier(env?: PhygitalCapabilityEnv): Lite3dTierStatus {
+  const search =
+    env && 'search' in env
+      ? (env.search ?? '')
+      : typeof window !== 'undefined'
+        ? window.location.search
+        : '';
+  const hash =
+    env && 'hash' in env
+      ? (env.hash ?? '')
+      : typeof window !== 'undefined'
+        ? window.location.hash
+        : '';
+
+  let liteParam: string | null = null;
+  try {
+    const sp = new URLSearchParams(search);
+    const hp = new URLSearchParams(hash.replace(/^#/, ''));
+    liteParam = sp.get('lite') ?? hp.get('lite');
+  } catch {
+    /* ignore malformed query/hash */
+  }
+
+  const saveData =
+    env && 'saveData' in env
+      ? Boolean(env.saveData)
+      : Boolean(typeof navigator !== 'undefined' && (navigator as any).connection?.saveData);
+
+  const rawMem =
+    env && 'deviceMemory' in env
+      ? env.deviceMemory
+      : typeof navigator !== 'undefined'
+        ? (navigator as any).deviceMemory
+        : undefined;
+  const deviceMemoryGb =
+    typeof rawMem === 'number' && Number.isFinite(rawMem) && rawMem > 0 ? rawMem : null;
+
+  let lite = false;
+  let reason: Lite3dReason = 'none';
+  if (liteParam === '1' || liteParam === 'true') {
+    lite = true;
+    reason = 'url-lite';
+  } else if (liteParam === '0' || liteParam === 'false') {
+    lite = false;
+    reason = 'none';
+  } else if (saveData) {
+    lite = true;
+    reason = 'save-data';
+  } else if (deviceMemoryGb !== null && deviceMemoryGb <= 4) {
+    lite = true;
+    reason = 'low-memory';
+  }
+
+  return {
+    lite,
+    reason,
+    saveData,
+    deviceMemoryGb,
+    maxPixelRatio: lite ? 1 : 2,
+    maxParticles: lite ? 24 : 128,
+    shadowMapSize: lite ? 512 : 1024,
+  };
+}
+
+/**
+ * Pure, zero-network peripheral capability probe distinguishing WebKit/Firefox peripheral sandboxes
+ * (`BLE` / `USB` / `WebHID` unavailable) from native zero-permission transports (`SUN NFC URL Tap`,
+ * `Scan CF-TAG Camera`, `CF-CHIRP Audio`, `P2P Sync`, `4×4 Virtual Plinth`).
+ */
+export function detectPhygitalCapabilities(env?: PhygitalCapabilityEnv): PhygitalCapabilityMatrix {
+  const ua =
+    env && 'userAgent' in env
+      ? (env.userAgent ?? '')
+      : typeof navigator !== 'undefined'
+        ? navigator.userAgent
+        : '';
+  const maxTouchPoints =
+    env && 'maxTouchPoints' in env
+      ? (env.maxTouchPoints ?? 0)
+      : typeof navigator !== 'undefined'
+        ? (navigator.maxTouchPoints ?? 0)
+        : 0;
+
+  const isVisionOs = /\b(?:visionOS|Apple Vision|RealityDevice)\b/i.test(ua);
+  const isIos =
+    /\b(?:iPhone|iPad|iPod)\b/i.test(ua) ||
+    (/Macintosh/i.test(ua) && maxTouchPoints > 1 && !/\b(?:Chrome|Chromium|Edg)\b/i.test(ua));
+  const isFirefox = /\b(?:Firefox|FxiOS)\//i.test(ua) && !isIos;
+  const isDesktopOrAndroidChromium =
+    !isVisionOs &&
+    !isIos &&
+    !isFirefox &&
+    /\b(?:Chrome|Chromium|Edg|OPR|SamsungBrowser|OculusBrowser|Quest)\b/i.test(ua);
+
+  let browserProfile: PhygitalBrowserProfile = 'other';
+  if (isVisionOs) {
+    browserProfile = 'visionos-webkit';
+  } else if (isIos) {
+    browserProfile = 'ios-webkit';
+  } else if (isFirefox) {
+    browserProfile = 'firefox';
+  } else if (isDesktopOrAndroidChromium) {
+    browserProfile = /\b(?:Android|OculusBrowser|Quest)\b/i.test(ua)
+      ? 'android-chromium'
+      : 'desktop-chromium';
+  } else if (/\bAppleWebKit\//i.test(ua) && /\bSafari\//i.test(ua)) {
+    browserProfile = 'macos-webkit';
+  }
+
+  const webBluetooth =
+    env && 'bluetooth' in env
+      ? Boolean(env.bluetooth)
+      : typeof navigator !== 'undefined' && Boolean((navigator as any).bluetooth);
+  const webSerial =
+    env && 'serial' in env
+      ? Boolean(env.serial)
+      : typeof navigator !== 'undefined' && Boolean((navigator as any).serial);
+  const webHid =
+    env && 'hid' in env
+      ? Boolean(env.hid)
+      : typeof navigator !== 'undefined' && Boolean((navigator as any).hid);
+  const webMidi =
+    env && 'requestMIDIAccess' in env
+      ? typeof env.requestMIDIAccess === 'function' || Boolean(env.requestMIDIAccess)
+      : typeof navigator !== 'undefined' && typeof (navigator as any).requestMIDIAccess === 'function';
+  const gamepad =
+    env && 'getGamepads' in env
+      ? typeof env.getGamepads === 'function' || Boolean(env.getGamepads)
+      : typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function';
+  const webXr =
+    env && 'xr' in env
+      ? Boolean(env.xr)
+      : typeof navigator !== 'undefined' && Boolean((navigator as any).xr);
+  const cameraScan =
+    env && 'mediaDevices' in env
+      ? Boolean(env.mediaDevices?.getUserMedia)
+      : typeof navigator !== 'undefined'
+        ? Boolean(navigator.mediaDevices?.getUserMedia)
+        : true;
+  const chirpAudio =
+    env && 'audioContextAvailable' in env
+      ? Boolean(env.audioContextAvailable)
+      : typeof window !== 'undefined'
+        ? Boolean(window.AudioContext || (window as any).webkitAudioContext)
+        : true;
+  const p2pWebRtc =
+    env && 'rtcAvailable' in env
+      ? Boolean(env.rtcAvailable)
+      : typeof window !== 'undefined'
+        ? typeof window.RTCPeerConnection === 'function'
+        : true;
+  const sunNfcUrlTap = true;
+  const virtualPlinth = true;
+
+  const supportedTransports: string[] = ['SUN NFC URL Tap'];
+  if (cameraScan) supportedTransports.push('Scan CF-TAG Camera');
+  if (chirpAudio) supportedTransports.push('CF-CHIRP Audio');
+  if (p2pWebRtc) supportedTransports.push('P2P Sync');
+  supportedTransports.push('4×4 Virtual Plinth');
+  if (webBluetooth) supportedTransports.push('BLE');
+  if (webSerial) supportedTransports.push('USB');
+  if (webHid) supportedTransports.push('WebHID');
+  if (webMidi) supportedTransports.push('WebMIDI');
+  if (gamepad) supportedTransports.push('Gamepad');
+
+  const blockedTransports: string[] = [];
+  if (!webBluetooth) blockedTransports.push('BLE');
+  if (!webSerial) blockedTransports.push('USB');
+  if (!webHid) blockedTransports.push('WebHID');
+
+  const isWebKitRestricted =
+    (browserProfile === 'ios-webkit' ||
+      browserProfile === 'visionos-webkit' ||
+      browserProfile === 'macos-webkit') &&
+    blockedTransports.length > 0;
+
+  return {
+    browserProfile,
+    isWebKitRestricted,
+    webBluetooth,
+    webSerial,
+    webHid,
+    webMidi,
+    gamepad,
+    webXr,
+    cameraScan,
+    chirpAudio,
+    p2pWebRtc,
+    sunNfcUrlTap,
+    virtualPlinth,
+    supportedTransports,
+    blockedTransports,
+    lite3d: detectLite3dTier(env),
+  };
 }
 
 export interface Imp1PlinthSnapshot {
@@ -852,6 +1112,7 @@ export class Imp1PlinthController {
   private lastLedPayload = '';
   private lastAck: Imp1AckEvent | null = null;
   private urlTokenResonance: string | null = null;
+  private urlDisplayName: string | null = null;
   private opticalPose: Imp1OpticalPoseState = {
     calibrated: false,
     yawDeg: 0,
@@ -947,7 +1208,30 @@ export class Imp1PlinthController {
     this.emitChange();
   }
 
+  /** Optional NFC-normalized UTF-8 `?alias=<name>` / `#alias=<name>` displayed alongside 4-byte wire callsigns. */
+  setUrlDisplayName(rawAlias: string | null | undefined): void {
+    this.urlDisplayName = normalizeCrossMileAlias(rawAlias);
+    this.emitChange();
+  }
+
+  private withDisplayName(res: Imp1StageResonance): Imp1StageResonance {
+    if (!this.urlDisplayName || res.kind === 'none') return res;
+    const displayName = this.urlDisplayName;
+    return {
+      ...res,
+      displayName,
+      ...(res.at1 ? { at1: { ...res.at1, displayName } } : {}),
+      ...(res.tr1 ? { tr1: { ...res.tr1, displayName } } : {}),
+      ...(res.rp1 ? { rp1: { ...res.rp1, displayName } } : {}),
+      ...(res.card ? { card: { ...res.card, displayName } } : {}),
+    };
+  }
+
   private computeResonance(): Imp1StageResonance {
+    return this.withDisplayName(this.computeRawResonance());
+  }
+
+  private computeRawResonance(): Imp1StageResonance {
     // Prefer any seated AT1 Merkle Attestation, RP1 Replay Cartridge, CFS1 Air-Gap Signal, TR1 Bracket, PV2 Convoy, PV1 Passport, DM1 Diorama, MP1 Manuscript, SP1 Cryo-Specimen, WB1 Workbench, VC1 Blueprint, or WS1 LP on the board first, then IM1/IM2 card, then URL token.
     const seatedTokens: string[] = [];
     for (const sq of IMP1_SQUARES) {

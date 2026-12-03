@@ -478,6 +478,17 @@ const ja: Record<string, string> = {
   'notice.aiJudges': '審判は人工知能（AI）が務めます。この端末で動くモデル、{model}です。相手は、あらかじめ書かれた詩を出すプログラムです。',
   'notice.none': 'この決闘では、人工知能が詩を出すことも審査することもありません。相手は、あらかじめ書かれた詩を出すプログラムで、審査は規則で行います。',
   'notice.online': 'オンラインの決闘では、相手は別のプレイヤーで、両者の詩は当サーバーが決まった規則で審査します。人工知能が詩を出すことも審査することもありません。',
+  'phygital.optPose': '光学姿勢同期',
+  'phygital.chirpBeam': '音響信号送信',
+  'phygital.p2pSync': '対等台座同期',
+  'phygital.hidSync': '120Hz入力同期',
+  'phygital.charterSvg': '船団憲章SVG',
+  'phygital.wallchartSvg': '対戦表SVG',
+  'phygital.storyboardSvg': '再生絵図SVG',
+  'phygital.diplomaSvg': '桂冠証書SVG',
+  'phygital.cap.ready': '対応済み',
+  'phygital.cap.blocked': '非対応',
+  'phygital.cap.lite': '軽量3D有効',
 };
 
 export default ja;

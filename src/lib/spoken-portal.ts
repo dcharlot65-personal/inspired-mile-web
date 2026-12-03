@@ -16,14 +16,19 @@ import { t } from '../i18n';
 import { num } from '../i18n/pages/runtime';
 import {
   type SovereignCardSummary,
+  appendSisterMileLang,
   decodeSovereignDigiCard,
   extractDigiCardToken,
+  formatCallsignWithAlias,
+  formatRp1CallsignsWithAlias,
   getActiveDigiCardToken,
   getChessFighterMonumentUrl,
   getChessFighterStoryUrl,
   getInspiredMileCardLedgerUrl,
   getVoxelCampUrl,
   getWaysongUrl,
+  resolveActiveCrossMileAlias,
+  resolveCrossMileLocale,
 } from './story-mode';
 
 export interface SonnetCfw1World {
@@ -165,15 +170,21 @@ export function buildArenaDeepLink(code: string, wish: string, modelId: string):
   const cleanWish = (wish.trim() || DEFAULT_WISH).slice(0, 180);
   const cleanModel = modelId.trim() || 'inkling-2-mini';
   if (cleanCode.startsWith('CFDR1-')) {
-    return `${CHESSFIGHTER_ORIGIN}/#mode=spoken&reel=${encodeURIComponent(cleanCode)}&model=${encodeURIComponent(cleanModel)}`;
+    return appendSisterMileLang(
+      `${CHESSFIGHTER_ORIGIN}/#mode=spoken&reel=${encodeURIComponent(cleanCode)}&model=${encodeURIComponent(cleanModel)}`,
+    );
   }
-  return `${CHESSFIGHTER_ORIGIN}/#mode=spoken&cfw1=${encodeURIComponent(cleanCode)}&model=${encodeURIComponent(cleanModel)}&wish=${encodeURIComponent(cleanWish)}`;
+  return appendSisterMileLang(
+    `${CHESSFIGHTER_ORIGIN}/#mode=spoken&cfw1=${encodeURIComponent(cleanCode)}&model=${encodeURIComponent(cleanModel)}&wish=${encodeURIComponent(cleanWish)}`,
+  );
 }
 
 export function buildWishDeepLink(wish: string, modelId: string): string {
   const cleanWish = (wish.trim() || DEFAULT_WISH).slice(0, 180);
   const cleanModel = modelId.trim() || 'inkling-2-mini';
-  return `${CHESSFIGHTER_ORIGIN}/#mode=spoken&model=${encodeURIComponent(cleanModel)}&wish=${encodeURIComponent(cleanWish)}`;
+  return appendSisterMileLang(
+    `${CHESSFIGHTER_ORIGIN}/#mode=spoken&model=${encodeURIComponent(cleanModel)}&wish=${encodeURIComponent(cleanWish)}`,
+  );
 }
 
 export function buildAgentMorfCurl(wish: string, modelId: string): string {
@@ -194,15 +205,22 @@ export function buildChronicleDeepLink(
   world: ChronicleWorld,
   keyword: string,
   seed?: number | null,
+  langOverride?: string | null,
 ): string {
   const cleanKeyword = (keyword.trim() || 'lute').slice(0, 48);
   const hasSeed = typeof seed === 'number' && Number.isFinite(seed) && seed > 0;
   const seedSuffix = hasSeed ? `&seed=${encodeURIComponent(String(Math.trunc(seed)))}` : '';
   if (world === 'waysong') {
-    return `https://waysong.inspiredmile.com/#tale=${encodeURIComponent(cleanKeyword)}${seedSuffix}`;
+    return appendSisterMileLang(
+      `https://waysong.inspiredmile.com/#tale=${encodeURIComponent(cleanKeyword)}${seedSuffix}`,
+      langOverride,
+    );
   }
   if (world === 'chessfighter') {
-    return `${CHESSFIGHTER_ORIGIN}/#tale=${encodeURIComponent(cleanKeyword)}${seedSuffix}`;
+    return appendSisterMileLang(
+      `${CHESSFIGHTER_ORIGIN}/#tale=${encodeURIComponent(cleanKeyword)}${seedSuffix}`,
+      langOverride,
+    );
   }
   return `/story#tale=${encodeURIComponent(cleanKeyword)}${seedSuffix}`;
 }
@@ -214,6 +232,10 @@ export function parseInboundCrossMileCarry(
   try {
     const searchParams = new URLSearchParams(loc.search ?? '');
     const hashParams = new URLSearchParams((loc.hash ?? '').replace(/^#/, ''));
+    const displayName = resolveActiveCrossMileAlias(undefined, loc);
+    const urlLang = resolveCrossMileLocale(undefined, loc);
+    const aliasSuffix = displayName ? `&alias=${encodeURIComponent(displayName)}` : '';
+    const langSuffix = urlLang ? `&lang=${encodeURIComponent(urlLang)}` : '';
     const cardToken =
       extractDigiCardToken(searchParams.get('card')) ??
       extractDigiCardToken(searchParams.get('vc')) ??
@@ -320,11 +342,11 @@ export function parseInboundCrossMileCarry(
       const isWs1 = !isVc1 && (summary?.format === 'WS1' || cardToken.startsWith('WS1-'));
       const chipText =
         isAt1 && summary?.at1Summary
-          ? `AT1 · ${summary.at1Summary.catalogId} · ${summary.at1Summary.cleanSeason} · ★ ${summary.at1Summary.cleanCallsign} · ELO ${summary.at1Summary.eloAfter} (${summary.at1Summary.eloDeltaLabel}) · #${summary.at1Summary.merkleRootHex.slice(0, 8)}`
+          ? `AT1 · ${summary.at1Summary.catalogId} · ${summary.at1Summary.cleanSeason} · ★ ${formatCallsignWithAlias(summary.at1Summary.cleanCallsign, displayName)} · ELO ${summary.at1Summary.eloAfter} (${summary.at1Summary.eloDeltaLabel}) · #${summary.at1Summary.merkleRootHex.slice(0, 8)}`
           : isRp1 && summary?.rp1Summary
-            ? `RP1 · ${summary.rp1Summary.catalogId} · ${summary.rp1Summary.totalFrames}f@${summary.rp1Summary.tickRateHz}Hz · ${summary.rp1Summary.callsignsLabel} · #${summary.rp1Summary.replayHash.slice(0, 8)}`
+            ? `RP1 · ${summary.rp1Summary.catalogId} · ${summary.rp1Summary.totalFrames}f@${summary.rp1Summary.tickRateHz}Hz · ${formatRp1CallsignsWithAlias(summary.rp1Summary, displayName)} · #${summary.rp1Summary.replayHash.slice(0, 8)}`
             : isTr1 && summary?.tr1Summary
-              ? `TR1 · ${summary.tr1Summary.catalogId} · ${summary.tr1Summary.entrantCount}-seed · ★ ${summary.tr1Summary.championCallsign} · #${summary.tr1Summary.bracketHash.slice(0, 8)}`
+              ? `TR1 · ${summary.tr1Summary.catalogId} · ${summary.tr1Summary.entrantCount}-seed · ★ ${formatCallsignWithAlias(summary.tr1Summary.championCallsign, displayName)} · #${summary.tr1Summary.bracketHash.slice(0, 8)}`
               : isPv2 && summary?.pv2Summary
                 ? `PV2 · ${summary.pv2Summary.catalogId} · ${summary.pv2Summary.memberCount} members · ${summary.pv2Summary.formationName} · #${summary.pv2Summary.charterHash.slice(0, 8)}`
                 : isPv1 && summary?.pv1Summary
@@ -344,38 +366,39 @@ export function parseInboundCrossMileCarry(
                               : summary
                                 ? `${summary.format} · #${summary.uid} · ${summary.elo} ELO · ${summary.rarity}`
                                 : cardToken.slice(0, 20);
+      const paramName = isAt1
+        ? 'at1'
+        : isRp1
+          ? 'rp1'
+          : isTr1
+            ? 'tr1'
+            : isPv2
+              ? 'pv2'
+              : isPv1
+                ? 'pv'
+                : isDm1
+                  ? 'dm'
+                  : isMp1
+                    ? 'mp'
+                    : isSp1
+                      ? 'sp'
+                      : isWb1
+                        ? 'wb1'
+                        : isVc1
+                          ? 'vc'
+                          : 'card';
       return {
         kind: isVc1 ? 'vc1' : isWs1 ? 'ws1' : 'im',
         token: cardToken,
-        summary,
+        summary: summary && displayName ? { ...summary, displayName } : summary,
         chipText,
-        storyHref: isAt1
-          ? `/story?at1=${encodeURIComponent(cardToken)}`
-          : isRp1
-            ? `/story?rp1=${encodeURIComponent(cardToken)}`
-            : isTr1
-              ? `/story?tr1=${encodeURIComponent(cardToken)}`
-              : isPv2
-                ? `/story?pv2=${encodeURIComponent(cardToken)}`
-                : isPv1
-                  ? `/story?pv=${encodeURIComponent(cardToken)}`
-                  : isDm1
-                    ? `/story?dm=${encodeURIComponent(cardToken)}`
-                    : isMp1
-                      ? `/story?mp=${encodeURIComponent(cardToken)}`
-                      : isSp1
-                        ? `/story?sp=${encodeURIComponent(cardToken)}`
-                        : isWb1
-                          ? `/story?wb1=${encodeURIComponent(cardToken)}`
-                          : isVc1
-                            ? `/story?vc=${encodeURIComponent(cardToken)}`
-                            : `/story?card=${encodeURIComponent(cardToken)}`,
-        voxelcampHref: getVoxelCampUrl(cardToken),
-        waysongHref: getWaysongUrl(cardToken),
+        storyHref: `/story?${paramName}=${encodeURIComponent(cardToken)}${aliasSuffix}${langSuffix}`,
+        voxelcampHref: getVoxelCampUrl(cardToken, urlLang),
+        waysongHref: getWaysongUrl(cardToken, urlLang),
         chessHref: isVc1
-          ? getChessFighterMonumentUrl(cardToken)
-          : getChessFighterStoryUrl(1, cardToken),
-        ledgerHref: getInspiredMileCardLedgerUrl(cardToken),
+          ? getChessFighterMonumentUrl(cardToken, urlLang)
+          : getChessFighterStoryUrl(1, cardToken, urlLang),
+        ledgerHref: getInspiredMileCardLedgerUrl(cardToken, urlLang),
       };
     }
 
@@ -391,10 +414,14 @@ export function parseInboundCrossMileCarry(
           keyword,
           seed: seedNum,
           chipText: seedNum ? `[${keyword}] · seed ${seedNum}` : `[${keyword}]`,
-          storyHref: buildChronicleDeepLink('sonnetman', keyword, seedNum),
-          waysongHref: buildChronicleDeepLink('waysong', keyword, seedNum),
-          chessHref: buildChronicleDeepLink('chessfighter', keyword, seedNum),
-          ledgerHref: `https://inspiredmile.com/card#tale=${encodeURIComponent(keyword)}${seedQuery}`,
+          storyHref: buildChronicleDeepLink('sonnetman', keyword, seedNum, urlLang),
+          waysongHref: buildChronicleDeepLink('waysong', keyword, seedNum, urlLang),
+          chessHref: buildChronicleDeepLink('chessfighter', keyword, seedNum, urlLang),
+          ledgerHref: appendSisterMileLang(
+            `https://inspiredmile.com/card#tale=${encodeURIComponent(keyword)}${seedQuery}`,
+            urlLang,
+            loc,
+          ),
         };
       }
     }

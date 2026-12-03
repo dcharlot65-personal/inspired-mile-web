@@ -478,6 +478,17 @@ const id: Record<string, string> = {
   'notice.aiJudges': 'Juri dijalankan oleh kecerdasan buatan: {model}, model yang berjalan di perangkat ini. Kamu melawan lawan dengan syair tertulis, yaitu program yang memakai syair yang sudah disiapkan sebelumnya.',
   'notice.none': 'Tidak ada kecerdasan buatan yang bermain atau menilai duel ini. Kamu melawan lawan dengan syair tertulis, yaitu program yang memakai syair yang sudah disiapkan sebelumnya, dan duel dinilai dengan aturan.',
   'notice.online': 'Dalam duel daring, lawanmu adalah pemain lain, dan server kami menilai kedua syair dengan aturan yang tetap. Tidak ada kecerdasan buatan yang bermain atau menilai duel daring.',
+  'phygital.optPose': 'Sinkronisasi Pose Optik',
+  'phygital.chirpBeam': 'Pancaran Akustik CF-CHIRP',
+  'phygital.p2pSync': 'Sinkronisasi Plinth P2P',
+  'phygital.hidSync': 'Sinkronisasi HID 120 Hz',
+  'phygital.charterSvg': 'Piagam Konvoi SVG',
+  'phygital.wallchartSvg': 'Bagan Turnamen SVG',
+  'phygital.storyboardSvg': 'Papan Cerita Ulang SVG',
+  'phygital.diplomaSvg': 'Piagam Laureat SVG',
+  'phygital.cap.ready': 'Siap di peramban ini',
+  'phygital.cap.blocked': 'Batas peramban',
+  'phygital.cap.lite': 'Mode 3D hemat aktif',
 };
 
 export default id;

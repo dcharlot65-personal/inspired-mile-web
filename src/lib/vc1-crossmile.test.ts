@@ -45,6 +45,8 @@ import {
   decodeTr1BracketToken,
   decodeVoxelCampVc1Token,
   decodeVoxelCampWb1Token,
+  formatCallsignWithAlias,
+  formatRp1CallsignsWithAlias,
   getActiveDigiCardToken,
   getAttestationDiplomaSvgUrl,
   getBlueprint3mfUrl,
@@ -53,6 +55,7 @@ import {
   getBlueprintUsdzUrl,
   getBracketWallchartSvgUrl,
   getChessFighterMonumentUrl,
+  getChessFighterStoryUrl,
   getConvoyCharterSvgUrl,
   getEffectiveVc1RenderOps,
   getInspiredMileCardLedgerUrl,
@@ -63,6 +66,7 @@ import {
   getVoxelCampUrl,
   getWaysongUrl,
   getWb1ElementSpec,
+  normalizeCrossMileAlias,
   parseStoryCardContext,
 } from './story-mode';
 
@@ -1619,5 +1623,48 @@ describe('VC1- VoxelCamp Mastery & Blueprint offline codec & Cross-Mile routing'
       `https://chessfighter.inspiredmile.com/ws/attestations/diploma.svg?token=${encAt1}`,
     );
     expect(getAttestationDiplomaSvgUrl(tamperedAt1)).toBeNull();
+  });
+
+  it('normalizes UTF-8 ?alias= to NFC, attaches displayName + diploma.svg &alias=, and forwards ?lang= across sister-site URLs', () => {
+    // NFD decomposed "e + combining acute" and "が" (か + dakuten) normalize to NFC
+    expect(normalizeCrossMileAlias('Cafe\u0301  \u304B\u3099')).toBe('Café が');
+    expect(normalizeCrossMileAlias('加藤')).toBe('加藤');
+    expect(normalizeCrossMileAlias('ليلى')).toBe('ليلى');
+    expect(normalizeCrossMileAlias('   ')).toBeNull();
+
+    expect(formatCallsignWithAlias('KATO', '加藤')).toBe('KATO (加藤)');
+    const rp1 = decodeRp1ReplayToken(CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN)!;
+    expect(formatRp1CallsignsWithAlias(rp1, '加藤')).toBe('KATO (加藤) vs SORA');
+
+    const aliasedStory = parseStoryCardContext(
+      `?at1=${CANONICAL_AT1_DUEL_ATTESTATION_TOKEN}&alias=%E5%8A%A0%E8%97%A4`,
+      '',
+    );
+    expect(aliasedStory?.displayName).toBe('加藤');
+    expect(aliasedStory?.at1Summary?.displayName).toBe('加藤');
+
+    const encAt1 = encodeURIComponent(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN);
+    expect(getAttestationDiplomaSvgUrl(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN, '加藤')).toBe(
+      `https://chessfighter.inspiredmile.com/ws/attestations/diploma.svg?token=${encAt1}&alias=%E5%8A%A0%E8%97%A4`,
+    );
+
+    expect(getVoxelCampUrl(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN, 'ja')).toBe(
+      `https://voxelcamp.inspiredmile.com/?at1=${encAt1}&lang=ja`,
+    );
+    expect(getChessFighterMonumentUrl(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN, 'ja')).toBe(
+      `https://chessfighter.inspiredmile.com/?lang=ja#at1=${encAt1}`,
+    );
+    expect(getChessFighterStoryUrl(2, CANONICAL_AT1_DUEL_ATTESTATION_TOKEN, 'ar')).toBe(
+      `https://chessfighter.inspiredmile.com/?lang=ar#mode=story&chapter=8&card=${encAt1}`,
+    );
+    expect(getWaysongUrl(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN, 'ko')).toBe(
+      `https://waysong.inspiredmile.com/?lang=ko#at1=${encAt1}`,
+    );
+    expect(getInspiredMileCardLedgerUrl(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN, 'hi')).toBe(
+      `https://inspiredmile.com/card?lang=hi#at1=${encAt1}`,
+    );
+    expect(getWaysongUrl(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN, 'en')).toBe(
+      `https://waysong.inspiredmile.com/#at1=${encAt1}`,
+    );
   });
 });

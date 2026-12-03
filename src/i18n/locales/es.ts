@@ -478,6 +478,17 @@ const es: Record<string, string> = {
   'notice.aiJudges': 'El juez funciona con inteligencia artificial: {model}, un modelo que se ejecuta en este dispositivo. Te enfrentas al rival de versos escritos, un programa que usa estrofas preparadas de antemano.',
   'notice.none': 'Ninguna inteligencia artificial juega ni juzga este duelo. Te enfrentas al rival de versos escritos, un programa que usa estrofas preparadas de antemano, y el duelo se juzga por reglas.',
   'notice.online': 'En línea, tu rival es otro jugador y nuestro servidor juzga ambas estrofas con reglas fijas. Ninguna inteligencia artificial juega ni juzga un duelo en línea.',
+  'phygital.optPose': 'Sincronización de pose óptica',
+  'phygital.chirpBeam': 'Haz acústico CF-CHIRP',
+  'phygital.p2pSync': 'Sincronización P2P del zócalo',
+  'phygital.hidSync': 'Sincronización HID a 120 Hz',
+  'phygital.charterSvg': 'Carta de convoy SVG',
+  'phygital.wallchartSvg': 'Cuadro del torneo SVG',
+  'phygital.storyboardSvg': 'Guion gráfico de repetición SVG',
+  'phygital.diplomaSvg': 'Diploma de laureado SVG',
+  'phygital.cap.ready': 'Listo en este navegador',
+  'phygital.cap.blocked': 'Límites del navegador',
+  'phygital.cap.lite': 'Modo 3D ligero activo',
 };
 
 export default es;

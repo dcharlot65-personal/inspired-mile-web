@@ -51,6 +51,7 @@ import {
   getSp1SpecimenSpec,
   getVc1MaterialSpec,
   getWb1ElementSpec,
+  normalizeCrossMileAlias,
 } from '../story-mode';
 import { POTION_CURSE, deviceForHouse, deviceInPlay } from '../verse/devices';
 import { JUDGE_POOL, ROUNDS, type RoundResult, type VerseScore } from '../verse/duel';
@@ -60,7 +61,14 @@ import { list, num, t, tm } from '../../i18n';
 import { curseName, curseRule, deviceBrief, deviceName, signatureText } from '../../i18n/duel';
 import { readsRtl, wrapUnits } from './text-wrap';
 import type { DuelSession } from '../verse/session';
-import { IMP1_FILES, IMP1_RANKS, IMP1_SQUARES, type Imp1PlinthSnapshot } from './imp1-plinth';
+import {
+  IMP1_FILES,
+  IMP1_RANKS,
+  IMP1_SQUARES,
+  detectLite3dTier,
+  type Imp1PlinthSnapshot,
+  type Lite3dTierStatus,
+} from './imp1-plinth';
 
 export type Action =
   | { type: 'character'; id: string }
@@ -105,8 +113,13 @@ const DIM = '#a9a197';
 const CRIMSON = '#f87171';
 const GREEN = '#34d399';
 
-/** Pixels per metre for panel textures: enough to read verse in a headset. */
+/** Pixels per metre for panel textures: enough to read verse in a headset (scaled down on <= 4 GB Lite tier). */
 const PPM = 700;
+const LITE_PPM = 460;
+const STAGE_SERIF_FONT =
+  'Georgia, "Hiragino Mincho ProN", "Yu Mincho", "PingFang SC", "Apple SD Gothic Neo", "Geeza Pro", "Kohinoor Devanagari", "Thonburi", serif';
+const STAGE_SANS_FONT =
+  'system-ui, -apple-system, "Hiragino Sans", "PingFang SC", "Apple SD Gothic Neo", "Geeza Pro", "Kohinoor Devanagari", "Thonburi", sans-serif';
 
 /**
  * The seat's angle of view on a flat screen, in radians. Babylon holds the vertical angle (SEAT_FOV), so a canvas
@@ -132,6 +145,7 @@ export interface TheatreVc1PropInfo {
   catalogId: string | null;
   renderedBlocks: number;
   bondCount: number;
+  displayName?: string;
 }
 
 export interface TheatrePlinthPoseInfo {
@@ -170,11 +184,15 @@ export class Theatre {
   private vc1PropTurntable: TransformNode | null = null;
   private vc1PropMeshes: Mesh[] = [];
   private vc1PropMats: StandardMaterial[] = [];
+  private vc1PropTextures: AdvancedDynamicTexture[] = [];
   private vc1PropTokenKey = '';
   private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | 'PV2' | 'TR1' | 'RP1' | 'AT1' | null = null;
   private vc1PropCatalogId: string | null = null;
   private vc1PropRenderedBlocks = 0;
   private vc1PropBondCount = 0;
+  private vc1PropDisplayName: string | null = null;
+  private readonly liteTier: Lite3dTierStatus;
+  private readonly panelPpm: number;
   private plinthOpticalCalibrated = false;
   private plinthOpticalYawDeg = 0;
   private plinthOpticalTagsCount = 0;
@@ -185,8 +203,23 @@ export class Theatre {
   constructor(
     canvas: HTMLCanvasElement,
     private readonly onAction: (a: Action) => void,
+    liteOverride?: boolean,
   ) {
-    this.engine = new Engine(canvas, true, { stencil: true });
+    const detected = detectLite3dTier();
+    this.liteTier =
+      liteOverride !== undefined
+        ? {
+            ...detected,
+            lite: liteOverride,
+            reason: liteOverride ? 'url-lite' : 'none',
+            maxPixelRatio: liteOverride ? 1 : 2,
+            maxParticles: liteOverride ? 24 : 128,
+            shadowMapSize: liteOverride ? 512 : 1024,
+          }
+        : detected;
+    this.panelPpm = this.liteTier.lite ? LITE_PPM : PPM;
+    this.engine = new Engine(canvas, !this.liteTier.lite, { stencil: true });
+    this.applyPixelRatioClamp();
     this.scene = new Scene(this.engine);
     this.scene.clearColor = new Color4(0.03, 0.025, 0.02, 1);
 
@@ -227,9 +260,29 @@ export class Theatre {
   }
 
   private onResize = () => {
+    this.applyPixelRatioClamp();
     this.engine.resize();
     this.fitView();
   };
+
+  private applyPixelRatioClamp() {
+    const dpr =
+      typeof window !== 'undefined' &&
+      Number.isFinite(window.devicePixelRatio) &&
+      window.devicePixelRatio > 0
+        ? window.devicePixelRatio
+        : 1;
+    const clamped = Math.min(dpr, this.liteTier.maxPixelRatio);
+    this.engine.setHardwareScalingLevel(dpr / Math.max(1, clamped));
+  }
+
+  getQualityProfile(): Lite3dTierStatus & { hardwareScalingLevel: number; panelPpm: number } {
+    return {
+      ...this.liteTier,
+      hardwareScalingLevel: this.engine.getHardwareScalingLevel(),
+      panelPpm: this.panelPpm,
+    };
+  }
 
   /** Hold the angle of view that shows the whole stage front on this canvas: SEAT_FOV says why. */
   private fitView() {
@@ -333,11 +386,53 @@ export class Theatre {
     }
   }
 
+  private attachAliasNameplate(parent: TransformNode, label: string, yPos: number) {
+    const plate = MeshBuilder.CreatePlane(
+      'vc1-alias-plate',
+      { width: 0.21, height: 0.046 },
+      this.scene,
+    );
+    plate.parent = parent;
+    plate.position = new Vector3(0, yPos, 0);
+    plate.billboardMode = 7;
+    plate.isPickable = false;
+    plate.metadata = { aliasLabel: label };
+
+    const ui = AdvancedDynamicTexture.CreateForMesh(
+      plate,
+      this.liteTier.lite ? 256 : 384,
+      this.liteTier.lite ? 64 : 96,
+      false,
+    );
+    this.vc1PropTextures.push(ui);
+    const frame = new Rectangle('vc1-alias-frame');
+    frame.background = '#12100ef2';
+    frame.color = GOLD;
+    frame.thickness = 3;
+    frame.cornerRadius = 14;
+    ui.addControl(frame);
+
+    const tb = new TextBlock('vc1-alias-text', label);
+    tb.color = '#fde68a';
+    tb.fontSize = this.liteTier.lite ? 22 : 30;
+    tb.fontFamily = STAGE_SANS_FONT;
+    tb.textWrapping = false;
+    readable(tb, Control.HORIZONTAL_ALIGNMENT_CENTER);
+    tb.textVerticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
+    frame.addControl(tb);
+
+    this.vc1PropMeshes.push(plate);
+  }
+
   private disposeVc1StageProp() {
     for (const m of this.vc1PropMeshes) {
       m.dispose(false, false);
     }
     this.vc1PropMeshes = [];
+    for (const tex of this.vc1PropTextures) {
+      tex.dispose();
+    }
+    this.vc1PropTextures = [];
     for (const mat of this.vc1PropMats) {
       mat.dispose();
     }
@@ -351,6 +446,7 @@ export class Theatre {
     this.vc1PropCatalogId = null;
     this.vc1PropRenderedBlocks = 0;
     this.vc1PropBondCount = 0;
+    this.vc1PropDisplayName = null;
   }
 
   /**
@@ -377,7 +473,10 @@ export class Theatre {
       this.disposeVc1StageProp();
       return this.getVc1StagePropInfo();
     }
-    if (summary.token === this.vc1PropTokenKey && this.vc1PropRoot) {
+    const cleanAlias =
+      'displayName' in summary ? normalizeCrossMileAlias(summary.displayName) : null;
+    const cacheKey = cleanAlias ? `${summary.token}::${cleanAlias}` : summary.token;
+    if (cacheKey === this.vc1PropTokenKey && this.vc1PropRoot) {
       return this.getVc1StagePropInfo();
     }
 
@@ -612,11 +711,15 @@ export class Theatre {
         }
       }
 
-      this.vc1PropTokenKey = summary.token;
+      if (cleanAlias) {
+        this.attachAliasNameplate(root, `★ ${summary.cleanCallsign} · ${cleanAlias}`, 0.205);
+      }
+      this.vc1PropTokenKey = cacheKey;
       this.vc1PropProtocol = 'AT1';
       this.vc1PropCatalogId = summary.catalogId;
       this.vc1PropRenderedBlocks = summary.proofDepth + 1;
       this.vc1PropBondCount = summary.proofDepth;
+      this.vc1PropDisplayName = cleanAlias;
       return this.getVc1StagePropInfo();
     }
 
@@ -833,11 +936,17 @@ export class Theatre {
         this.vc1PropMeshes.push(slat);
       });
 
-      this.vc1PropTokenKey = summary.token;
+      if (cleanAlias) {
+        const winCallsign =
+          (summary.actors.find((a) => a.isWinner) ?? summary.actors[0])?.cleanCallsign ?? 'DUEL';
+        this.attachAliasNameplate(root, `★ ${winCallsign} · ${cleanAlias}`, 0.205);
+      }
+      this.vc1PropTokenKey = cacheKey;
       this.vc1PropProtocol = 'RP1';
       this.vc1PropCatalogId = summary.catalogId;
       this.vc1PropRenderedBlocks = summary.rleCount;
       this.vc1PropBondCount = summary.actorCount;
+      this.vc1PropDisplayName = cleanAlias;
       return this.getVc1StagePropInfo();
     }
 
@@ -1070,11 +1179,15 @@ export class Theatre {
         }
       });
 
-      this.vc1PropTokenKey = summary.token;
+      if (cleanAlias) {
+        this.attachAliasNameplate(root, `★ ${summary.championCallsign} · ${cleanAlias}`, 0.22);
+      }
+      this.vc1PropTokenKey = cacheKey;
       this.vc1PropProtocol = 'TR1';
       this.vc1PropCatalogId = summary.catalogId;
       this.vc1PropRenderedBlocks = summary.entrantCount;
       this.vc1PropBondCount = summary.matchCount;
+      this.vc1PropDisplayName = cleanAlias;
       return this.getVc1StagePropInfo();
     }
 
@@ -2271,6 +2384,7 @@ export class Theatre {
       catalogId: this.vc1PropCatalogId,
       renderedBlocks: this.vc1PropRenderedBlocks,
       bondCount: this.vc1PropBondCount,
+      ...(this.vc1PropDisplayName ? { displayName: this.vc1PropDisplayName } : {}),
     };
   }
 
@@ -2431,27 +2545,34 @@ export class Theatre {
 
   /** A flat panel of text, sized in metres. */
   private panel(name: string, w: number, h: number, pos: Vector3, tiltX = 0, fontPx = 34): Panel {
+    const scaleRatio = this.panelPpm / PPM;
     const mesh = MeshBuilder.CreatePlane(name, { width: w, height: h }, this.scene);
     mesh.position = pos;
     mesh.rotation.x = tiltX;
-    const ui = AdvancedDynamicTexture.CreateForMesh(mesh, Math.round(w * PPM), Math.round(h * PPM), false);
+    const ui = AdvancedDynamicTexture.CreateForMesh(
+      mesh,
+      Math.round(w * this.panelPpm),
+      Math.round(h * this.panelPpm),
+      false,
+    );
     const frame = new Rectangle(`${name}-frame`);
     frame.background = '#1a1714f0';
     frame.color = '#584e48';
-    frame.thickness = 3;
-    frame.cornerRadius = 18;
+    frame.thickness = Math.max(2, Math.round(3 * scaleRatio));
+    frame.cornerRadius = Math.max(10, Math.round(18 * scaleRatio));
     ui.addControl(frame);
     const text = new TextBlock(`${name}-text`, '');
     text.color = PAPER;
-    text.fontSize = fontPx;
-    text.fontFamily = 'Georgia, serif';
+    text.fontSize = Math.max(16, Math.round(fontPx * scaleRatio));
+    text.fontFamily = STAGE_SERIF_FONT;
     text.textWrapping = true;
     // Break where the scripts allow (./line-break: words as Intl.Segmenter finds them, kinsoku), and set
     // a right-to-left text from the right in its own direction (./text-wrap).
     readable(text);
     text.textVerticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
-    text.paddingLeft = text.paddingRight = text.paddingTop = text.paddingBottom = '26px';
-    text.lineSpacing = '8px';
+    const padPx = `${Math.max(14, Math.round(26 * scaleRatio))}px`;
+    text.paddingLeft = text.paddingRight = text.paddingTop = text.paddingBottom = padPx;
+    text.lineSpacing = `${Math.max(4, Math.round(8 * scaleRatio))}px`;
     frame.addControl(text);
     return { mesh, ui, text, frame };
   }
@@ -2461,7 +2582,7 @@ export class Theatre {
     readable(p.text, Control.HORIZONTAL_ALIGNMENT_CENTER);
     p.text.textVerticalAlignment = Control.VERTICAL_ALIGNMENT_CENTER;
     p.text.paddingTop = p.text.paddingBottom = '0px';
-    p.text.fontFamily = 'system-ui, sans-serif';
+    p.text.fontFamily = STAGE_SANS_FONT;
     p.mesh.metadata = { action };
     return p;
   }
@@ -2492,20 +2613,26 @@ export class Theatre {
   private cardMesh(card: Card, pos: Vector3, action: Action, state: 'ready' | 'chosen' | 'spent', sub: string, scale = 1): Mesh {
     const w = 0.2 * scale;
     const h = 0.28 * scale;
+    const cardScale = this.liteTier.lite ? 0.64 : 1;
     const mesh = MeshBuilder.CreatePlane(`hand-${card.id}`, { width: w, height: h }, this.scene);
     mesh.position = pos;
     mesh.rotation.x = 0.45;
     mesh.metadata = state === 'spent' ? {} : { action };
     mesh.isPickable = state !== 'spent';
-    const ui = AdvancedDynamicTexture.CreateForMesh(mesh, 400, 560, false);
+    const ui = AdvancedDynamicTexture.CreateForMesh(
+      mesh,
+      Math.round(400 * cardScale),
+      Math.round(560 * cardScale),
+      false,
+    );
     const frame = new Rectangle();
     frame.background = '#1a1714';
     frame.color = state === 'chosen' ? GOLD : '#584e48';
-    frame.thickness = state === 'chosen' ? 14 : 4;
-    frame.cornerRadius = 22;
+    frame.thickness = Math.max(2, Math.round((state === 'chosen' ? 14 : 4) * cardScale));
+    frame.cornerRadius = Math.max(12, Math.round(22 * cardScale));
     frame.alpha = state === 'spent' ? 0.25 : 1;
     ui.addControl(frame);
-    if (card.image) {
+    if (card.image && !this.liteTier.saveData) {
       const img = new GuiImage(`img-${card.id}`, card.image);
       img.stretch = GuiImage.STRETCH_UNIFORM;
       img.height = '66%';
@@ -2517,15 +2644,15 @@ export class Theatre {
       frame.addControl(img);
     } else {
       const icon = new TextBlock(`icon-${card.id}`, card.icon);
-      icon.fontSize = 170;
+      icon.fontSize = Math.round(170 * cardScale);
       icon.height = '68%';
       icon.verticalAlignment = Control.VERTICAL_ALIGNMENT_TOP;
       frame.addControl(icon);
     }
     const label = new TextBlock(`label-${card.id}`, `${card.name}\n${sub}`);
     label.color = PAPER;
-    label.fontSize = 42;
-    label.fontFamily = 'system-ui, sans-serif';
+    label.fontSize = Math.max(22, Math.round(42 * cardScale));
+    label.fontFamily = STAGE_SANS_FONT;
     label.fontStyle = 'normal';
     label.textWrapping = true;
     readable(label, Control.HORIZONTAL_ALIGNMENT_CENTER);

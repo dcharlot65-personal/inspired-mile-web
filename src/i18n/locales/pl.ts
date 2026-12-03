@@ -478,6 +478,17 @@ const pl: Record<string, string> = {
   'notice.aiJudges': 'Rolę sędziego pełni sztuczna inteligencja: {model}, model działający na tym urządzeniu. Grasz z rywalem, który ma gotowe strofy, czyli z programem używającym strof przygotowanych wcześniej.',
   'notice.none': 'W tym pojedynku sztuczna inteligencja nie gra ani nie ocenia. Grasz z rywalem, który ma gotowe strofy, czyli z programem używającym strof przygotowanych wcześniej, a pojedynek jest oceniany według reguł.',
   'notice.online': 'W grze online twoim rywalem jest inny gracz, a nasz serwer ocenia obie strofy według stałych reguł. W pojedynku online sztuczna inteligencja nie gra ani nie ocenia.',
+  'phygital.optPose': 'Optyczna synchronizacja pozy',
+  'phygital.chirpBeam': 'Wiązka akustyczna CF-CHIRP',
+  'phygital.p2pSync': 'Synchronizacja P2P cokołu',
+  'phygital.hidSync': 'Synchronizacja HID 120 Hz',
+  'phygital.charterSvg': 'Karta konwoju SVG',
+  'phygital.wallchartSvg': 'Drabinka turnieju SVG',
+  'phygital.storyboardSvg': 'Scenorys powtórki SVG',
+  'phygital.diplomaSvg': 'Dyplom laureata SVG',
+  'phygital.cap.ready': 'Gotowe w tej przeglądarce',
+  'phygital.cap.blocked': 'Ograniczenia przeglądarki',
+  'phygital.cap.lite': 'Lekki tryb 3D aktywny',
 };
 
 export default pl;

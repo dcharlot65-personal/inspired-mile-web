@@ -1626,12 +1626,14 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(llmsText).toContain('AT1-');
     expect(llmsText).toContain('CFS1-');
     expect(llmsText).toContain('vc1-stage-prop');
-    expect(llmsText).toContain('cf-relay v4.2.0');
+    expect(llmsText).toContain('cf-relay v4.3.0');
+    expect(llmsText).toContain('OpenAPI `4.3.0`');
     expect(llmsText).toContain('IMP1 fw v0.7.5');
     expect(llmsText).toContain('opt_pose');
     expect(llmsText).toContain('chirp_tx');
     expect(llmsText).toContain('p2p_sync');
     expect(llmsText).toContain('hid_pad');
+    expect(llmsText).toContain('detectPhygitalCapabilities');
     expect(llmsText).toContain('verify_sp1_specimen');
     expect(llmsText).toContain('verify_mp1_manuscript');
     expect(llmsText).toContain('export_4x4_diorama');
@@ -1647,7 +1649,7 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(llmsText).toContain('/ws/brackets/');
     expect(llmsText).toContain('/ws/replays/');
     expect(llmsText).toContain('/ws/attestations/');
-    expect(llmsText).toContain('@inspiredmile/sdk v2.6.0');
+    expect(llmsText).toContain('@inspiredmile/sdk v2.7.0');
     expect(llmsText).toContain('verifySp1Token');
     expect(llmsText).toContain('verifyMp1Token');
     expect(llmsText).toContain('verifyDm1Token');
@@ -1683,8 +1685,10 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(mcpRes.status()).toBe(200);
     const mcpJson = await mcpRes.json();
     expect(mcpJson.mcp?.url).toBe('https://chessfighter.inspiredmile.com/ws/mcp');
-    expect(mcpJson.mcp?.relay_version).toBe('cf-relay v4.2.0');
+    expect(mcpJson.mcp?.relay_version).toBe('cf-relay v4.3.0');
+    expect(mcpJson.mcp?.openapi_version).toBe('4.3.0');
     expect(mcpJson.mcp?.tool_count).toBe(24);
+    expect(mcpJson.mcp?.locales_supported).toHaveLength(16);
     expect(mcpJson.mcp?.featured_tools).toEqual(
       expect.arrayContaining([
         'export_3d_blueprint_3mf',
@@ -1732,7 +1736,7 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(mcpJson.apis?.attestations_3mf).toBe('https://chessfighter.inspiredmile.com/ws/attestations/3mf');
     expect(mcpJson.apis?.attestations_diploma_svg).toBe('https://chessfighter.inspiredmile.com/ws/attestations/diploma.svg');
     expect(mcpJson.sdk?.npm).toBe('@inspiredmile/sdk');
-    expect(mcpJson.sdk?.version).toBe('2.6.0');
+    expect(mcpJson.sdk?.version).toBe('2.7.0');
     expect(mcpJson.sdk?.exports).toEqual([
       'exportBlueprintToUsdz',
       'exportBlueprintToGlb',
@@ -1757,10 +1761,12 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
       'verifyAt1Token',
       'exportAttestationTo3mf',
       'exportAttestationDiplomaSvg',
+      'detectPhygitalCapabilities',
     ]);
     expect(mcpJson.versions).toEqual({
-      cf_relay: '4.2.0',
-      sdk: '2.6.0',
+      cf_relay: '4.3.0',
+      openapi: '4.3.0',
+      sdk: '2.7.0',
       imp1_firmware: '0.7.5',
       chessfighter: '43.2',
       waysong: '12.4',
@@ -1773,5 +1779,123 @@ test.describe('5-Device & Headset Cross-Mile Ergonomics + Spatial VR Resonance',
     expect(mcpJson.stage_motifs).toEqual(
       expect.arrayContaining(['lantern', 'crown', 'rose', 'dagger', 'tempest', 'lute', 'mask', 'banner', 'ws1', 'vc1']),
     );
+  });
+
+  test('?lang=, UTF-8 ?alias=, capability matrix pills, and ?lite=1 3D tier work end-to-end across /vr, /story, and /theatre', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      storageState: { cookies: [], origins: [] },
+      serviceWorkers: 'block',
+    });
+    const foreign: string[] = [];
+    const ownOrigins = [E2E.webOrigin, E2E.webNoEmailOrigin];
+    await context.route(
+      (url) => !ownOrigins.some((o) => url.href === o || url.href.startsWith(`${o}/`)),
+      async (route) => {
+        if (!/^(data|blob|about):/.test(route.request().url())) {
+          foreign.push(route.request().url());
+        }
+        await route.abort();
+      },
+    );
+    const page = await context.newPage();
+
+    const encAt1 = encodeURIComponent(SAMPLE_AT1);
+    // Pre-age-gate check: zero foreign requests even with ?lang=ja, UTF-8 ?alias=加藤, and ?lite=1
+    await page.goto(`/vr?at1=${encAt1}&alias=%E5%8A%A0%E8%97%A4&lang=ja&lite=1`);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+    expect(foreign, 'zero pre-age-gate foreign requests on /vr?at1=...&alias=加藤&lang=ja&lite=1').toEqual([]);
+
+    await page.evaluate(() => {
+      localStorage.setItem('inspired-mile-age-verified', 'adult');
+    });
+    await page.goto(`/vr?at1=${encAt1}&alias=%E5%8A%A0%E8%97%A4&lang=ja&lite=1`);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+    await expect(page.locator('#vr-capability-pill')).toBeVisible();
+    await expect(page.locator('#vr-cap-lite-badge')).toBeVisible();
+    await expect(page.locator('#vr-crossmile-chip')).toContainText('★ KATO (加藤)');
+    await expect(page.locator('#vr-link-diploma-svg')).toHaveAttribute(
+      'href',
+      `https://chessfighter.inspiredmile.com/ws/attestations/diploma.svg?token=${encAt1}&alias=%E5%8A%A0%E8%97%A4`,
+    );
+    await expect(page.locator('#vr-link-waysong')).toHaveAttribute(
+      'href',
+      `https://waysong.inspiredmile.com/?lang=ja#at1=${encAt1}`,
+    );
+    await expect(page.locator('#vr-link-chessfighter')).toHaveAttribute(
+      'href',
+      `https://chessfighter.inspiredmile.com/?lang=ja#at1=${encAt1}`,
+    );
+
+    const vrSnap = await page.evaluate(() => {
+      const w = window as any;
+      const aliasPlate = w.__vrEngine?.scene?.getMeshByName?.('vc1-alias-plate');
+      return {
+        storedLocale: localStorage.getItem('inspired-mile-locale'),
+        prop: w.__sonnetVrAt1Prop,
+        quality: w.__vrQualityProfile,
+        cap: w.__vrCapabilities,
+        aliasLabel: aliasPlate?.metadata?.aliasLabel ?? null,
+      };
+    });
+    expect(vrSnap.storedLocale).toBe('ja');
+    expect(vrSnap.prop?.displayName).toBe('加藤');
+    expect(vrSnap.aliasLabel).toBe('★ KATO · 加藤');
+    expect(vrSnap.quality).toMatchObject({
+      lite: true,
+      reason: 'url-lite',
+      maxPixelRatio: 1,
+      maxParticles: 24,
+      shadowMapSize: 512,
+    });
+    expect(vrSnap.cap?.supportedTransports).toEqual(
+      expect.arrayContaining(['SUN NFC URL Tap', 'CF-CHIRP Audio', '4×4 Virtual Plinth']),
+    );
+    await expectNoHorizontalOverflow(page, 'Japanese /vr?at1=...&alias=加藤&lang=ja&lite=1');
+
+    // Navigate to /story with ?alias=加藤 (persisted ja locale carries without repeating ?lang=)
+    await page.goto(`/story?at1=${encAt1}&alias=%E5%8A%A0%E8%97%A4`);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+    await expect(page.locator('#vc-stat-expedition')).toContainText('★ KATO (加藤)');
+    await expect(page.locator('#vc-link-diploma-svg')).toHaveAttribute(
+      'href',
+      `https://chessfighter.inspiredmile.com/ws/attestations/diploma.svg?token=${encAt1}&alias=%E5%8A%A0%E8%97%A4`,
+    );
+    await expect(page.locator('#vc-waysong-link')).toHaveAttribute(
+      'href',
+      `https://waysong.inspiredmile.com/?lang=ja#at1=${encAt1}`,
+    );
+
+    // Switch to Arabic RTL via ?lang=ar + ?alias=ليلى on /theatre?plinth=virtual
+    await page.goto(`/theatre?at1=${encAt1}&alias=%D9%84%D9%8A%D9%84%D9%89&lang=ar&plinth=virtual`);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await expect(page.locator('#theatre-capability-pill')).toBeVisible();
+    await expect(page.locator('#plinth-resonance-code')).toHaveAttribute('dir', 'ltr');
+    await expect(page.locator('#plinth-resonance-code')).toContainText('★ KATO (ليلى)');
+
+    const theatreSnap = await page.evaluate(() => {
+      const w = window as any;
+      const aliasPlate = w.__theatre?.theatre?.scene?.getMeshByName?.('vc1-alias-plate');
+      return {
+        prop: w.__theatreAt1Prop,
+        cap: w.__theatreCapabilities,
+        aliasLabel: aliasPlate?.metadata?.aliasLabel ?? null,
+      };
+    });
+    expect(theatreSnap.prop?.displayName).toBe('ليلى');
+    expect(theatreSnap.aliasLabel).toBe('★ KATO · ليلى');
+    expect(theatreSnap.cap?.supportedTransports).toEqual(
+      expect.arrayContaining(['SUN NFC URL Tap', '4×4 Virtual Plinth']),
+    );
+    await expectNoHorizontalOverflow(page, 'Arabic RTL /theatre?at1=...&alias=ليلى&lang=ar&plinth=virtual');
+    expect(
+      foreign.filter((u) => !u.startsWith('https://plausible.io/')),
+      'zero external font or unexpected foreign requests across ja and ar',
+    ).toEqual([]);
+
+    await context.close();
   });
 });

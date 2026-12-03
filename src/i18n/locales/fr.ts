@@ -478,6 +478,17 @@ const fr: Record<string, string> = {
   'notice.aiJudges': 'Le juge repose sur une intelligence artificielle\u00a0: {model}, un modèle qui tourne sur cet appareil. Vous affrontez l’adversaire aux strophes écrites, un programme qui joue des strophes préparées à l’avance.',
   'notice.none': 'Aucune intelligence artificielle ne joue ni ne juge ce duel. Vous affrontez l’adversaire aux strophes écrites, un programme qui joue des strophes préparées à l’avance, et le duel est jugé par règles.',
   'notice.online': 'En ligne, votre adversaire est un autre joueur, et notre serveur juge les deux strophes selon des règles fixes. Aucune intelligence artificielle ne joue ni ne juge un duel en ligne.',
+  'phygital.optPose': 'Synchronisation de pose optique',
+  'phygital.chirpBeam': 'Faisceau acoustique CF-CHIRP',
+  'phygital.p2pSync': 'Synchronisation P2P du socle',
+  'phygital.hidSync': 'Synchronisation HID 120 Hz',
+  'phygital.charterSvg': 'Charte de convoi SVG',
+  'phygital.wallchartSvg': 'Tableau du tournoi SVG',
+  'phygital.storyboardSvg': 'Scénarimage de rediffusion SVG',
+  'phygital.diplomaSvg': 'Diplôme de lauréat SVG',
+  'phygital.cap.ready': 'Prêt dans ce navigateur',
+  'phygital.cap.blocked': 'Limites du navigateur',
+  'phygital.cap.lite': 'Mode 3D léger actif',
 };
 
 export default fr;

@@ -99,7 +99,50 @@ export function pickLocale(stored: string | null | undefined, browser: readonly 
   return 'en';
 }
 
+/** Resolve `?lang=<code>` or `#lang=<code>` on Cross-Mile routes (`/`, `/story`, `/vr`, `/theatre`, etc.), skipping `/battle` where `?lang=` selects the duel pack. */
+export function resolveUrlLocale(
+  search?: string,
+  hash?: string,
+  pathname?: string,
+): Locale | null {
+  const path = pathname ?? (typeof window !== 'undefined' ? window.location.pathname : '');
+  if (path === '/battle' || path.startsWith('/battle/')) return null;
+  const s = search ?? (typeof window !== 'undefined' ? window.location.search : '');
+  const h = hash ?? (typeof window !== 'undefined' ? window.location.hash : '');
+  try {
+    const raw =
+      new URLSearchParams(s).get('lang') ??
+      new URLSearchParams(h.replace(/^#/, '')).get('lang');
+    if (!raw) return null;
+    const base = raw.trim().toLowerCase().split(/[-_]/)[0];
+    return isLocale(base) ? base : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Append `?lang=<code>` (before any `#hash`) to sister Inspired Mile cross-links when the active locale is non-English. */
+export function appendCrossMileLang(url: string, langOverride?: string | null): string {
+  if (!url) return url;
+  const candidate =
+    langOverride !== undefined
+      ? langOverride
+      : (resolveUrlLocale() ?? current);
+  if (!candidate) return url;
+  const base = candidate.trim().toLowerCase().split(/[-_]/)[0];
+  if (!isLocale(base) || base === 'en') return url;
+
+  const hashIdx = url.indexOf('#');
+  const beforeHash = hashIdx >= 0 ? url.slice(0, hashIdx) : url;
+  const hashPart = hashIdx >= 0 ? url.slice(hashIdx) : '';
+  if (/[?&]lang=/i.test(beforeHash)) return url;
+  const sep = beforeHash.includes('?') ? '&' : '?';
+  return `${beforeHash}${sep}lang=${encodeURIComponent(base)}${hashPart}`;
+}
+
 export function detectLocale(): Locale {
+  const urlLoc = resolveUrlLocale();
+  if (urlLoc) return urlLoc;
   let stored: string | null = null;
   try {
     stored = localStorage.getItem(LOCALE_STORAGE_KEY);
@@ -284,7 +327,10 @@ let started: Promise<Locale> | null = null;
 
 /** Start the interface in the detected language. Safe to call from every script on a page: it runs once. */
 export function initI18n(): Promise<Locale> {
-  started ??= setLocale(detectLocale(), { persist: false });
+  if (!started) {
+    const urlLoc = resolveUrlLocale();
+    started = setLocale(urlLoc ?? detectLocale(), { persist: Boolean(urlLoc) });
+  }
   return started;
 }
 

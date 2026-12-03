@@ -56,9 +56,24 @@
   --color-crimson-800: #7f1d1d;
   --color-crimson-900: #450a0a;
 
-  --font-display: 'Playfair Display', Georgia, serif;
-  --font-body: Inter, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-display:
+    'Playfair Display', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP',
+    'Songti SC', 'Noto Serif CJK SC', 'AppleMyungjo', 'Batang', 'Noto Serif CJK KR',
+    'SF Arabic', 'Geeza Pro', 'Noto Naskh Arabic', 'Amiri',
+    'Kohinoor Devanagari', 'Noto Serif Devanagari',
+    'Thonburi', 'Noto Serif Thai', 'PT Serif', 'Noto Serif', Georgia, serif;
+  --font-body:
+    Inter, system-ui, -apple-system, 'Segoe UI',
+    'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Noto Sans CJK JP',
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC',
+    'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR',
+    'SF Arabic', 'Geeza Pro', 'Noto Sans Arabic', Tahoma,
+    'Kohinoor Devanagari', 'Noto Sans Devanagari', Mangal,
+    'Thonburi', 'Leelawadee UI', 'Noto Sans Thai',
+    'PT Sans', 'Noto Sans', sans-serif;
+  --font-mono:
+    'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas,
+    'Noto Sans Mono CJK JP', 'Noto Sans Mono CJK SC', monospace;
 }
 
 /*
@@ -152,6 +167,37 @@ html:is(:lang(ar), :lang(hi), :lang(th), :lang(zh), :lang(ja), :lang(ko)) {
 :lang(ko) {
   word-break: keep-all;
   overflow-wrap: break-word;
+}
+
+/* Harmonized multi-script typographic stacks & vertical breathing room for tall/stacked scripts
+   alongside the self-hosted latin/latin-ext .woff2 variable fonts (zero external font requests). */
+:lang(ja) {
+  --font-display: 'Playfair Display', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', Georgia, serif;
+  --font-body: Inter, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Noto Sans CJK JP', system-ui, sans-serif;
+}
+:lang(zh) {
+  --font-display: 'Playfair Display', 'Songti SC', 'STSong', 'Noto Serif CJK SC', Georgia, serif;
+  --font-body: Inter, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+}
+:lang(ko) {
+  --font-display: 'Playfair Display', 'AppleMyungjo', 'Batang', 'Noto Serif CJK KR', Georgia, serif;
+  --font-body: Inter, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
+}
+:lang(ar) {
+  --font-display: 'Playfair Display', 'SF Arabic', 'Geeza Pro', 'Noto Naskh Arabic', 'Amiri', Georgia, serif;
+  --font-body: Inter, 'SF Arabic', 'Geeza Pro', 'Noto Sans Arabic', Tahoma, system-ui, sans-serif;
+}
+:lang(hi) {
+  --font-display: 'Playfair Display', 'Kohinoor Devanagari', 'ITF Devanagari', 'Noto Serif Devanagari', Georgia, serif;
+  --font-body: Inter, 'Kohinoor Devanagari', 'Noto Sans Devanagari', Mangal, system-ui, sans-serif;
+}
+:lang(th) {
+  --font-display: 'Playfair Display', 'Thonburi', 'Ayuthaya', 'Leelawadee UI', 'Noto Serif Thai', Georgia, serif;
+  --font-body: Inter, 'Thonburi', 'Sukhumvit Set', 'Leelawadee UI', 'Noto Sans Thai', system-ui, sans-serif;
+}
+:lang(ru) {
+  --font-display: 'Playfair Display', 'PT Serif', 'Noto Serif', Georgia, serif;
+  --font-body: Inter, 'PT Sans', 'Roboto', 'Noto Sans', system-ui, sans-serif;
 }
 
 @layer base {

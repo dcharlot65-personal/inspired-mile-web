@@ -7,7 +7,7 @@
  * - Desktop / Laptop / Tablet / Phone: 3D viewer fallback (orbit & touch)
  */
 
-import { Engine, Scene, ArcRotateCamera, HemisphericLight, Vector3, Quaternion, Color3, Color4, MeshBuilder, StandardMaterial, Texture, WebXRDefaultExperience, PointerEventTypes, TransformNode, type Mesh } from '@babylonjs/core';
+import { Engine, Scene, ArcRotateCamera, HemisphericLight, Vector3, Quaternion, Color3, Color4, MeshBuilder, StandardMaterial, Texture, DynamicTexture, WebXRDefaultExperience, PointerEventTypes, TransformNode, type Mesh } from '@babylonjs/core';
 import '@babylonjs/loaders';
 
 import { CARD_CATALOG } from './cards';
@@ -28,6 +28,7 @@ import {
   getSp1SpecimenSpec,
   getVc1MaterialSpec,
   getWb1ElementSpec,
+  normalizeCrossMileAlias,
 } from './story-mode';
 import { msg, type Msg } from './verse/msg';
 import {
@@ -35,6 +36,7 @@ import {
   type CrossMileStagePalette,
   getCrossMileStagePalette,
 } from './vr-crossmile';
+import { detectLite3dTier, type Lite3dTierStatus } from './xr/imp1-plinth';
 
 export interface Vc1StagePropState {
   active: boolean;
@@ -42,6 +44,7 @@ export interface Vc1StagePropState {
   catalogId: string | null;
   renderedBlocks: number;
   bondCount: number;
+  displayName?: string;
 }
 
 function orientYAxisToDir(unitDir: Vector3): Quaternion {
@@ -69,6 +72,8 @@ export interface VREngineOptions {
     | VoxelCampRp1Summary
     | VoxelCampAt1Summary
     | null;
+  /** Optional Save-Data / low-RAM 3D Lite tier override (auto-detected from ?lite=1, saveData, or deviceMemory <= 4). */
+  liteMode?: boolean;
   /**
    * What the gallery is doing, as a message key and its variables (src/i18n/pages/viewer),
    * never a sentence: the page says it in the interface language.
@@ -78,6 +83,9 @@ export interface VREngineOptions {
   onError?: (error: Msg) => void;
 }
 
+const ALIAS_PLATE_FONT =
+  '600 30px system-ui, -apple-system, "Hiragino Sans", "PingFang SC", "Apple SD Gothic Neo", "Geeza Pro", "Kohinoor Devanagari", "Thonburi", sans-serif';
+
 export class VRCardEngine {
   private engine: Engine;
   private scene: Scene;
@@ -86,6 +94,7 @@ export class VRCardEngine {
   private rimLight: HemisphericLight;
   private xrExperience: WebXRDefaultExperience | null = null;
   private options: VREngineOptions;
+  private liteTier: Lite3dTierStatus;
   private cardMeshes: Map<string, any> = new Map();
   private pedestalMaterials: StandardMaterial[] = [];
   private stageRingMaterial: StandardMaterial | null = null;
@@ -97,20 +106,35 @@ export class VRCardEngine {
   private vc1PropTurntable: TransformNode | null = null;
   private vc1PropMeshes: Mesh[] = [];
   private vc1PropMaterials: StandardMaterial[] = [];
+  private vc1PropTextures: DynamicTexture[] = [];
   private vc1PropTokenKey = '';
   private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | 'PV2' | 'TR1' | 'RP1' | 'AT1' | null = null;
   private vc1PropCatalogId: string | null = null;
   private vc1PropRenderedBlocks = 0;
   private vc1PropBondCount = 0;
+  private vc1PropDisplayName: string | null = null;
 
   constructor(options: VREngineOptions) {
     this.options = options;
+    const detectedLite = detectLite3dTier();
+    this.liteTier =
+      options.liteMode !== undefined
+        ? {
+            ...detectedLite,
+            lite: options.liteMode,
+            reason: options.liteMode ? 'url-lite' : 'none',
+            maxPixelRatio: options.liteMode ? 1 : 2,
+            maxParticles: options.liteMode ? 24 : 128,
+            shadowMapSize: options.liteMode ? 512 : 1024,
+          }
+        : detectedLite;
 
-    // Create Babylon engine
-    this.engine = new Engine(options.canvas, true, {
-      preserveDrawingBuffer: true,
+    // Create Babylon engine (clamped for Save-Data & <= 4 GB RAM phones so mobile GPUs never OOM)
+    this.engine = new Engine(options.canvas, !this.liteTier.lite, {
+      preserveDrawingBuffer: !this.liteTier.lite,
       stencil: true,
     });
+    this.applyPixelRatioClamp();
 
     this.scene = new Scene(this.engine);
     this.scene.clearColor = new Color4(0.03, 0.03, 0.06, 1); // Dark obsidian
@@ -172,11 +196,14 @@ export class VRCardEngine {
       // Face the center
       cardMesh.lookAt(Vector3.Zero());
 
-      // Material with card image
+      // Material with card image (respects Save-Data & disables mipmaps on low-RAM Lite tier)
       const mat = new StandardMaterial(`mat-${card.id}`, this.scene);
       // Only cards that have artwork get a texture; asking for the rest was a 404 per card.
-      if (card.image) mat.diffuseTexture = new Texture(card.image, this.scene);
-      else mat.diffuseColor = new Color3(0.2, 0.17, 0.12);
+      if (card.image && !this.liteTier.saveData) {
+        mat.diffuseTexture = new Texture(card.image, this.scene, this.liteTier.lite);
+      } else {
+        mat.diffuseColor = new Color3(0.2, 0.17, 0.12);
+      }
       mat.emissiveColor = new Color3(0.3, 0.3, 0.3); // Slight self-illumination
       mat.backFaceCulling = false;
       cardMesh.material = mat;
@@ -233,8 +260,11 @@ export class VRCardEngine {
 
       const mat = new StandardMaterial(`mat-${card.id}`, this.scene);
       // Only cards that have artwork get a texture; asking for the rest was a 404 per card.
-      if (card.image) mat.diffuseTexture = new Texture(card.image, this.scene);
-      else mat.diffuseColor = new Color3(0.2, 0.17, 0.12);
+      if (card.image && !this.liteTier.saveData) {
+        mat.diffuseTexture = new Texture(card.image, this.scene, this.liteTier.lite);
+      } else {
+        mat.diffuseColor = new Color3(0.2, 0.17, 0.12);
+      }
       mat.emissiveColor = new Color3(0.2, 0.2, 0.2);
       mat.backFaceCulling = false;
       cardMesh.material = mat;
@@ -368,11 +398,76 @@ export class VRCardEngine {
     };
   }
 
+  private applyPixelRatioClamp(): void {
+    const dpr =
+      typeof window !== 'undefined' &&
+      Number.isFinite(window.devicePixelRatio) &&
+      window.devicePixelRatio > 0
+        ? window.devicePixelRatio
+        : 1;
+    const clamped = Math.min(dpr, this.liteTier.maxPixelRatio);
+    this.engine.setHardwareScalingLevel(dpr / Math.max(1, clamped));
+  }
+
+  getQualityProfile(): Lite3dTierStatus & { hardwareScalingLevel: number } {
+    return {
+      ...this.liteTier,
+      hardwareScalingLevel: this.engine.getHardwareScalingLevel(),
+    };
+  }
+
+  private attachAliasNameplate(parent: TransformNode, label: string, yPos: number): void {
+    const plate = MeshBuilder.CreatePlane(
+      'vc1-alias-plate',
+      { width: 0.62, height: 0.13 },
+      this.scene,
+    );
+    plate.parent = parent;
+    plate.position = new Vector3(0, yPos, 0);
+    plate.billboardMode = 7;
+    plate.isPickable = false;
+    plate.metadata = { aliasLabel: label };
+
+    const dynTex = new DynamicTexture(
+      'vc1-alias-tex',
+      { width: 512, height: 112 },
+      this.scene,
+      false,
+    );
+    const ctx = dynTex.getContext();
+    ctx.clearRect(0, 0, 512, 112);
+    ctx.fillStyle = 'rgba(13, 11, 9, 0.92)';
+    ctx.fillRect(6, 10, 500, 92);
+    ctx.strokeStyle = '#e8b420';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(6, 10, 500, 92);
+    ctx.font = ALIAS_PLATE_FONT;
+    ctx.fillStyle = '#fde68a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 256, 57, 476);
+    dynTex.update();
+    this.vc1PropTextures.push(dynTex);
+
+    const plateMat = new StandardMaterial('vc1-alias-mat', this.scene);
+    plateMat.diffuseTexture = dynTex;
+    plateMat.emissiveTexture = dynTex;
+    plateMat.emissiveColor = new Color3(0.95, 0.9, 0.72);
+    plateMat.backFaceCulling = false;
+    plate.material = plateMat;
+    this.vc1PropMaterials.push(plateMat);
+    this.vc1PropMeshes.push(plate);
+  }
+
   private disposeVc1StageProp(): void {
     for (const m of this.vc1PropMeshes) {
       m.dispose(false, false);
     }
     this.vc1PropMeshes = [];
+    for (const tex of this.vc1PropTextures) {
+      tex.dispose();
+    }
+    this.vc1PropTextures = [];
     for (const mat of this.vc1PropMaterials) {
       mat.dispose();
     }
@@ -386,6 +481,7 @@ export class VRCardEngine {
     this.vc1PropCatalogId = null;
     this.vc1PropRenderedBlocks = 0;
     this.vc1PropBondCount = 0;
+    this.vc1PropDisplayName = null;
   }
 
   /**
@@ -411,7 +507,10 @@ export class VRCardEngine {
       this.disposeVc1StageProp();
       return this.getVc1PropState();
     }
-    if (summary.token === this.vc1PropTokenKey && this.vc1PropRoot) {
+    const cleanAlias =
+      'displayName' in summary ? normalizeCrossMileAlias(summary.displayName) : null;
+    const cacheKey = cleanAlias ? `${summary.token}::${cleanAlias}` : summary.token;
+    if (cacheKey === this.vc1PropTokenKey && this.vc1PropRoot) {
       return this.getVc1PropState();
     }
 
@@ -651,11 +750,15 @@ export class VRCardEngine {
         }
       }
 
-      this.vc1PropTokenKey = summary.token;
+      if (cleanAlias) {
+        this.attachAliasNameplate(root, `★ ${summary.cleanCallsign} · ${cleanAlias}`, 0.9);
+      }
+      this.vc1PropTokenKey = cacheKey;
       this.vc1PropProtocol = 'AT1';
       this.vc1PropCatalogId = summary.catalogId;
       this.vc1PropRenderedBlocks = summary.proofDepth + 1;
       this.vc1PropBondCount = summary.proofDepth;
+      this.vc1PropDisplayName = cleanAlias;
       return this.getVc1PropState();
     }
 
@@ -875,11 +978,17 @@ export class VRCardEngine {
         this.vc1PropMeshes.push(slat);
       });
 
-      this.vc1PropTokenKey = summary.token;
+      if (cleanAlias) {
+        const winCallsign =
+          (summary.actors.find((a) => a.isWinner) ?? summary.actors[0])?.cleanCallsign ?? 'DUEL';
+        this.attachAliasNameplate(root, `★ ${winCallsign} · ${cleanAlias}`, 0.9);
+      }
+      this.vc1PropTokenKey = cacheKey;
       this.vc1PropProtocol = 'RP1';
       this.vc1PropCatalogId = summary.catalogId;
       this.vc1PropRenderedBlocks = summary.rleCount;
       this.vc1PropBondCount = summary.actorCount;
+      this.vc1PropDisplayName = cleanAlias;
       return this.getVc1PropState();
     }
 
@@ -1113,11 +1222,15 @@ export class VRCardEngine {
         }
       });
 
-      this.vc1PropTokenKey = summary.token;
+      if (cleanAlias) {
+        this.attachAliasNameplate(root, `★ ${summary.championCallsign} · ${cleanAlias}`, 0.96);
+      }
+      this.vc1PropTokenKey = cacheKey;
       this.vc1PropProtocol = 'TR1';
       this.vc1PropCatalogId = summary.catalogId;
       this.vc1PropRenderedBlocks = summary.entrantCount;
       this.vc1PropBondCount = summary.matchCount;
+      this.vc1PropDisplayName = cleanAlias;
       return this.getVc1PropState();
     }
 
@@ -2329,6 +2442,7 @@ export class VRCardEngine {
       catalogId: this.vc1PropCatalogId,
       renderedBlocks: this.vc1PropRenderedBlocks,
       bondCount: this.vc1PropBondCount,
+      ...(this.vc1PropDisplayName ? { displayName: this.vc1PropDisplayName } : {}),
     };
   }
 
@@ -2391,6 +2505,7 @@ export class VRCardEngine {
 
     // Handle window resize
     this.resizeHandler = () => {
+      this.applyPixelRatioClamp();
       this.engine.resize();
     };
     window.addEventListener('resize', this.resizeHandler);

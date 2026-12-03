@@ -478,6 +478,17 @@ const de: Record<string, string> = {
   'notice.aiJudges': 'Der Richter wird von künstlicher Intelligenz gesteuert: {model}, ein Modell, das auf diesem Gerät läuft. Du spielst gegen den Gegner mit geschriebenen Strophen, ein Programm, das im Voraus vorbereitete Strophen spielt.',
   'notice.none': 'Keine künstliche Intelligenz spielt oder bewertet dieses Duell. Du spielst gegen den Gegner mit geschriebenen Strophen, ein Programm, das im Voraus vorbereitete Strophen spielt, und bewertet wird nach Regeln.',
   'notice.online': 'Online ist dein Gegner ein anderer Spieler, und unser Server bewertet beide Strophen nach festen Regeln. Keine künstliche Intelligenz spielt oder bewertet ein Online-Duell.',
+  'phygital.optPose': 'Optischer Lageabgleich',
+  'phygital.chirpBeam': 'Akustischer CF-CHIRP-Strahl',
+  'phygital.p2pSync': 'P2P-Sockelabgleich',
+  'phygital.hidSync': '120-Hz-HID-Abgleich',
+  'phygital.charterSvg': 'Konvoi-Urkunde SVG',
+  'phygital.wallchartSvg': 'Turnierplan SVG',
+  'phygital.storyboardSvg': 'Wiederholungs-Storyboard SVG',
+  'phygital.diplomaSvg': 'Preisträger-Diplom SVG',
+  'phygital.cap.ready': 'In diesem Browser bereit',
+  'phygital.cap.blocked': 'Browsergrenzen',
+  'phygital.cap.lite': 'Leichtes 3D aktiv',
 };
 
 export default de;

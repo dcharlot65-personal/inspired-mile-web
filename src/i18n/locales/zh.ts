@@ -478,6 +478,17 @@ const zh: Record<string, string> = {
   'notice.aiJudges': '裁判由人工智能担任：{model}，一个在这台设备上运行的模型。你将面对预先写好诗句的对手，也就是一个使用预先准备好的诗的程序。',
   'notice.none': '这场对决没有人工智能出诗或评判。你将面对预先写好诗句的对手，也就是一个使用预先准备好的诗的程序，并按规则评判。',
   'notice.online': '在线对决中，你的对手是另一位玩家，我们的服务器按固定规则评判双方的诗。在线对决没有人工智能出诗或评判。',
+  'phygital.optPose': '光学姿态同步',
+  'phygital.chirpBeam': '声学脉冲发送',
+  'phygital.p2pSync': '点对点底座同步',
+  'phygital.hidSync': '120Hz控制器同步',
+  'phygital.charterSvg': '护航宪章SVG',
+  'phygital.wallchartSvg': '赛程挂图SVG',
+  'phygital.storyboardSvg': '回放分镜SVG',
+  'phygital.diplomaSvg': '桂冠证书SVG',
+  'phygital.cap.ready': '当前浏览器可用',
+  'phygital.cap.blocked': '浏览器限制',
+  'phygital.cap.lite': '轻量3D已启用',
 };
 
 export default zh;

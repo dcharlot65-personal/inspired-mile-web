@@ -824,6 +824,7 @@ export interface DecodedTr1 {
   bracketHash: string;
   crc32: number;
   hasArbiterSig: boolean;
+  displayName?: string | null;
 }
 
 export type VoxelCampTr1Summary = DecodedTr1 & { token: string };
@@ -888,6 +889,7 @@ export interface DecodedRp1 {
   replayHash: string;
   crc32: number;
   hasRefereeSig: boolean;
+  displayName?: string | null;
 }
 
 export type VoxelCampRp1Summary = DecodedRp1 & { token: string };
@@ -969,6 +971,7 @@ export interface DecodedAt1 {
   catalogId: string;
   hasChancellorSeal: boolean;
   chancellorPubHex: string | null;
+  displayName?: string | null;
 }
 
 export type VoxelCampAt1Summary = DecodedAt1 & { token: string };
@@ -1126,6 +1129,7 @@ export interface SovereignCardSummary {
   tr1Summary?: VoxelCampTr1Summary;
   rp1Summary?: VoxelCampRp1Summary;
   at1Summary?: VoxelCampAt1Summary;
+  displayName?: string | null;
 }
 
 /**
@@ -3871,6 +3875,150 @@ function parseCardFromQueryFragment(fragment: string | null | undefined): Sovere
   }
 }
 
+const CROSSMILE_SUPPORTED_LOCALES: ReadonlySet<string> = new Set([
+  'en',
+  'es',
+  'fr',
+  'de',
+  'it',
+  'pt',
+  'pl',
+  'ru',
+  'ar',
+  'hi',
+  'zh',
+  'ja',
+  'ko',
+  'vi',
+  'th',
+  'id',
+]);
+
+/** Normalize an optional UTF-8 player `alias` (`displayName`) to clean Unicode NFC (<= 32 code points, zero control/bidi chars). */
+export function normalizeCrossMileAlias(raw: string | null | undefined): string | null {
+  if (typeof raw !== 'string') return null;
+  const cleaned = raw
+    .replace(/[\u0000-\u001F\u007F-\u009F\u200E\u200F\u202A-\u202E\u2066-\u2069\u061C]/g, '')
+    .normalize('NFC')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return null;
+  return Array.from(cleaned).slice(0, 32).join('');
+}
+
+/** Resolve any active UTF-8 `?alias=<name>` or `#alias=<name>` from an explicit override or URL location. */
+export function resolveActiveCrossMileAlias(
+  aliasOverride?: string | null,
+  locOverride?: { search?: string; hash?: string } | null,
+): string | null {
+  if (aliasOverride !== undefined) return normalizeCrossMileAlias(aliasOverride);
+  const loc =
+    locOverride !== undefined
+      ? locOverride
+      : typeof window !== 'undefined'
+        ? window.location
+        : null;
+  if (!loc) return null;
+  try {
+    const sp = new URLSearchParams(loc.search ?? '');
+    const hp = new URLSearchParams((loc.hash ?? '').replace(/^#/, ''));
+    return normalizeCrossMileAlias(sp.get('alias') ?? hp.get('alias'));
+  } catch {
+    return null;
+  }
+}
+
+export function formatCallsignWithAlias(callsign: string, alias?: string | null): string {
+  const clean = normalizeCrossMileAlias(alias);
+  return clean ? `${callsign} (${clean})` : callsign;
+}
+
+export function formatRp1CallsignsWithAlias(
+  rp1: Pick<DecodedRp1, 'callsignsLabel' | 'actors'>,
+  alias?: string | null,
+): string {
+  const clean = normalizeCrossMileAlias(alias);
+  if (!clean || !rp1.actors.length) return rp1.callsignsLabel;
+  if (rp1.actors.length === 1) {
+    return `${rp1.actors[0].cleanCallsign} (${clean})`;
+  }
+  const winIdx = rp1.actors.findIndex((a) => a.isWinner);
+  const targetIdx = winIdx >= 0 ? winIdx : 0;
+  return rp1.actors
+    .map((a, idx) => (idx === targetIdx ? `${a.cleanCallsign} (${clean})` : a.cleanCallsign))
+    .join(' vs ');
+}
+
+/** Resolve any active non-English locale (`es`, `fr`, ..., `ar`, `ja`, etc.) for Cross-Mile sister-site links. */
+export function resolveCrossMileLocale(
+  langOverride?: string | null,
+  locOverride?: { search?: string; hash?: string; pathname?: string } | null,
+): string | null {
+  const pick = (raw: string | null | undefined): string | null => {
+    if (!raw) return null;
+    const base = raw.trim().toLowerCase().split(/[-_]/)[0];
+    return CROSSMILE_SUPPORTED_LOCALES.has(base) && base !== 'en' ? base : null;
+  };
+  if (langOverride !== undefined) return pick(langOverride);
+
+  const loc =
+    locOverride !== undefined
+      ? locOverride
+      : typeof window !== 'undefined'
+        ? window.location
+        : null;
+  if (loc) {
+    const path = loc.pathname ?? '';
+    if (path !== '/battle' && !path.startsWith('/battle/')) {
+      try {
+        const sp = new URLSearchParams(loc.search ?? '');
+        const hp = new URLSearchParams((loc.hash ?? '').replace(/^#/, ''));
+        const rawUrlLang = sp.get('lang') ?? hp.get('lang');
+        if (rawUrlLang) {
+          const base = rawUrlLang.trim().toLowerCase().split(/[-_]/)[0];
+          if (CROSSMILE_SUPPORTED_LOCALES.has(base)) {
+            return base === 'en' ? null : base;
+          }
+        }
+      } catch {
+        /* ignore URL parse errors */
+      }
+    }
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = window.localStorage?.getItem('inspired-mile-locale');
+      if (stored) {
+        const base = stored.trim().toLowerCase().split(/[-_]/)[0];
+        if (CROSSMILE_SUPPORTED_LOCALES.has(base)) return base === 'en' ? null : base;
+      }
+    } catch {
+      /* ignore storage access errors */
+    }
+    if (typeof document !== 'undefined' && document.documentElement?.lang) {
+      const fromDoc = pick(document.documentElement.lang);
+      if (fromDoc) return fromDoc;
+    }
+  }
+  return null;
+}
+
+/** Append `?lang=<code>` (before any `#hash`) to sister Inspired Mile URLs when the active locale is non-English. */
+export function appendSisterMileLang(
+  url: string,
+  langOverride?: string | null,
+  locOverride?: { search?: string; hash?: string; pathname?: string } | null,
+): string {
+  const lang = resolveCrossMileLocale(langOverride, locOverride);
+  if (!lang || !url) return url;
+  const hashIdx = url.indexOf('#');
+  const beforeHash = hashIdx >= 0 ? url.slice(0, hashIdx) : url;
+  const hashPart = hashIdx >= 0 ? url.slice(hashIdx) : '';
+  if (/[?&]lang=/i.test(beforeHash)) return url;
+  const sep = beforeHash.includes('?') ? '&' : '?';
+  return `${beforeHash}${sep}lang=${encodeURIComponent(lang)}${hashPart}`;
+}
+
 /**
  * Pure, zero-network, side-effect-free parser for IM1-, IM2-, WS1-, or VC1- tokens
  * or URL `(search, hash)` strings (`?vc=VC1-...`, `#vc=VC1-...`, `?card=VC1-...`, `#card=VC1-...`).
@@ -3879,7 +4027,21 @@ export function parseStoryCardContext(
   searchOrRaw?: string | null,
   hash?: string | null,
 ): SovereignCardSummary | null {
-  return parseCardFromQueryFragment(searchOrRaw) ?? parseCardFromQueryFragment(hash);
+  const parsed = parseCardFromQueryFragment(searchOrRaw) ?? parseCardFromQueryFragment(hash);
+  if (!parsed) return null;
+  const alias =
+    resolveActiveCrossMileAlias(undefined, {
+      search: searchOrRaw && !searchOrRaw.startsWith('#') && searchOrRaw.includes('=') ? searchOrRaw : '',
+      hash: hash ?? (searchOrRaw?.startsWith('#') ? searchOrRaw : ''),
+    });
+  if (!alias) return parsed;
+  return {
+    ...parsed,
+    displayName: alias,
+    ...(parsed.at1Summary ? { at1Summary: { ...parsed.at1Summary, displayName: alias } } : {}),
+    ...(parsed.tr1Summary ? { tr1Summary: { ...parsed.tr1Summary, displayName: alias } } : {}),
+    ...(parsed.rp1Summary ? { rp1Summary: { ...parsed.rp1Summary, displayName: alias } } : {}),
+  };
 }
 
 /**
@@ -3982,6 +4144,7 @@ export function getActiveDigiCardToken(
 export function getChessFighterStoryUrl(
   encounterOrAct: string | number,
   tokenOverride?: string | null,
+  langOverride?: string | null,
 ): string {
   const rawAct = typeof encounterOrAct === 'number'
     ? encounterOrAct
@@ -3990,55 +4153,63 @@ export function getChessFighterStoryUrl(
   const chapter = 6 + actNum;
   const base = `https://chessfighter.inspiredmile.com/#mode=story&chapter=${chapter}`;
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
-  return token ? `${base}&card=${encodeURIComponent(token)}` : base;
+  const rawUrl = token ? `${base}&card=${encodeURIComponent(token)}` : base;
+  return appendSisterMileLang(rawUrl, langOverride);
 }
 
 /**
  * Build the Chess Fighter World Tour Parlor & Arena URL, appending `&card=<token>` when bound.
  */
-export function getChessFighterWorldTourUrl(tokenOverride?: string | null): string {
+export function getChessFighterWorldTourUrl(
+  tokenOverride?: string | null,
+  langOverride?: string | null,
+): string {
   const base = 'https://chessfighter.inspiredmile.com/#mode=world';
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
-  return token ? `${base}&card=${encodeURIComponent(token)}` : base;
+  const rawUrl = token ? `${base}&card=${encodeURIComponent(token)}` : base;
+  return appendSisterMileLang(rawUrl, langOverride);
 }
 
 /**
  * Build the Chess Fighter 42.7 3D Voxel Sanctum Monument URL (`#vc=<VC1>` or `#wb1=<WB1>`)
  * when a `VC1-` or `WB1-` token is active, falling back to `getChessFighterWorldTourUrl` otherwise.
  */
-export function getChessFighterMonumentUrl(tokenOverride?: string | null): string {
+export function getChessFighterMonumentUrl(
+  tokenOverride?: string | null,
+  langOverride?: string | null,
+): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (token && token.startsWith('AT1-')) {
-    return `https://chessfighter.inspiredmile.com/#at1=${encodeURIComponent(token)}`;
+    return appendSisterMileLang(`https://chessfighter.inspiredmile.com/#at1=${encodeURIComponent(token)}`, langOverride);
   }
   if (token && token.startsWith('RP1-')) {
-    return `https://chessfighter.inspiredmile.com/#rp1=${encodeURIComponent(token)}`;
+    return appendSisterMileLang(`https://chessfighter.inspiredmile.com/#rp1=${encodeURIComponent(token)}`, langOverride);
   }
   if (token && token.startsWith('TR1-')) {
-    return `https://chessfighter.inspiredmile.com/#tr1=${encodeURIComponent(token)}`;
+    return appendSisterMileLang(`https://chessfighter.inspiredmile.com/#tr1=${encodeURIComponent(token)}`, langOverride);
   }
   if (token && token.startsWith('PV2-')) {
-    return `https://chessfighter.inspiredmile.com/#pv2=${encodeURIComponent(token)}`;
+    return appendSisterMileLang(`https://chessfighter.inspiredmile.com/#pv2=${encodeURIComponent(token)}`, langOverride);
   }
   if (token && token.startsWith('PV1-')) {
-    return `https://chessfighter.inspiredmile.com/#pv=${encodeURIComponent(token)}`;
+    return appendSisterMileLang(`https://chessfighter.inspiredmile.com/#pv=${encodeURIComponent(token)}`, langOverride);
   }
   if (token && token.startsWith('DM1-')) {
-    return `https://chessfighter.inspiredmile.com/#dm=${encodeURIComponent(token)}`;
+    return appendSisterMileLang(`https://chessfighter.inspiredmile.com/#dm=${encodeURIComponent(token)}`, langOverride);
   }
   if (token && token.startsWith('MP1-')) {
-    return `https://chessfighter.inspiredmile.com/#mp=${encodeURIComponent(token)}`;
+    return appendSisterMileLang(`https://chessfighter.inspiredmile.com/#mp=${encodeURIComponent(token)}`, langOverride);
   }
   if (token && token.startsWith('SP1-')) {
-    return `https://chessfighter.inspiredmile.com/#sp=${encodeURIComponent(token)}`;
+    return appendSisterMileLang(`https://chessfighter.inspiredmile.com/#sp=${encodeURIComponent(token)}`, langOverride);
   }
   if (token && token.startsWith('WB1-')) {
-    return `https://chessfighter.inspiredmile.com/#wb1=${encodeURIComponent(token)}`;
+    return appendSisterMileLang(`https://chessfighter.inspiredmile.com/#wb1=${encodeURIComponent(token)}`, langOverride);
   }
   if (token && token.startsWith('VC1-')) {
-    return `https://chessfighter.inspiredmile.com/#vc=${encodeURIComponent(token)}`;
+    return appendSisterMileLang(`https://chessfighter.inspiredmile.com/#vc=${encodeURIComponent(token)}`, langOverride);
   }
-  return getChessFighterWorldTourUrl(tokenOverride);
+  return getChessFighterWorldTourUrl(tokenOverride, langOverride);
 }
 
 function resolve3dExportCollection(
@@ -4149,12 +4320,17 @@ export const getBlueprintStoryboardSvgUrl = getReplayStoryboardSvgUrl;
 
 /**
  * Build the Printable Sovereign Season Merkle Attestation Diploma `.SVG` keepsake endpoint URL
- * (`/ws/attestations/diploma.svg?token=<AT1>`) when a verified `AT1-` token is active, or `null` otherwise.
+ * (`/ws/attestations/diploma.svg?token=<AT1>[&alias=<utf8Name>]`) when a verified `AT1-` token is active, or `null` otherwise.
  */
-export function getAttestationDiplomaSvgUrl(tokenOverride?: string | null): string | null {
+export function getAttestationDiplomaSvgUrl(
+  tokenOverride?: string | null,
+  aliasOverride?: string | null,
+): string | null {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   if (!token || !token.startsWith('AT1-')) return null;
-  return `https://chessfighter.inspiredmile.com/ws/attestations/diploma.svg?token=${encodeURIComponent(token)}`;
+  const alias = resolveActiveCrossMileAlias(aliasOverride);
+  const aliasPart = alias ? `&alias=${encodeURIComponent(alias)}` : '';
+  return `https://chessfighter.inspiredmile.com/ws/attestations/diploma.svg?token=${encodeURIComponent(token)}${aliasPart}`;
 }
 
 export const getBlueprintDiplomaSvgUrl = getAttestationDiplomaSvgUrl;
@@ -4163,127 +4339,79 @@ export const getBlueprintDiplomaSvgUrl = getAttestationDiplomaSvgUrl;
  * Build the Fourth-Mile VoxelCamp Kruzhok URL, carrying `?wb1=<WB1>` for WB1 Workbenches,
  * `#vc=<VC1>` for VC1 Blueprints, `#ws=<WS1>` for WS1 Vinyl LPs, or `#card=<IM>` for DigiCards.
  */
-export function getVoxelCampUrl(tokenOverride?: string | null): string {
+export function getVoxelCampUrl(
+  tokenOverride?: string | null,
+  langOverride?: string | null,
+): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
-  if (!token) return 'https://voxelcamp.inspiredmile.com/';
-  if (token.startsWith('AT1-')) {
-    return `https://voxelcamp.inspiredmile.com/?at1=${encodeURIComponent(token)}`;
+  let raw = 'https://voxelcamp.inspiredmile.com/';
+  if (token) {
+    if (token.startsWith('AT1-')) raw = `https://voxelcamp.inspiredmile.com/?at1=${encodeURIComponent(token)}`;
+    else if (token.startsWith('RP1-')) raw = `https://voxelcamp.inspiredmile.com/?rp1=${encodeURIComponent(token)}`;
+    else if (token.startsWith('TR1-')) raw = `https://voxelcamp.inspiredmile.com/?tr1=${encodeURIComponent(token)}`;
+    else if (token.startsWith('PV2-')) raw = `https://voxelcamp.inspiredmile.com/?pv2=${encodeURIComponent(token)}`;
+    else if (token.startsWith('PV1-')) raw = `https://voxelcamp.inspiredmile.com/?pv=${encodeURIComponent(token)}`;
+    else if (token.startsWith('DM1-')) raw = `https://voxelcamp.inspiredmile.com/?dm=${encodeURIComponent(token)}`;
+    else if (token.startsWith('MP1-')) raw = `https://voxelcamp.inspiredmile.com/?mp=${encodeURIComponent(token)}`;
+    else if (token.startsWith('SP1-')) raw = `https://voxelcamp.inspiredmile.com/?sp=${encodeURIComponent(token)}`;
+    else if (token.startsWith('WB1-')) raw = `https://voxelcamp.inspiredmile.com/?wb1=${encodeURIComponent(token)}`;
+    else if (token.startsWith('VC1-')) raw = `https://voxelcamp.inspiredmile.com/#vc=${encodeURIComponent(token)}`;
+    else if (token.startsWith('WS1-')) raw = `https://voxelcamp.inspiredmile.com/#ws=${encodeURIComponent(token)}`;
+    else raw = `https://voxelcamp.inspiredmile.com/#card=${encodeURIComponent(token)}`;
   }
-  if (token.startsWith('RP1-')) {
-    return `https://voxelcamp.inspiredmile.com/?rp1=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('TR1-')) {
-    return `https://voxelcamp.inspiredmile.com/?tr1=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('PV2-')) {
-    return `https://voxelcamp.inspiredmile.com/?pv2=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('PV1-')) {
-    return `https://voxelcamp.inspiredmile.com/?pv=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('DM1-')) {
-    return `https://voxelcamp.inspiredmile.com/?dm=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('MP1-')) {
-    return `https://voxelcamp.inspiredmile.com/?mp=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('SP1-')) {
-    return `https://voxelcamp.inspiredmile.com/?sp=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('WB1-')) {
-    return `https://voxelcamp.inspiredmile.com/?wb1=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('VC1-')) {
-    return `https://voxelcamp.inspiredmile.com/#vc=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('WS1-')) {
-    return `https://voxelcamp.inspiredmile.com/#ws=${encodeURIComponent(token)}`;
-  }
-  return `https://voxelcamp.inspiredmile.com/#card=${encodeURIComponent(token)}`;
+  return appendSisterMileLang(raw, langOverride);
 }
 
 /**
  * Build the Waysong Ezo Road-Song URL, carrying `#ws=<WS1>` for WS1 Vinyl LPs,
  * `#vc=<VC1>`, `#wb1=<WB1>`, `#sp=<SP1>`, `#mp=<MP1>`, `#dm=<DM1>`, `#pv=<PV1>`, `#pv2=<PV2>`, `#tr1=<TR1>`, `#rp1=<RP1>`, or `#card=<IM>`.
  */
-export function getWaysongUrl(tokenOverride?: string | null): string {
+export function getWaysongUrl(
+  tokenOverride?: string | null,
+  langOverride?: string | null,
+): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
-  if (!token) return 'https://waysong.inspiredmile.com/';
-  if (token.startsWith('WS1-')) {
-    return `https://waysong.inspiredmile.com/#ws=${encodeURIComponent(token)}`;
+  let raw = 'https://waysong.inspiredmile.com/';
+  if (token) {
+    if (token.startsWith('WS1-')) raw = `https://waysong.inspiredmile.com/#ws=${encodeURIComponent(token)}`;
+    else if (token.startsWith('AT1-')) raw = `https://waysong.inspiredmile.com/#at1=${encodeURIComponent(token)}`;
+    else if (token.startsWith('RP1-')) raw = `https://waysong.inspiredmile.com/#rp1=${encodeURIComponent(token)}`;
+    else if (token.startsWith('TR1-')) raw = `https://waysong.inspiredmile.com/#tr1=${encodeURIComponent(token)}`;
+    else if (token.startsWith('PV2-')) raw = `https://waysong.inspiredmile.com/#pv2=${encodeURIComponent(token)}`;
+    else if (token.startsWith('PV1-')) raw = `https://waysong.inspiredmile.com/#pv=${encodeURIComponent(token)}`;
+    else if (token.startsWith('DM1-')) raw = `https://waysong.inspiredmile.com/#dm=${encodeURIComponent(token)}`;
+    else if (token.startsWith('MP1-')) raw = `https://waysong.inspiredmile.com/#mp=${encodeURIComponent(token)}`;
+    else if (token.startsWith('SP1-')) raw = `https://waysong.inspiredmile.com/#sp=${encodeURIComponent(token)}`;
+    else if (token.startsWith('WB1-')) raw = `https://waysong.inspiredmile.com/#wb1=${encodeURIComponent(token)}`;
+    else if (token.startsWith('VC1-')) raw = `https://waysong.inspiredmile.com/#vc=${encodeURIComponent(token)}`;
+    else raw = `https://waysong.inspiredmile.com/#card=${encodeURIComponent(token)}`;
   }
-  if (token.startsWith('AT1-')) {
-    return `https://waysong.inspiredmile.com/#at1=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('RP1-')) {
-    return `https://waysong.inspiredmile.com/#rp1=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('TR1-')) {
-    return `https://waysong.inspiredmile.com/#tr1=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('PV2-')) {
-    return `https://waysong.inspiredmile.com/#pv2=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('PV1-')) {
-    return `https://waysong.inspiredmile.com/#pv=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('DM1-')) {
-    return `https://waysong.inspiredmile.com/#dm=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('MP1-')) {
-    return `https://waysong.inspiredmile.com/#mp=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('SP1-')) {
-    return `https://waysong.inspiredmile.com/#sp=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('WB1-')) {
-    return `https://waysong.inspiredmile.com/#wb1=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('VC1-')) {
-    return `https://waysong.inspiredmile.com/#vc=${encodeURIComponent(token)}`;
-  }
-  return `https://waysong.inspiredmile.com/#card=${encodeURIComponent(token)}`;
+  return appendSisterMileLang(raw, langOverride);
 }
 
 /**
  * Build the Inspired Mile Card Ledger URL, carrying `#ws=<WS1>` for WS1 Vinyl LPs,
  * `#vc=<VC1>`, `#wb1=<WB1>`, `#sp=<SP1>`, `#mp=<MP1>`, `#dm=<DM1>`, `#pv=<PV1>`, `#pv2=<PV2>`, `#tr1=<TR1>`, `#rp1=<RP1>`, or `#card=<IM>`.
  */
-export function getInspiredMileCardLedgerUrl(tokenOverride?: string | null): string {
+export function getInspiredMileCardLedgerUrl(
+  tokenOverride?: string | null,
+  langOverride?: string | null,
+): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
-  if (!token) return 'https://inspiredmile.com/card';
-  if (token.startsWith('WS1-')) {
-    return `https://inspiredmile.com/card#ws=${encodeURIComponent(token)}`;
+  let raw = 'https://inspiredmile.com/card';
+  if (token) {
+    if (token.startsWith('WS1-')) raw = `https://inspiredmile.com/card#ws=${encodeURIComponent(token)}`;
+    else if (token.startsWith('AT1-')) raw = `https://inspiredmile.com/card#at1=${encodeURIComponent(token)}`;
+    else if (token.startsWith('RP1-')) raw = `https://inspiredmile.com/card#rp1=${encodeURIComponent(token)}`;
+    else if (token.startsWith('TR1-')) raw = `https://inspiredmile.com/card#tr1=${encodeURIComponent(token)}`;
+    else if (token.startsWith('PV2-')) raw = `https://inspiredmile.com/card#pv2=${encodeURIComponent(token)}`;
+    else if (token.startsWith('PV1-')) raw = `https://inspiredmile.com/card#pv=${encodeURIComponent(token)}`;
+    else if (token.startsWith('DM1-')) raw = `https://inspiredmile.com/card#dm=${encodeURIComponent(token)}`;
+    else if (token.startsWith('MP1-')) raw = `https://inspiredmile.com/card#mp=${encodeURIComponent(token)}`;
+    else if (token.startsWith('SP1-')) raw = `https://inspiredmile.com/card#sp=${encodeURIComponent(token)}`;
+    else if (token.startsWith('WB1-')) raw = `https://inspiredmile.com/card#wb1=${encodeURIComponent(token)}`;
+    else if (token.startsWith('VC1-')) raw = `https://inspiredmile.com/card#vc=${encodeURIComponent(token)}`;
+    else raw = `https://inspiredmile.com/card#card=${encodeURIComponent(token)}`;
   }
-  if (token.startsWith('AT1-')) {
-    return `https://inspiredmile.com/card#at1=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('RP1-')) {
-    return `https://inspiredmile.com/card#rp1=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('TR1-')) {
-    return `https://inspiredmile.com/card#tr1=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('PV2-')) {
-    return `https://inspiredmile.com/card#pv2=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('PV1-')) {
-    return `https://inspiredmile.com/card#pv=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('DM1-')) {
-    return `https://inspiredmile.com/card#dm=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('MP1-')) {
-    return `https://inspiredmile.com/card#mp=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('SP1-')) {
-    return `https://inspiredmile.com/card#sp=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('WB1-')) {
-    return `https://inspiredmile.com/card#wb1=${encodeURIComponent(token)}`;
-  }
-  if (token.startsWith('VC1-')) {
-    return `https://inspiredmile.com/card#vc=${encodeURIComponent(token)}`;
-  }
-  return `https://inspiredmile.com/card#card=${encodeURIComponent(token)}`;
+  return appendSisterMileLang(raw, langOverride);
 }

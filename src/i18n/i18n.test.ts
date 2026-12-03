@@ -1,5 +1,22 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { LOCALES, LOCALE_NAMES, has, isRtl, loadMessages, locale, pickLocale, setLocale, t, tm, type Locale } from './index';
+import {
+  LOCALES,
+  LOCALE_NAMES,
+  appendCrossMileLang,
+  has,
+  isRtl,
+  loadMessages,
+  locale,
+  pickLocale,
+  resolveUrlLocale,
+  setLocale,
+  t,
+  tm,
+  type Locale,
+} from './index';
 import en from './locales/en';
 import { ENGINE_EN, HOUSE_QUOTES } from '../lib/verse/english';
 import { PACK_LANGS } from '../lib/verse/packs';
@@ -122,5 +139,52 @@ describe('runtime', () => {
       ja['end.victory'] = saved;
       await setLocale('en', { persist: false });
     }
+  });
+});
+
+describe('16-locale 1:1 literal & runtime key parity + Cross-Mile ?lang= continuity', () => {
+  it('en.ts and all 15 translated locale files have exact 1:1 literal & runtime key-set parity and 100% NFC normalization', async () => {
+    const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'locales');
+    const keyLineRe = /^\s*'([^']+)':/gm;
+    const extractLiteralKeys = (code: Locale): string[] => {
+      const src = fs.readFileSync(path.join(dir, `${code}.ts`), 'utf8');
+      expect(src, `${code}.ts source is NFC`).toBe(src.normalize('NFC'));
+      return Array.from(src.matchAll(keyLineRe), (m) => m[1]).sort();
+    };
+
+    const enLiteralKeys = extractLiteralKeys('en');
+    const enRuntimeKeys = Object.keys(en).sort();
+    expect(enLiteralKeys.length).toBeGreaterThanOrEqual(452);
+
+    for (const l of LOCALES) {
+      const lit = extractLiteralKeys(l);
+      expect(lit, `${l}.ts literal key parity with en.ts`).toEqual(enLiteralKeys);
+
+      const m = await loadMessages(l);
+      expect(Object.keys(m).sort(), `${l} runtime key parity with en`).toEqual(enRuntimeKeys);
+      for (const [k, v] of Object.entries(m)) {
+        expect(k, `${l} key ${k} NFC`).toBe(k.normalize('NFC'));
+        expect(v, `${l}[${k}] value NFC`).toBe(v.normalize('NFC'));
+      }
+    }
+  });
+
+  it('resolves ?lang= and #lang= across pages while preserving /battle duel pack param', () => {
+    expect(resolveUrlLocale('?lang=ja', '', '/vr')).toBe('ja');
+    expect(resolveUrlLocale('', '#tale=lute&lang=ar', '/story')).toBe('ar');
+    expect(resolveUrlLocale('?lang=zh-TW', '', '/theatre')).toBe('zh');
+    expect(resolveUrlLocale('?lang=pt-BR', '', '/')).toBe('pt');
+    expect(resolveUrlLocale('?lang=unknown', '', '/vr')).toBeNull();
+    expect(resolveUrlLocale('?seed=11&lang=th', '', '/battle')).toBeNull();
+
+    expect(appendCrossMileLang('https://waysong.inspiredmile.com/#ws=WS1-ABC', 'ja')).toBe(
+      'https://waysong.inspiredmile.com/?lang=ja#ws=WS1-ABC',
+    );
+    expect(appendCrossMileLang('https://voxelcamp.inspiredmile.com/?at1=AT1-XYZ', 'ar')).toBe(
+      'https://voxelcamp.inspiredmile.com/?at1=AT1-XYZ&lang=ar',
+    );
+    expect(appendCrossMileLang('https://waysong.inspiredmile.com/#ws=WS1-ABC', 'en')).toBe(
+      'https://waysong.inspiredmile.com/#ws=WS1-ABC',
+    );
   });
 });

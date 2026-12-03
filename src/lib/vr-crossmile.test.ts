@@ -636,4 +636,41 @@ describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
     const tampered = `${SAMPLE_WS1.slice(0, -1)}A`;
     expect(parseVrCrossMileContext({ search: `?card=${tampered}`, hash: '' })).toBeNull();
   });
+
+  it('propagates NFC-normalized UTF-8 ?alias= and ?lang= across /vr AT1, TR1, and RP1 stage contexts and sister-site links', () => {
+    const encAt1 = encodeURIComponent(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN);
+    const atCtx = parseVrCrossMileContext({
+      search: `?at1=${CANONICAL_AT1_DUEL_ATTESTATION_TOKEN}&alias=%E5%8A%A0%E8%97%A4&lang=ja`,
+      hash: '',
+    });
+    expect(atCtx?.displayName).toBe('加藤');
+    expect(atCtx?.at1Summary?.displayName).toBe('加藤');
+    expect(atCtx?.chipText).toBe('AT1 · ATST-01 · S1CF · ★ KATO (加藤) · ELO 1642 (+42) · #E7B3C811');
+    expect(atCtx?.diplomaSvgHref).toBe(
+      `https://chessfighter.inspiredmile.com/ws/attestations/diploma.svg?token=${encAt1}&alias=%E5%8A%A0%E8%97%A4`,
+    );
+    expect(atCtx?.theatreHref).toBe(`/theatre?at1=${encAt1}&alias=%E5%8A%A0%E8%97%A4&lang=ja`);
+    expect(atCtx?.storyHref).toBe(`/story?at1=${encAt1}&alias=%E5%8A%A0%E8%97%A4&lang=ja`);
+    expect(atCtx?.voxelcampHref).toBe(`https://voxelcamp.inspiredmile.com/?at1=${encAt1}&lang=ja`);
+    expect(atCtx?.chessHref).toBe(`https://chessfighter.inspiredmile.com/?lang=ja#at1=${encAt1}`);
+    expect(atCtx?.waysongHref).toBe(`https://waysong.inspiredmile.com/?lang=ja#at1=${encAt1}`);
+    expect(atCtx?.ledgerHref).toBe(`https://inspiredmile.com/card?lang=ja#at1=${encAt1}`);
+
+    const trCtx = parseVrCrossMileContext({
+      search: `?tr1=${CANONICAL_TR1_FINAL_FOUR_TOKEN}&alias=%D9%84%D9%8A%D9%84%D9%89&lang=ar`,
+      hash: '',
+    });
+    expect(trCtx?.displayName).toBe('ليلى');
+    expect(trCtx?.tr1Summary?.displayName).toBe('ليلى');
+    expect(trCtx?.chipText).toBe('TR1 · TR1-CF44 · 4-seed · ★ KATO (ليلى) · #40278DCC');
+    expect(trCtx?.waysongHref).toContain('?lang=ar#tr1=');
+
+    const rpCtx = parseVrCrossMileContext({
+      search: `?rp1=${CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN}&alias=%EA%B9%80%EC%84%9C%EC%97%B0&lang=ko`,
+      hash: '',
+    });
+    expect(rpCtx?.displayName).toBe('김서연');
+    expect(rpCtx?.rp1Summary?.displayName).toBe('김서연');
+    expect(rpCtx?.chipText).toBe('RP1 · RP1-CF44 · 720f@120Hz · KATO (김서연) vs SORA · #193DF695');
+  });
 });

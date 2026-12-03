@@ -478,6 +478,17 @@ const vi: Record<string, string> = {
   'notice.aiJudges': 'Giám khảo do trí tuệ nhân tạo đảm nhận: {model}, một mô hình chạy trên thiết bị này. Bạn đấu với đối thủ dùng thơ viết sẵn, tức là một chương trình đưa ra những bài thơ đã chuẩn bị trước.',
   'notice.none': 'Không có trí tuệ nhân tạo nào chơi hay chấm trận đấu này. Bạn đấu với đối thủ dùng thơ viết sẵn, tức là một chương trình đưa ra những bài thơ đã chuẩn bị trước, còn việc chấm điểm thì theo quy tắc.',
   'notice.online': 'Khi chơi trực tuyến, đối thủ của bạn là một người chơi khác, và máy chủ của chúng tôi chấm cả hai bài thơ theo quy tắc cố định. Không có trí tuệ nhân tạo nào chơi hay chấm trận đấu trực tuyến.',
+  'phygital.optPose': 'Đồng bộ tư thế quang học',
+  'phygital.chirpBeam': 'Chùm âm thanh CF-CHIRP',
+  'phygital.p2pSync': 'Đồng bộ bệ ngang hàng',
+  'phygital.hidSync': 'Đồng bộ HID 120 Hz',
+  'phygital.charterSvg': 'Hiến chương đoàn SVG',
+  'phygital.wallchartSvg': 'Sơ đồ giải đấu SVG',
+  'phygital.storyboardSvg': 'Bảng phân cảnh phát lại SVG',
+  'phygital.diplomaSvg': 'Bằng vinh danh SVG',
+  'phygital.cap.ready': 'Sẵn sàng trên trình duyệt này',
+  'phygital.cap.blocked': 'Giới hạn trình duyệt',
+  'phygital.cap.lite': 'Chế độ 3D nhẹ đang bật',
 };
 
 export default vi;

@@ -326,7 +326,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
             class="hidden btn-secondary min-h-[44px] min-w-[44px] text-xs px-3.5 py-2 gap-1.5 border-rose-400/50 text-rose-200 hover:bg-rose-500/15"
           >
             <span aria-hidden="true">&#x1F4DC;</span>
-            <span lang="en" dir="ltr" data-proper-name translate="no">Charter SVG</span>
+            <span data-i18n="phygital.charterSvg">Charter SVG</span>
             <span aria-hidden="true">&#x2197;</span>
           </a>
           <a
@@ -338,7 +338,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
             class="hidden btn-secondary min-h-[44px] min-w-[44px] text-xs px-3.5 py-2 gap-1.5 border-gold-400/55 text-gold-200 hover:bg-gold-500/15"
           >
             <span aria-hidden="true">&#x1F3C6;</span>
-            <span lang="en" dir="ltr" data-proper-name translate="no">Wallchart SVG</span>
+            <span data-i18n="phygital.wallchartSvg">Wallchart SVG</span>
             <span aria-hidden="true">&#x2197;</span>
           </a>
           <a
@@ -350,7 +350,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
             class="hidden btn-secondary min-h-[44px] min-w-[44px] text-xs px-3.5 py-2 gap-1.5 border-cyan-400/55 text-cyan-200 hover:bg-cyan-500/15"
           >
             <span aria-hidden="true">&#x1F3AC;</span>
-            <span lang="en" dir="ltr" data-proper-name translate="no">Storyboard SVG</span>
+            <span data-i18n="phygital.storyboardSvg">Storyboard SVG</span>
             <span aria-hidden="true">&#x2197;</span>
           </a>
           <a
@@ -362,7 +362,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
             class="hidden btn-secondary min-h-[44px] min-w-[44px] text-xs px-3.5 py-2 gap-1.5 border-gold-400/60 text-gold-200 hover:bg-gold-500/15"
           >
             <span aria-hidden="true">&#x1F393;</span>
-            <span lang="en" dir="ltr" data-proper-name translate="no">Diploma SVG</span>
+            <span data-i18n="phygital.diplomaSvg">Diploma SVG</span>
             <span aria-hidden="true">&#x2197;</span>
           </a>
           <a
@@ -542,6 +542,8 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
     import {
       IRON_RESONANCE_STANZAS,
       decodeDigiCardSummary,
+      formatCallsignWithAlias,
+      formatRp1CallsignsWithAlias,
       getActiveDigiCardToken,
       getAttestationDiplomaSvgUrl,
       getBlueprint3mfUrl,
@@ -560,6 +562,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
       getVoxelCampUrl,
       getWaysongUrl,
       isEncounterUnlocked,
+      resolveActiveCrossMileAlias,
     } from '../lib/story-mode';
     import { applyTranslations, initI18n, loadArea, locale, onLocaleChange, t } from '../i18n';
 
@@ -625,13 +628,15 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
 
     function refreshCrossMileState() {
       const activeToken = getActiveDigiCardToken();
+      const activeAlias = resolveActiveCrossMileAlias();
+      const activeLang = locale();
       const summary = decodeDigiCardSummary(activeToken);
       const hasIron = Boolean(summary?.hasChessFeats);
       const hasWaysong = Boolean(summary?.hasWaysongFeats);
       const hasVoxelCamp = Boolean(summary?.hasVoxelCampFeats);
 
-      const voxelcampHref = getVoxelCampUrl(activeToken);
-      const chessMonumentHref = getChessFighterMonumentUrl(activeToken);
+      const voxelcampHref = getVoxelCampUrl(activeToken, activeLang);
+      const chessMonumentHref = getChessFighterMonumentUrl(activeToken, activeLang);
       const usdzHref = getBlueprintUsdzUrl(activeToken);
       const glbHref = getBlueprintGlbUrl(activeToken);
       const stlHref = getBlueprintStlUrl(activeToken);
@@ -639,13 +644,13 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
       const charterSvgHref = getConvoyCharterSvgUrl(activeToken);
       const wallchartSvgHref = getBracketWallchartSvgUrl(activeToken);
       const storyboardSvgHref = getReplayStoryboardSvgUrl(activeToken);
-      const diplomaSvgHref = getAttestationDiplomaSvgUrl(activeToken);
-      const waysongHref = getWaysongUrl(activeToken);
-      const ledgerHref = getInspiredMileCardLedgerUrl(activeToken);
+      const diplomaSvgHref = getAttestationDiplomaSvgUrl(activeToken, activeAlias);
+      const waysongHref = getWaysongUrl(activeToken, activeLang);
+      const ledgerHref = getInspiredMileCardLedgerUrl(activeToken, activeLang);
 
-      if (bannerLink) bannerLink.href = getChessFighterStoryUrl(1, activeToken);
-      if (sceneLink) sceneLink.href = getChessFighterStoryUrl(openEncounter ?? 1, activeToken);
-      if (worldTourLink) worldTourLink.href = getChessFighterWorldTourUrl(activeToken);
+      if (bannerLink) bannerLink.href = getChessFighterStoryUrl(1, activeToken, activeLang);
+      if (sceneLink) sceneLink.href = getChessFighterStoryUrl(openEncounter ?? 1, activeToken, activeLang);
+      if (worldTourLink) worldTourLink.href = getChessFighterWorldTourUrl(activeToken, activeLang);
       if (vcVoxelCampLink) vcVoxelCampLink.href = voxelcampHref;
       if (vcChessFighterLink) vcChessFighterLink.href = chessMonumentHref;
       for (const a of [vcUsdzLink, wsUsdzLink]) {
@@ -760,11 +765,11 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
         if (vcStatExpedition) {
           vcStatExpedition.textContent =
             summary.format === 'AT1' && summary.at1Summary
-              ? `${summary.at1Summary.catalogId} · ${summary.at1Summary.cleanSeason} (★ ${summary.at1Summary.cleanCallsign})`
+              ? `${summary.at1Summary.catalogId} · ${summary.at1Summary.cleanSeason} (★ ${formatCallsignWithAlias(summary.at1Summary.cleanCallsign, activeAlias)})`
               : summary.format === 'RP1' && summary.rp1Summary
-                ? `${summary.rp1Summary.catalogId} · ${summary.rp1Summary.mileDomainName} (${summary.rp1Summary.callsignsLabel})`
+                ? `${summary.rp1Summary.catalogId} · ${summary.rp1Summary.mileDomainName} (${formatRp1CallsignsWithAlias(summary.rp1Summary, activeAlias)})`
                 : summary.format === 'TR1' && summary.tr1Summary
-                  ? `${summary.tr1Summary.catalogId} · ${summary.tr1Summary.formatName} (★ ${summary.tr1Summary.championCallsign})`
+                  ? `${summary.tr1Summary.catalogId} · ${summary.tr1Summary.formatName} (★ ${formatCallsignWithAlias(summary.tr1Summary.championCallsign, activeAlias)})`
                   : summary.format === 'PV2' && summary.pv2Summary
                     ? `${summary.pv2Summary.catalogId} · ${summary.pv2Summary.formationName} (${summary.pv2Summary.callsignsLabel})`
                     : summary.format === 'PV1' && summary.pv1Summary
@@ -859,11 +864,11 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
           cardStatusLabel.textContent = t('story.crossmile.cardVoxelCamp');
           cardChip.textContent =
             proto === 'AT1' && summary.at1Summary
-              ? `AT1 · ${summary.at1Summary.catalogId} · ${summary.at1Summary.cleanSeason} · ★ ${summary.at1Summary.cleanCallsign} · ELO ${summary.at1Summary.eloAfter} (${summary.at1Summary.eloDeltaLabel}) · #${summary.at1Summary.merkleRootHex.slice(0, 8)}`
+              ? `AT1 · ${summary.at1Summary.catalogId} · ${summary.at1Summary.cleanSeason} · ★ ${formatCallsignWithAlias(summary.at1Summary.cleanCallsign, activeAlias)} · ELO ${summary.at1Summary.eloAfter} (${summary.at1Summary.eloDeltaLabel}) · #${summary.at1Summary.merkleRootHex.slice(0, 8)}`
               : proto === 'RP1' && summary.rp1Summary
-                ? `RP1 · ${summary.rp1Summary.catalogId} · ${summary.rp1Summary.totalFrames}f@${summary.rp1Summary.tickRateHz}Hz · ${summary.rp1Summary.callsignsLabel} · #${summary.rp1Summary.replayHash.slice(0, 8)}`
+                ? `RP1 · ${summary.rp1Summary.catalogId} · ${summary.rp1Summary.totalFrames}f@${summary.rp1Summary.tickRateHz}Hz · ${formatRp1CallsignsWithAlias(summary.rp1Summary, activeAlias)} · #${summary.rp1Summary.replayHash.slice(0, 8)}`
                 : proto === 'TR1' && summary.tr1Summary
-                  ? `TR1 · ${summary.tr1Summary.catalogId} · ${summary.tr1Summary.entrantCount}-seed · ★ ${summary.tr1Summary.championCallsign} · #${summary.tr1Summary.bracketHash.slice(0, 8)}`
+                  ? `TR1 · ${summary.tr1Summary.catalogId} · ${summary.tr1Summary.entrantCount}-seed · ★ ${formatCallsignWithAlias(summary.tr1Summary.championCallsign, activeAlias)} · #${summary.tr1Summary.bracketHash.slice(0, 8)}`
                   : proto === 'PV2' && summary.pv2Summary
                     ? `PV2 · ${summary.pv2Summary.catalogId} · ${summary.pv2Summary.memberCount} members · ${summary.pv2Summary.formationName} · #${summary.pv2Summary.charterHash.slice(0, 8)}`
                     : proto === 'PV1' && summary.pv1Summary

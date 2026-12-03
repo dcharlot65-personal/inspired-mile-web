@@ -25,6 +25,8 @@ import {
   Imp1PlinthController,
   SK6812_COLORS,
   chunkUtf8Line,
+  detectLite3dTier,
+  detectPhygitalCapabilities,
   parseImp1Event,
 } from './imp1-plinth';
 
@@ -767,5 +769,123 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
       fw: '0.7.5-virtual',
     });
     expect(await dmPlinth.ingestMidiCue([0x80, 61, 0])).toBeNull();
+  });
+
+  it('detects iOS/iPadOS/visionOS WebKit & Firefox peripheral restrictions vs Android/Desktop Chromium and clamps Save-Data / <=4GB Lite 3D tier', () => {
+    const iosSafari = detectPhygitalCapabilities({
+      userAgent:
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1',
+      maxTouchPoints: 5,
+      bluetooth: undefined,
+      serial: undefined,
+      hid: undefined,
+      xr: undefined,
+      mediaDevices: { getUserMedia: () => Promise.resolve() },
+      audioContextAvailable: true,
+      rtcAvailable: true,
+      deviceMemory: undefined,
+      saveData: false,
+    });
+    expect(iosSafari.browserProfile).toBe('ios-webkit');
+    expect(iosSafari.isWebKitRestricted).toBe(true);
+    expect(iosSafari.blockedTransports).toEqual(['BLE', 'USB', 'WebHID']);
+    expect(iosSafari.supportedTransports).toEqual(
+      expect.arrayContaining([
+        'SUN NFC URL Tap',
+        'Scan CF-TAG Camera',
+        'CF-CHIRP Audio',
+        'P2P Sync',
+        '4×4 Virtual Plinth',
+      ]),
+    );
+    expect(iosSafari.lite3d.lite).toBe(false);
+
+    // iPadOS 13+ desktop UA (Macintosh + maxTouchPoints > 1)
+    const ipadSafari = detectPhygitalCapabilities({
+      userAgent:
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15',
+      maxTouchPoints: 5,
+      bluetooth: undefined,
+      serial: undefined,
+      hid: undefined,
+    });
+    expect(ipadSafari.browserProfile).toBe('ios-webkit');
+    expect(ipadSafari.isWebKitRestricted).toBe(true);
+
+    // Apple Vision Pro visionOS WebKit
+    const visionPro = detectPhygitalCapabilities({
+      userAgent:
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/2.0 Safari/605.1.15 visionOS/2.0',
+      bluetooth: undefined,
+      serial: undefined,
+      hid: undefined,
+      xr: {},
+    });
+    expect(visionPro.browserProfile).toBe('visionos-webkit');
+    expect(visionPro.webXr).toBe(true);
+    expect(visionPro.blockedTransports).toEqual(['BLE', 'USB', 'WebHID']);
+
+    // Firefox desktop
+    const firefox = detectPhygitalCapabilities({
+      userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:135.0) Gecko/20100101 Firefox/135.0',
+      bluetooth: undefined,
+      serial: undefined,
+      hid: undefined,
+    });
+    expect(firefox.browserProfile).toBe('firefox');
+    expect(firefox.isWebKitRestricted).toBe(false);
+    expect(firefox.blockedTransports).toEqual(['BLE', 'USB', 'WebHID']);
+
+    // Android Chromium with low RAM (deviceMemory = 3 GB) & Save-Data
+    const androidLite = detectPhygitalCapabilities({
+      userAgent:
+        'Mozilla/5.0 (Linux; Android 15; Pixel 8a) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36',
+      bluetooth: {},
+      serial: {},
+      hid: {},
+      deviceMemory: 3,
+      saveData: false,
+    });
+    expect(androidLite.browserProfile).toBe('android-chromium');
+    expect(androidLite.blockedTransports).toEqual([]);
+    expect(androidLite.supportedTransports).toEqual(
+      expect.arrayContaining(['BLE', 'USB', 'WebHID']),
+    );
+    expect(androidLite.lite3d).toMatchObject({
+      lite: true,
+      reason: 'low-memory',
+      deviceMemoryGb: 3,
+      maxPixelRatio: 1,
+      maxParticles: 24,
+      shadowMapSize: 512,
+    });
+
+    expect(detectLite3dTier({ saveData: true, deviceMemory: 8 })).toMatchObject({
+      lite: true,
+      reason: 'save-data',
+      maxPixelRatio: 1,
+    });
+    expect(detectLite3dTier({ search: '?lite=1', deviceMemory: 16 })).toMatchObject({
+      lite: true,
+      reason: 'url-lite',
+      maxPixelRatio: 1,
+    });
+    expect(detectLite3dTier({ saveData: false, deviceMemory: 8, search: '' })).toMatchObject({
+      lite: false,
+      reason: 'none',
+      maxPixelRatio: 2,
+      maxParticles: 128,
+      shadowMapSize: 1024,
+    });
+
+    // UTF-8 urlDisplayName propagates into AT1 / TR1 / RP1 resonance
+    const aliasPlinth = new Imp1PlinthController({
+      getSession: () => undefined,
+      onAction: () => {},
+    });
+    aliasPlinth.setUrlCrossMileToken(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN);
+    aliasPlinth.setUrlDisplayName('加藤');
+    expect(aliasPlinth.snapshot().resonance.displayName).toBe('加藤');
+    expect(aliasPlinth.snapshot().resonance.at1?.displayName).toBe('加藤');
   });
 });
