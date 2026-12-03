@@ -41,6 +41,7 @@ import {
   type VoxelCampPv1Summary,
   type VoxelCampPv2Summary,
   type VoxelCampRp1Summary,
+  type VoxelCampSb1Summary,
   type VoxelCampSp1Summary,
   type VoxelCampTr1Summary,
   type VoxelCampVc1Summary,
@@ -141,7 +142,19 @@ function orientYAxisToDir(unitDir: Vector3): Quaternion {
 
 export interface TheatreVc1PropInfo {
   active: boolean;
-  protocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | 'PV2' | 'TR1' | 'RP1' | 'AT1' | null;
+  protocol:
+    | 'VC1'
+    | 'WB1'
+    | 'SP1'
+    | 'MP1'
+    | 'DM1'
+    | 'PV1'
+    | 'PV2'
+    | 'TR1'
+    | 'RP1'
+    | 'AT1'
+    | 'SB1'
+    | null;
   catalogId: string | null;
   renderedBlocks: number;
   bondCount: number;
@@ -156,7 +169,20 @@ export interface TheatrePlinthPoseInfo {
   tagsCount: number;
 }
 
+export interface TheatreHallDialStageInfo {
+  dialed: boolean;
+  sq: string;
+  deciDeg: number;
+  deg: number;
+  targetAzimuthDeg: number;
+  targetAzimuthRad: number;
+  currentAzimuthDeg: number;
+  currentAzimuthRad: number;
+  spotlightDirection: readonly [number, number, number];
+}
+
 const PLINTH_DEFAULT_YAW_RAD = -0.16;
+const HALL_DIAL_SMOOTH_MS = 120;
 
 interface Panel {
   mesh: Mesh;
@@ -169,6 +195,7 @@ export class Theatre {
   readonly engine: Engine;
   readonly scene: Scene;
   private xr: WebXRDefaultExperience | null = null;
+  private houseLight: HemisphericLight;
   private stage: Mesh[] = [];
   private curtainMat: StandardMaterial | null = null;
   private panels: Record<string, Panel> = {};
@@ -186,7 +213,19 @@ export class Theatre {
   private vc1PropMats: StandardMaterial[] = [];
   private vc1PropTextures: AdvancedDynamicTexture[] = [];
   private vc1PropTokenKey = '';
-  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | 'PV2' | 'TR1' | 'RP1' | 'AT1' | null = null;
+  private vc1PropProtocol:
+    | 'VC1'
+    | 'WB1'
+    | 'SP1'
+    | 'MP1'
+    | 'DM1'
+    | 'PV1'
+    | 'PV2'
+    | 'TR1'
+    | 'RP1'
+    | 'AT1'
+    | 'SB1'
+    | null = null;
   private vc1PropCatalogId: string | null = null;
   private vc1PropRenderedBlocks = 0;
   private vc1PropBondCount = 0;
@@ -196,6 +235,14 @@ export class Theatre {
   private plinthOpticalCalibrated = false;
   private plinthOpticalYawDeg = 0;
   private plinthOpticalTagsCount = 0;
+  private hallDialActive = false;
+  private hallDialSq = 'b1';
+  private hallDialDeciDeg = 0;
+  private hallDialDeg = 0;
+  private hallDialFromRad = 0;
+  private hallDialTargetRad = 0;
+  private hallDialCurrentRad = 0;
+  private hallDialStartMs = 0;
   private seat: FreeCamera;
   private handKey = '';
   mode: 'flat' | 'immersive-ar' | 'immersive-vr' = 'flat';
@@ -231,6 +278,7 @@ export class Theatre {
 
     const light = new HemisphericLight('house-lights', new Vector3(0, 1, -0.3), this.scene);
     light.intensity = 1;
+    this.houseLight = light;
 
     this.buildStage();
     this.buildPanels();
@@ -251,12 +299,33 @@ export class Theatre {
     });
 
     this.engine.runRenderLoop(() => {
-      if (this.vc1PropTurntable) {
+      this.stepHallDialAzimuth();
+      if (this.vc1PropTurntable && !this.hallDialActive) {
         this.vc1PropTurntable.rotation.y += 0.007;
+        this.hallDialCurrentRad = this.vc1PropTurntable.rotation.y;
       }
       this.scene.render();
     });
     window.addEventListener('resize', this.onResize);
+  }
+
+  private stepHallDialAzimuth(nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now()) {
+    if (!this.hallDialActive) return;
+    const elapsed = Math.max(0, nowMs - this.hallDialStartMs);
+    const tFrac = Math.min(1, elapsed / HALL_DIAL_SMOOTH_MS);
+    const smooth = tFrac * tFrac * (3 - 2 * tFrac);
+    const shortestDelta = Math.atan2(
+      Math.sin(this.hallDialTargetRad - this.hallDialFromRad),
+      Math.cos(this.hallDialTargetRad - this.hallDialFromRad),
+    );
+    this.hallDialCurrentRad =
+      tFrac >= 1 ? this.hallDialTargetRad : this.hallDialFromRad + shortestDelta * smooth;
+    if (this.vc1PropTurntable) {
+      this.vc1PropTurntable.rotation.y = this.hallDialCurrentRad;
+    }
+    const sx = Math.round(Math.sin(this.hallDialCurrentRad) * 0.55 * 10000) / 10000;
+    const sz = Math.round(-Math.cos(this.hallDialCurrentRad) * 0.55 * 10000) / 10000;
+    this.houseLight.direction = new Vector3(sx, 1, sz);
   }
 
   private onResize = () => {
@@ -466,6 +535,7 @@ export class Theatre {
       | VoxelCampTr1Summary
       | VoxelCampRp1Summary
       | VoxelCampAt1Summary
+      | VoxelCampSb1Summary
       | null
       | undefined,
   ): TheatreVc1PropInfo {
@@ -541,7 +611,200 @@ export class Theatre {
     const turntable = new TransformNode('vc1-prop-turntable', this.scene);
     turntable.parent = root;
     turntable.position = new Vector3(0, 0.012, 0);
+    if (this.hallDialActive) {
+      turntable.rotation.y = this.hallDialCurrentRad;
+    }
     this.vc1PropTurntable = turntable;
+
+    if ('bundleDigestHex' in summary) {
+      // 3D SB1 Gilded Stage Reliquary Vault Chest beside the poet's lectern:
+      // treasury dais + gilded vault chest coffer (`sb1-vault-chest`) + arched open hinged lid (`sb1-vault-lid`) + SHA-256-128 manifest hasp seal (`sb1-manifest-seal`) + 4×4 plinth bay pads lighting all bundled relic squares + rising relic pedestals & energy conduits
+      const chestMat = new StandardMaterial('sb1-theatre-chest-mat', this.scene);
+      if (summary.chestTheme === 1) {
+        chestMat.diffuseColor = new Color3(0.08, 0.24, 0.48);
+        chestMat.emissiveColor = new Color3(0.035, 0.12, 0.26);
+      } else if (summary.chestTheme === 2) {
+        chestMat.diffuseColor = new Color3(0.08, 0.32, 0.2);
+        chestMat.emissiveColor = new Color3(0.03, 0.15, 0.09);
+      } else if (summary.chestTheme === 3) {
+        chestMat.diffuseColor = new Color3(0.84, 0.8, 0.72);
+        chestMat.emissiveColor = new Color3(0.16, 0.15, 0.12);
+      } else {
+        chestMat.diffuseColor = new Color3(0.24, 0.16, 0.06);
+        chestMat.emissiveColor = new Color3(0.1, 0.065, 0.02);
+      }
+      chestMat.specularColor = new Color3(0.62, 0.58, 0.44);
+      this.vc1PropMats.push(chestMat);
+
+      const gildMat = new StandardMaterial('sb1-theatre-gild-mat', this.scene);
+      gildMat.diffuseColor = new Color3(1.0, 0.86, 0.3);
+      gildMat.emissiveColor = new Color3(0.78, 0.62, 0.15);
+      gildMat.specularColor = new Color3(0.96, 0.9, 0.56);
+      this.vc1PropMats.push(gildMat);
+
+      const cyanSealMat = new StandardMaterial('sb1-theatre-cyan-seal', this.scene);
+      cyanSealMat.diffuseColor = new Color3(0.18, 0.9, 1.0);
+      cyanSealMat.emissiveColor = new Color3(0.14, 0.78, 0.98);
+      cyanSealMat.specularColor = new Color3(0.5, 0.95, 1.0);
+      this.vc1PropMats.push(cyanSealMat);
+
+      const vaultDais = MeshBuilder.CreateCylinder(
+        'sb1-vault-dais',
+        { height: 0.0165, diameter: 0.22, tessellation: 24 },
+        this.scene,
+      );
+      vaultDais.parent = turntable;
+      vaultDais.position = new Vector3(0, 0.0082, 0);
+      vaultDais.isPickable = false;
+      vaultDais.material = chestMat;
+      this.vc1PropMeshes.push(vaultDais);
+
+      const chestY = 0.044;
+      const vaultChest = MeshBuilder.CreateBox(
+        'sb1-vault-chest',
+        { width: 0.09, height: 0.045, depth: 0.06 },
+        this.scene,
+      );
+      vaultChest.parent = turntable;
+      vaultChest.position = new Vector3(0, chestY, 0);
+      vaultChest.isPickable = false;
+      vaultChest.material = chestMat;
+      this.vc1PropMeshes.push(vaultChest);
+
+      const chestRim = MeshBuilder.CreateBox(
+        'sb1-chest-gilded-rim',
+        { width: 0.095, height: 0.008, depth: 0.065 },
+        this.scene,
+      );
+      chestRim.parent = turntable;
+      chestRim.position = new Vector3(0, chestY + 0.02, 0);
+      chestRim.isPickable = false;
+      chestRim.material = gildMat;
+      this.vc1PropMeshes.push(chestRim);
+
+      const vaultLid = MeshBuilder.CreateCylinder(
+        'sb1-vault-lid',
+        { height: 0.092, diameter: 0.058, tessellation: 18 },
+        this.scene,
+      );
+      vaultLid.parent = turntable;
+      vaultLid.position = new Vector3(0, chestY + 0.035, 0.014);
+      vaultLid.rotation.z = Math.PI / 2;
+      vaultLid.rotation.x = -0.52;
+      vaultLid.isPickable = false;
+      vaultLid.material = gildMat;
+      this.vc1PropMeshes.push(vaultLid);
+
+      const manifestSeal = MeshBuilder.CreateTorus(
+        'sb1-manifest-seal',
+        { diameter: 0.028, thickness: 0.0042, tessellation: 24 },
+        this.scene,
+      );
+      manifestSeal.parent = turntable;
+      manifestSeal.position = new Vector3(0, chestY + 0.006, -0.033);
+      manifestSeal.rotation.x = Math.PI / 2;
+      manifestSeal.isPickable = false;
+      manifestSeal.material = summary.chestTheme === 1 ? gildMat : cyanSealMat;
+      this.vc1PropMeshes.push(manifestSeal);
+
+      const parseHex01 = (hex: string): [number, number, number] => {
+        const clean = hex.replace(/^#/, '');
+        return [
+          Number.parseInt(clean.slice(0, 2), 16) / 255,
+          Number.parseInt(clean.slice(2, 4), 16) / 255,
+          Number.parseInt(clean.slice(4, 6), 16) / 255,
+        ];
+      };
+
+      const dimBayMat = new StandardMaterial('sb1-theatre-bay-dim', this.scene);
+      dimBayMat.diffuseColor = new Color3(0.14, 0.17, 0.22);
+      dimBayMat.emissiveColor = new Color3(0.02, 0.03, 0.045);
+      this.vc1PropMats.push(dimBayMat);
+
+      const entryBySq = new Map(summary.entries.map((e) => [e.sqIdx, e]));
+      const step = 0.038;
+      for (let sqIdx = 0; sqIdx < 16; sqIdx++) {
+        const col = sqIdx & 3;
+        const row = (sqIdx >> 2) & 3;
+        const sq = `${String.fromCharCode(97 + col)}${row + 1}`;
+        const bx = (col - 1.5) * step;
+        const bz = (1.5 - row) * step;
+        const ent = entryBySq.get(sqIdx);
+        const pad = MeshBuilder.CreateBox(
+          `sb1-relic-sq-${sq}`,
+          { width: 0.027, height: 0.0035, depth: 0.027 },
+          this.scene,
+        );
+        pad.parent = turntable;
+        pad.position = new Vector3(bx, 0.0172, bz);
+        pad.isPickable = false;
+        if (sqIdx === summary.primarySqIdx) {
+          pad.material = gildMat;
+        } else if (ent) {
+          const [r, g, b] = parseHex01(ent.accentHex);
+          const litMat = new StandardMaterial(`sb1-theatre-sq-mat-${sq}`, this.scene);
+          litMat.diffuseColor = new Color3(r, g, b);
+          litMat.emissiveColor = new Color3(r * 0.64, g * 0.64, b * 0.64);
+          this.vc1PropMats.push(litMat);
+          pad.material = litMat;
+        } else {
+          pad.material = dimBayMat;
+        }
+        this.vc1PropMeshes.push(pad);
+      }
+
+      const chestCorePos = new Vector3(0, chestY + 0.026, 0);
+      summary.entries.forEach((ent, idx) => {
+        const rx = (ent.fileIdx - 1.5) * step;
+        const rz = (1.5 - ent.rankIdx) * step;
+        const relicY = 0.074 + (idx % 3) * 0.01;
+        const [r, g, b] = parseHex01(ent.accentHex);
+        const relicMat = new StandardMaterial(`sb1-theatre-relic-${idx}`, this.scene);
+        relicMat.diffuseColor = new Color3(r, g, b);
+        relicMat.emissiveColor = new Color3(r * 0.62, g * 0.62, b * 0.62);
+        this.vc1PropMats.push(relicMat);
+
+        const relicGem = MeshBuilder.CreateCylinder(
+          `vc1-voxel-${idx}`,
+          { height: 0.021, diameterTop: 0.0098, diameterBottom: 0.0145, tessellation: 6 },
+          this.scene,
+        );
+        relicGem.parent = turntable;
+        relicGem.position = new Vector3(rx, relicY, rz);
+        relicGem.rotation.y = (ent.rotQuarter * Math.PI) / 2;
+        relicGem.isPickable = false;
+        relicGem.material = ent.sqIdx === summary.primarySqIdx ? gildMat : relicMat;
+        this.vc1PropMeshes.push(relicGem);
+
+        const pRelic = new Vector3(rx, relicY - 0.006, rz);
+        const delta = pRelic.subtract(chestCorePos);
+        const len = delta.length();
+        if (len > 1e-4) {
+          const conduit = MeshBuilder.CreateCylinder(
+            `vc1-bond-${idx}`,
+            { height: len, diameter: 0.0038, tessellation: 8 },
+            this.scene,
+          );
+          conduit.parent = turntable;
+          conduit.position = chestCorePos.add(pRelic).scale(0.5);
+          conduit.rotationQuaternion = orientYAxisToDir(delta.scale(1 / len));
+          conduit.isPickable = false;
+          conduit.material = ent.sqIdx === summary.primarySqIdx ? gildMat : cyanSealMat;
+          this.vc1PropMeshes.push(conduit);
+        }
+      });
+
+      if (cleanAlias) {
+        this.attachAliasNameplate(root, `★ ${summary.cleanCallsign} · ${cleanAlias}`, 0.21);
+      }
+      this.vc1PropTokenKey = cacheKey;
+      this.vc1PropProtocol = 'SB1';
+      this.vc1PropCatalogId = summary.catalogId;
+      this.vc1PropRenderedBlocks = summary.entryCount;
+      this.vc1PropBondCount = summary.entryCount;
+      this.vc1PropDisplayName = cleanAlias;
+      return this.getVc1StagePropInfo();
+    }
 
     if ('merkleRootHex' in summary) {
       // 3D AT1 Sovereign Merkle Astrolabe & Armillary Sphere beside the poet's lectern:
@@ -2398,9 +2661,33 @@ export class Theatre {
     };
   }
 
-  /** Sync the 3D Smart Plinth Miniature, VC1/WB1/SP1/MP1/DM1/PV1/PV2/TR1/RP1/AT1 Stage Prop, opt_pose yaw, and Cross-Mile curtain tint from `Imp1PlinthController`. */
+  getHallDialStageInfo(): TheatreHallDialStageInfo {
+    this.stepHallDialAzimuth();
+    const curRad = this.vc1PropTurntable?.rotation.y ?? this.hallDialCurrentRad;
+    const curDeg = +((((curRad * 180) / Math.PI) % 360 + 360) % 360).toFixed(1);
+    const dir = this.houseLight.direction;
+    return {
+      dialed: this.hallDialActive,
+      sq: this.hallDialSq,
+      deciDeg: this.hallDialDeciDeg,
+      deg: this.hallDialDeg,
+      targetAzimuthDeg: this.hallDialDeg,
+      targetAzimuthRad: this.hallDialTargetRad,
+      currentAzimuthDeg: curDeg,
+      currentAzimuthRad: curRad,
+      spotlightDirection: [
+        Math.round(dir.x * 10000) / 10000,
+        Math.round(dir.y * 10000) / 10000,
+        Math.round(dir.z * 10000) / 10000,
+      ],
+    };
+  }
+
+  /** Sync the 3D Smart Plinth Miniature, VC1/WB1/SP1/MP1/DM1/PV1/PV2/TR1/RP1/AT1/SB1 Stage Prop, opt_pose yaw, hall_dial azimuth, and Cross-Mile curtain tint from `Imp1PlinthController`. */
   updatePlinth(snapshot: Imp1PlinthSnapshot | null) {
     const resonanceKind = snapshot?.resonance.kind ?? 'none';
+    const sb1Active = snapshot?.resonance.sb1 ?? null;
+    const sb1BySq = sb1Active ? new Map(sb1Active.entries.map((e) => [e.sq, e])) : null;
     const at1Active = snapshot?.resonance.at1 ?? null;
     const rp1BySq = snapshot?.resonance.rp1
       ? new Map(snapshot.resonance.rp1.actors.map((a) => [a.sq, a]))
@@ -2413,9 +2700,32 @@ export class Theatre {
       : null;
     const dm1Source = snapshot?.resonance.dm1 ?? snapshot?.resonance.pv2?.dm1 ?? null;
     const dm1BySq = dm1Source ? new Map(dm1Source.entries.map((e) => [e.sq, e])) : null;
+
+    const dial = snapshot?.hallDial;
+    if (dial?.dialed) {
+      const nextTargetRad = (dial.deg * Math.PI) / 180;
+      if (!this.hallDialActive || Math.abs(nextTargetRad - this.hallDialTargetRad) > 1e-6) {
+        this.hallDialFromRad = this.vc1PropTurntable?.rotation.y ?? this.hallDialCurrentRad;
+        this.hallDialTargetRad = nextTargetRad;
+        this.hallDialStartMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      }
+      this.hallDialActive = true;
+      this.hallDialSq = dial.sq;
+      this.hallDialDeciDeg = dial.deciDeg;
+      this.hallDialDeg = dial.deg;
+      this.stepHallDialAzimuth();
+    } else if (this.hallDialActive) {
+      this.hallDialActive = false;
+      this.hallDialDeciDeg = 0;
+      this.hallDialDeg = 0;
+      this.hallDialTargetRad = 0;
+      this.houseLight.direction = new Vector3(0, 1, -0.3);
+    }
+
     this.syncVc1StageProp(
       resonanceKind === 'vc1'
-        ? (snapshot?.resonance.at1 ??
+        ? (snapshot?.resonance.sb1 ??
+            snapshot?.resonance.at1 ??
             snapshot?.resonance.rp1 ??
             snapshot?.resonance.tr1 ??
             snapshot?.resonance.pv2 ??
@@ -2428,6 +2738,9 @@ export class Theatre {
             null)
         : null,
     );
+    if (this.hallDialActive) {
+      this.stepHallDialAzimuth();
+    }
 
     const optPose = snapshot?.opticalPose;
     this.plinthOpticalCalibrated = Boolean(optPose?.calibrated);
@@ -2514,29 +2827,41 @@ export class Theatre {
       };
 
       if (token) {
+        const sb1Entry = sb1BySq?.get(sq);
+        const sb1PrimaryMatch = sb1Active && sb1Active.primarySq === sq ? sb1Active : null;
         const at1Match = at1Active && at1Active.sq === sq ? at1Active : null;
         const rp1Actor = rp1BySq?.get(sq);
         const tr1Entrant = tr1BySq?.get(sq);
         const pv2Member = pv2BySq?.get(sq);
         const dmEntry = dm1BySq?.get(sq);
+        const dialMatch = this.hallDialActive && this.hallDialSq === sq;
         const showToken =
           sqState.occupied ||
+          dialMatch ||
+          Boolean(sb1Entry) ||
+          Boolean(sb1PrimaryMatch) ||
           Boolean(at1Match) ||
           Boolean(rp1Actor) ||
           Boolean(tr1Entrant) ||
           Boolean(pv2Member) ||
           Boolean(dmEntry);
-        const rotDeg = sqState.occupied
-          ? sqState.rot
-          : at1Match
-            ? at1Match.rotationDeg
-            : rp1Actor
-              ? rp1Actor.rotationDeg
-              : tr1Entrant
-                ? tr1Entrant.rotationDeg
-                : pv2Member
-                  ? pv2Member.rotationDeg
-                  : (dmEntry?.rotationDeg ?? 0);
+        const rotDeg = dialMatch
+          ? this.hallDialDeg
+          : sqState.occupied
+            ? sqState.rot
+            : sb1Entry
+              ? sb1Entry.rotationDeg
+              : sb1PrimaryMatch
+                ? sb1PrimaryMatch.primaryRotationDeg
+                : at1Match
+                  ? at1Match.rotationDeg
+                  : rp1Actor
+                    ? rp1Actor.rotationDeg
+                    : tr1Entrant
+                      ? tr1Entrant.rotationDeg
+                      : pv2Member
+                        ? pv2Member.rotationDeg
+                        : (dmEntry?.rotationDeg ?? 0);
         token.setEnabled(showToken);
         token.rotation.z = -(rotDeg * Math.PI) / 180;
       }

@@ -506,6 +506,8 @@ const en: Record<string, string> = {
   'phygital.cap.ready': 'Ready in this browser',
   'phygital.cap.blocked': 'Browser limits',
   'phygital.cap.lite': 'Lite 3D active',
+  'phygital.hallDial': '0.1° Hall Dial',
+  'phygital.folioSvg': 'Bundle Folio SVG',
 };
 
 export default en;

@@ -489,6 +489,8 @@ const ja: Record<string, string> = {
   'phygital.cap.ready': '対応済み',
   'phygital.cap.blocked': '非対応',
   'phygital.cap.lite': '軽量3D有効',
+  'phygital.hallDial': '0.1° ホール磁気ダイヤル',
+  'phygital.folioSvg': 'バンドル台帳 SVG',
 };
 
 export default ja;

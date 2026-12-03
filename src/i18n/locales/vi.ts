@@ -489,6 +489,8 @@ const vi: Record<string, string> = {
   'phygital.cap.ready': 'Sẵn sàng trên trình duyệt này',
   'phygital.cap.blocked': 'Giới hạn trình duyệt',
   'phygital.cap.lite': 'Chế độ 3D nhẹ đang bật',
+  'phygital.hallDial': 'Núm xoay từ Hall 0,1°',
+  'phygital.folioSvg': 'Tập hồ sơ gói SVG',
 };
 
 export default vi;

@@ -238,6 +238,9 @@ export function parseInboundCrossMileCarry(
     const langSuffix = urlLang ? `&lang=${encodeURIComponent(urlLang)}` : '';
     const cardToken =
       extractDigiCardToken(searchParams.get('card')) ??
+      extractDigiCardToken(searchParams.get('sb1')) ??
+      extractDigiCardToken(searchParams.get('sb')) ??
+      extractDigiCardToken(searchParams.get('bundle')) ??
       extractDigiCardToken(searchParams.get('vc')) ??
       extractDigiCardToken(searchParams.get('wb1')) ??
       extractDigiCardToken(searchParams.get('sp')) ??
@@ -257,6 +260,9 @@ export function parseInboundCrossMileCarry(
       extractDigiCardToken(searchParams.get('pv1')) ??
       extractDigiCardToken(searchParams.get('ws')) ??
       extractDigiCardToken(hashParams.get('card')) ??
+      extractDigiCardToken(hashParams.get('sb1')) ??
+      extractDigiCardToken(hashParams.get('sb')) ??
+      extractDigiCardToken(hashParams.get('bundle')) ??
       extractDigiCardToken(hashParams.get('vc')) ??
       extractDigiCardToken(hashParams.get('wb1')) ??
       extractDigiCardToken(hashParams.get('sp')) ??
@@ -278,22 +284,27 @@ export function parseInboundCrossMileCarry(
 
     if (cardToken) {
       const summary = decodeSovereignDigiCard(cardToken);
-      const isAt1 = summary?.format === 'AT1' || cardToken.startsWith('AT1-');
-      const isRp1 = !isAt1 && (summary?.format === 'RP1' || cardToken.startsWith('RP1-'));
+      const isSb1 = summary?.format === 'SB1' || cardToken.startsWith('SB1-');
+      const isAt1 = !isSb1 && (summary?.format === 'AT1' || cardToken.startsWith('AT1-'));
+      const isRp1 =
+        !isSb1 && !isAt1 && (summary?.format === 'RP1' || cardToken.startsWith('RP1-'));
       const isTr1 =
-        !isAt1 && !isRp1 && (summary?.format === 'TR1' || cardToken.startsWith('TR1-'));
+        !isSb1 && !isAt1 && !isRp1 && (summary?.format === 'TR1' || cardToken.startsWith('TR1-'));
       const isPv2 =
+        !isSb1 &&
         !isAt1 &&
         !isRp1 &&
         !isTr1 &&
         (summary?.format === 'PV2' || cardToken.startsWith('PV2-'));
       const isPv1 =
+        !isSb1 &&
         !isAt1 &&
         !isRp1 &&
         !isTr1 &&
         !isPv2 &&
         (summary?.format === 'PV1' || cardToken.startsWith('PV1-'));
       const isDm1 =
+        !isSb1 &&
         !isAt1 &&
         !isRp1 &&
         !isTr1 &&
@@ -301,6 +312,7 @@ export function parseInboundCrossMileCarry(
         !isPv1 &&
         (summary?.format === 'DM1' || cardToken.startsWith('DM1-'));
       const isMp1 =
+        !isSb1 &&
         !isAt1 &&
         !isRp1 &&
         !isTr1 &&
@@ -309,6 +321,7 @@ export function parseInboundCrossMileCarry(
         !isDm1 &&
         (summary?.format === 'MP1' || cardToken.startsWith('MP1-'));
       const isSp1 =
+        !isSb1 &&
         !isAt1 &&
         !isRp1 &&
         !isTr1 &&
@@ -318,6 +331,7 @@ export function parseInboundCrossMileCarry(
         !isMp1 &&
         (summary?.format === 'SP1' || cardToken.startsWith('SP1-'));
       const isWb1 =
+        !isSb1 &&
         !isAt1 &&
         !isRp1 &&
         !isTr1 &&
@@ -328,6 +342,7 @@ export function parseInboundCrossMileCarry(
         !isSp1 &&
         (summary?.format === 'WB1' || cardToken.startsWith('WB1-'));
       const isVc1 =
+        isSb1 ||
         isAt1 ||
         isRp1 ||
         isTr1 ||
@@ -341,52 +356,56 @@ export function parseInboundCrossMileCarry(
         cardToken.startsWith('VC1-');
       const isWs1 = !isVc1 && (summary?.format === 'WS1' || cardToken.startsWith('WS1-'));
       const chipText =
-        isAt1 && summary?.at1Summary
-          ? `AT1 · ${summary.at1Summary.catalogId} · ${summary.at1Summary.cleanSeason} · ★ ${formatCallsignWithAlias(summary.at1Summary.cleanCallsign, displayName)} · ELO ${summary.at1Summary.eloAfter} (${summary.at1Summary.eloDeltaLabel}) · #${summary.at1Summary.merkleRootHex.slice(0, 8)}`
-          : isRp1 && summary?.rp1Summary
-            ? `RP1 · ${summary.rp1Summary.catalogId} · ${summary.rp1Summary.totalFrames}f@${summary.rp1Summary.tickRateHz}Hz · ${formatRp1CallsignsWithAlias(summary.rp1Summary, displayName)} · #${summary.rp1Summary.replayHash.slice(0, 8)}`
-            : isTr1 && summary?.tr1Summary
-              ? `TR1 · ${summary.tr1Summary.catalogId} · ${summary.tr1Summary.entrantCount}-seed · ★ ${formatCallsignWithAlias(summary.tr1Summary.championCallsign, displayName)} · #${summary.tr1Summary.bracketHash.slice(0, 8)}`
-              : isPv2 && summary?.pv2Summary
-                ? `PV2 · ${summary.pv2Summary.catalogId} · ${summary.pv2Summary.memberCount} members · ${summary.pv2Summary.formationName} · #${summary.pv2Summary.charterHash.slice(0, 8)}`
-                : isPv1 && summary?.pv1Summary
-                  ? `PV1 · ${summary.pv1Summary.catalogId} · ${summary.pv1Summary.slotCount}/7 slots · ${summary.pv1Summary.milesCount}/5 miles · ${(summary.pv1Summary.totalUj / 1_000_000).toFixed(2)} J`
-                  : isDm1 && summary?.dm1Summary
-                    ? `DM1 · ${summary.dm1Summary.catalogId} · ${summary.dm1Summary.occupiedCount}/16 bays · ${summary.dm1Summary.squaresLabel}`
-                    : isMp1 && summary?.mp1Summary
-                      ? `MP1 · ${summary.mp1Summary.categoryName} · ${summary.mp1Summary.authorTag} · R² ${(summary.mp1Summary.rSquaredBp / 10000).toFixed(4)} · N=${summary.mp1Summary.nTrials}`
-                      : isSp1 && summary?.sp1Summary
-                        ? `SP1 · ${summary.sp1Summary.catalogId} · ${summary.sp1Summary.slotCount}/6 slots · SYN ${summary.sp1Summary.synthesizedCount}/4`
-                        : isWb1 && summary
-                          ? `WB1 · ${summary.vcCatalogId ?? 'WB-01'} · ${summary.vcVoxelCount ?? 0} cells · ${summary.wb1BondCount ?? 0} bonds`
-                          : isVc1 && summary
-                            ? `VC1 · ${summary.vcCatalogId ?? 'VC-01'} · ${summary.vcSovereignRank ?? 'Wayfarer Apprentice'} · ${summary.vcMasteredCount ?? 0}/12`
-                            : isWs1 && summary
-                              ? `WS1 · ${summary.waysongTransit ?? 'Footpath'} · ${(summary.waysongMiles ?? 0).toFixed(2)} mi · ${summary.waysongScore ?? 0} pts · #${summary.uid}`
-                              : summary
-                                ? `${summary.format} · #${summary.uid} · ${summary.elo} ELO · ${summary.rarity}`
-                                : cardToken.slice(0, 20);
-      const paramName = isAt1
-        ? 'at1'
-        : isRp1
-          ? 'rp1'
-          : isTr1
-            ? 'tr1'
-            : isPv2
-              ? 'pv2'
-              : isPv1
-                ? 'pv'
-                : isDm1
-                  ? 'dm'
-                  : isMp1
-                    ? 'mp'
-                    : isSp1
-                      ? 'sp'
-                      : isWb1
-                        ? 'wb1'
-                        : isVc1
-                          ? 'vc'
-                          : 'card';
+        isSb1 && summary?.sb1Summary
+          ? `SB1 · ${summary.sb1Summary.catalogId} · ${summary.sb1Summary.entryCount}-relic · ★ ${formatCallsignWithAlias(summary.sb1Summary.cleanCallsign, displayName)} · #${summary.sb1Summary.bundleDigestHex.slice(0, 8)}`
+          : isAt1 && summary?.at1Summary
+            ? `AT1 · ${summary.at1Summary.catalogId} · ${summary.at1Summary.cleanSeason} · ★ ${formatCallsignWithAlias(summary.at1Summary.cleanCallsign, displayName)} · ELO ${summary.at1Summary.eloAfter} (${summary.at1Summary.eloDeltaLabel}) · #${summary.at1Summary.merkleRootHex.slice(0, 8)}`
+            : isRp1 && summary?.rp1Summary
+              ? `RP1 · ${summary.rp1Summary.catalogId} · ${summary.rp1Summary.totalFrames}f@${summary.rp1Summary.tickRateHz}Hz · ${formatRp1CallsignsWithAlias(summary.rp1Summary, displayName)} · #${summary.rp1Summary.replayHash.slice(0, 8)}`
+              : isTr1 && summary?.tr1Summary
+                ? `TR1 · ${summary.tr1Summary.catalogId} · ${summary.tr1Summary.entrantCount}-seed · ★ ${formatCallsignWithAlias(summary.tr1Summary.championCallsign, displayName)} · #${summary.tr1Summary.bracketHash.slice(0, 8)}`
+                : isPv2 && summary?.pv2Summary
+                  ? `PV2 · ${summary.pv2Summary.catalogId} · ${summary.pv2Summary.memberCount} members · ${summary.pv2Summary.formationName} · #${summary.pv2Summary.charterHash.slice(0, 8)}`
+                  : isPv1 && summary?.pv1Summary
+                    ? `PV1 · ${summary.pv1Summary.catalogId} · ${summary.pv1Summary.slotCount}/7 slots · ${summary.pv1Summary.milesCount}/5 miles · ${(summary.pv1Summary.totalUj / 1_000_000).toFixed(2)} J`
+                    : isDm1 && summary?.dm1Summary
+                      ? `DM1 · ${summary.dm1Summary.catalogId} · ${summary.dm1Summary.occupiedCount}/16 bays · ${summary.dm1Summary.squaresLabel}`
+                      : isMp1 && summary?.mp1Summary
+                        ? `MP1 · ${summary.mp1Summary.categoryName} · ${summary.mp1Summary.authorTag} · R² ${(summary.mp1Summary.rSquaredBp / 10000).toFixed(4)} · N=${summary.mp1Summary.nTrials}`
+                        : isSp1 && summary?.sp1Summary
+                          ? `SP1 · ${summary.sp1Summary.catalogId} · ${summary.sp1Summary.slotCount}/6 slots · SYN ${summary.sp1Summary.synthesizedCount}/4`
+                          : isWb1 && summary
+                            ? `WB1 · ${summary.vcCatalogId ?? 'WB-01'} · ${summary.vcVoxelCount ?? 0} cells · ${summary.wb1BondCount ?? 0} bonds`
+                            : isVc1 && summary
+                              ? `VC1 · ${summary.vcCatalogId ?? 'VC-01'} · ${summary.vcSovereignRank ?? 'Wayfarer Apprentice'} · ${summary.vcMasteredCount ?? 0}/12`
+                              : isWs1 && summary
+                                ? `WS1 · ${summary.waysongTransit ?? 'Footpath'} · ${(summary.waysongMiles ?? 0).toFixed(2)} mi · ${summary.waysongScore ?? 0} pts · #${summary.uid}`
+                                : summary
+                                  ? `${summary.format} · #${summary.uid} · ${summary.elo} ELO · ${summary.rarity}`
+                                  : cardToken.slice(0, 20);
+      const paramName = isSb1
+        ? 'sb1'
+        : isAt1
+          ? 'at1'
+          : isRp1
+            ? 'rp1'
+            : isTr1
+              ? 'tr1'
+              : isPv2
+                ? 'pv2'
+                : isPv1
+                  ? 'pv'
+                  : isDm1
+                    ? 'dm'
+                    : isMp1
+                      ? 'mp'
+                      : isSp1
+                        ? 'sp'
+                        : isWb1
+                          ? 'wb1'
+                          : isVc1
+                            ? 'vc'
+                            : 'card';
       return {
         kind: isVc1 ? 'vc1' : isWs1 ? 'ws1' : 'im',
         token: cardToken,

@@ -16,6 +16,8 @@ import {
   CANONICAL_PV2_GUILD_CHARTER_TOKEN,
   CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN,
   CANONICAL_RP1_PENTATHLON_REEL_TOKEN,
+  CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN,
+  CANONICAL_SB1_GRAND_ARCHIVE_TOKEN,
   CANONICAL_SP1_CRYO_TOKEN,
   CANONICAL_TR1_FINAL_FOUR_TOKEN,
   CANONICAL_TR1_GRAND_REGATTA_TOKEN,
@@ -27,6 +29,9 @@ import {
   PV2_FORMATIONS,
   RP1_MILE_DOMAINS,
   RP1_SHELL_THEMES,
+  SB1_ARCHIVE_TIERS,
+  SB1_CHEST_THEMES,
+  SB1_PROTO_CODES,
   SP1_SPECIMEN_CATALOG,
   TR1_FORMATS,
   TR1_TROPHY_THEMES,
@@ -41,10 +46,13 @@ import {
   decodePv1PassportToken,
   decodePv2ConvoyToken,
   decodeRp1ReplayToken,
+  decodeSb1BundleToken,
+  decodeSbf1FountainFrames,
   decodeSp1Token,
   decodeTr1BracketToken,
   decodeVoxelCampVc1Token,
   decodeVoxelCampWb1Token,
+  encodeSbf1FountainFrames,
   formatCallsignWithAlias,
   formatRp1CallsignsWithAlias,
   getActiveDigiCardToken,
@@ -54,6 +62,7 @@ import {
   getBlueprintStlUrl,
   getBlueprintUsdzUrl,
   getBracketWallchartSvgUrl,
+  getBundleFolioSvgUrl,
   getChessFighterMonumentUrl,
   getChessFighterStoryUrl,
   getConvoyCharterSvgUrl,
@@ -1665,6 +1674,109 @@ describe('VC1- VoxelCamp Mastery & Blueprint offline codec & Cross-Mile routing'
     );
     expect(getWaysongUrl(CANONICAL_AT1_DUEL_ATTESTATION_TOKEN, 'en')).toBe(
       `https://waysong.inspiredmile.com/#at1=${encAt1}`,
+    );
+  });
+
+  it('decodes CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN (SBND-01) & CANONICAL_SB1_GRAND_ARCHIVE_TOKEN (SBND-02), recovers erased SBF1 fountain droplets, and builds /ws/bundles/* keepsakes', () => {
+    expect(SB1_CHEST_THEMES).toHaveLength(4);
+    expect(SB1_ARCHIVE_TIERS).toHaveLength(4);
+    expect(SB1_PROTO_CODES).toEqual([
+      'IM1',
+      'IM2',
+      'WS1',
+      'VC1',
+      'WB1',
+      'SP1',
+      'MP1',
+      'DM1',
+      'PV1',
+      'PV2',
+      'TR1',
+      'RP1',
+      'CFS1',
+      'AT1',
+    ]);
+
+    const sb1 = decodeSb1BundleToken(CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN);
+    expect(sb1).not.toBeNull();
+    expect(sb1?.catalogId).toBe('SBND-01');
+    expect(sb1?.bundleTag).toBe('SB01');
+    expect(sb1?.cleanCallsign).toBe('KATO');
+    expect(sb1?.entryCount).toBe(3);
+    expect(sb1?.primarySq).toBe('b1');
+    expect(sb1?.fountainBlockBytes).toBe(64);
+    expect(sb1?.kBlocks).toBe(4);
+    expect(sb1?.bundleDigestHex).toBe('E9526618BE260F37472836392935655C');
+    expect(sb1?.crc32Hex).toBe('92E7EC34');
+    expect(sb1?.squaresLabel).toBe('b1·c2·d4');
+    expect(sb1?.protocolsLabel).toBe('IM1+WS1+MP1');
+
+    const sb2 = decodeSb1BundleToken(CANONICAL_SB1_GRAND_ARCHIVE_TOKEN);
+    expect(sb2).not.toBeNull();
+    expect(sb2?.catalogId).toBe('SBND-02');
+    expect(sb2?.bundleTag).toBe('SB02');
+    expect(sb2?.cleanCallsign).toBe('MIRA');
+    expect(sb2?.entryCount).toBe(6);
+    expect(sb2?.primarySq).toBe('a3');
+    expect(sb2?.fountainBlockBytes).toBe(96);
+    expect(sb2?.kBlocks).toBe(13);
+    expect(sb2?.bundleDigestHex).toBe('2B0FBE16D66BB54E3F6D745370858A60');
+    expect(sb2?.crc32Hex).toBe('DAB64DC1');
+    expect(sb2?.squaresLabel).toBe('b1·c2·a3·a2·b2·b3');
+    expect(sb2?.protocolsLabel).toBe('IM1+WS1+VC1+TR1+RP1+AT1');
+
+    // Curator Ed25519 96B seal suffix accepted; wrong seal length or CRC/manifest tamper rejected
+    const toB64Url = (bytes: Uint8Array) => {
+      let s = '';
+      for (const b of bytes) s += String.fromCharCode(b);
+      return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    };
+    const sealed = decodeSb1BundleToken(
+      `${CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN}.${toB64Url(new Uint8Array(96).fill(0x5a))}`,
+    );
+    expect(sealed?.hasCuratorSeal).toBe(true);
+    expect(sealed?.curatorPubHex).toHaveLength(64);
+    expect(
+      decodeSb1BundleToken(`${CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN}.${toB64Url(new Uint8Array(95))}`),
+    ).toBeNull();
+    const flip = CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN.endsWith('A') ? 'B' : 'A';
+    expect(decodeSb1BundleToken(`${CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN.slice(0, -1)}${flip}`)).toBeNull();
+
+    // SBF1 Luby/XOR GF(2) fountain stream survives 35% burst/systematic frame erasure
+    const stream = encodeSbf1FountainFrames(CANONICAL_SB1_GRAND_ARCHIVE_TOKEN, {
+      blockSize: 96,
+      repairFrames: 10,
+    });
+    expect(stream).not.toBeNull();
+    const surviving = stream!.frames.filter((_, idx) => ![0, 1, 4, 7, 11, 14, 19].includes(idx));
+    const recovered = decodeSbf1FountainFrames(surviving);
+    expect(recovered?.valid).toBe(true);
+    expect(recovered?.complete).toBe(true);
+    expect(recovered?.token).toBe(CANONICAL_SB1_GRAND_ARCHIVE_TOKEN);
+    expect(recovered?.bundle?.bundleDigestHex).toBe('2B0FBE16D66BB54E3F6D745370858A60');
+    expect(decodeSbf1FountainFrames(stream!.frames.slice(0, 3))).toBeNull();
+
+    const encSb1 = encodeURIComponent(CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN);
+    expect(getBlueprintUsdzUrl(CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/bundles/usdz?token=${encSb1}`,
+    );
+    expect(getBlueprintGlbUrl(CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/bundles/glb?token=${encSb1}`,
+    );
+    expect(getBlueprintStlUrl(CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/bundles/stl?token=${encSb1}`,
+    );
+    expect(getBlueprint3mfUrl(CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN)).toBe(
+      `https://chessfighter.inspiredmile.com/ws/bundles/3mf?token=${encSb1}`,
+    );
+    expect(getBundleFolioSvgUrl(CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN, '葵')).toBe(
+      `https://chessfighter.inspiredmile.com/ws/bundles/folio.svg?token=${encSb1}&alias=%E8%91%B5`,
+    );
+    expect(getVoxelCampUrl(CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN, 'ja')).toBe(
+      `https://voxelcamp.inspiredmile.com/?sb1=${encSb1}&lang=ja`,
+    );
+    expect(getChessFighterMonumentUrl(CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN, 'ja')).toBe(
+      `https://chessfighter.inspiredmile.com/?lang=ja#sb1=${encSb1}`,
     );
   });
 });

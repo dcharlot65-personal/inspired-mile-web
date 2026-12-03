@@ -487,6 +487,48 @@ export const AT1_LAUREATE_RANKS = [
 ] as const;
 export type At1LaureateRankName = (typeof AT1_LAUREATE_RANKS)[number];
 
+/** Canonical `SB1-` Sovereign Season Bundle test vectors (`SBND-01` & `SBND-02`). */
+export const CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN =
+  'SB1-ASABH1NCMDFLQVRPqvEDEIDXJQBZoiECymGqP7zTyAFAAAQAAAFCAElNMS1KaURQQkpEaHVBRUFBQUVBQndBQUFBSUdCUUFEQUFJQUNRQUJBTkE1QUFDc0FBQUFta3NjZlRPQTd4Si05UQIWHwBXUzEtQVJrZ0FHUU5YQUF3RENvb0hrNUJPbVE0S0VFBi8qAE1QMS1BUS01WEdHdEFDZmRCRGdCRWdBTUJBWUFRMVpOU1ZKTTQwcXlQd-lSZhi-Jg83Ryg2OSk1ZVw07OeS';
+export const CANONICAL_SB1_GRAND_ARCHIVE_TOKEN =
+  'SB1-AVY4H1NCMDJNSVJBAQAHIID3cwAB01XoEpDEe_jTyAFgAA0AAAFCAElNMS1KaURQQkpEaHVBRUFBQUVBQndBQUFBSUdCUUFEQUFJQUNRQUJBTkE1QUFDc0FBQUFta3NjZlRPQTd4Si05UQIWHwBXUzEtQVJrZ0FHUU5YQUF3RENvb0hrNUJPbVE0S0VFAzhDAFZDMS1BVllMTUNBQUJnc0xWa01BQmhCcndCSnJZQlJzZ0Jac1lCaHNnQnBzWUJ4c1lCNXNZQ0JzWUJCdFlCSnRZSVEKBJoBVFIxLUFRUUFINEF4RndBWTBzZ0JRMFkwTkRRMFJrTnFCaW9BQVV0QlZFOUFCa0lBU1UweExVcHBSRkJDU2tSb2RVRkZRVUZCUlVGQ2QwRkJRVUZKUjBKUlFVUkJRVWxCUTFGQlFrRk9RVFZCUVVOelFVRkJRVzFyYzJObVZFOUJOM2hLTFRsUkZsTlBVa0VzQmg4QVYxTXhMVUZTYTJkQlIxRk9XRUZCZDBSRGIyOUlhelZDVDIxUk5FdEZSVGhOU1ZKQkhRWkRBRlpETVMxQlZsbE1UVU5CUVVKbmMweFdhMDFCUW1oQ2NuZENTbkpaUWxKelowSmFjMWxDYUhOblFuQnpXVUo0YzFsQ05YTlpRMEp6V1VKQ2RGbENTblJaU1ZFdlEwaEZUUVFHSUFCWFFqRXRRVkZyVDFWbmNWUkRjRkZMTUdkeVZrTjRUVXhHUVRGV1EwOU5UQUFETVJMVW9RRVFvR2dHQUFFQ0k1YWp3Z0lRNEFRSEFBQUNNaGlxOFFNUUFNUUpBRUFuamN5RkZZWWlOY0RHcFELFRgBUlAxLUFRSjRINnJ4QXhBQXhBa0FXYUloQXNwaHFqOURSalEwa05MSUFkQUNEQUFPQUFJREFVdEJWRTlDQUVsTk1TMUthVVJRUWtwRWFIVkJSVUZCUVVWQlFuZEJRVUZCU1VkQ1VVRkVRVUZKUVVOUlFVSkJUa0UxUVVGRGMwRkJRVUZ0YTNOalpsUlBRVGQ0U2kwNVVSWlRUMUpCSHdCWFV6RXRRVkpyWjBGSFVVNVlRVUYzUkVOdmIwaHJOVUpQYlZFMFMwVkZQQUFJQkMwQkdJQTNCSUFnS0FJb0FESURTZ2hCQTRCRU1nVXdFRXNBQkFnOEJJUWdVQVo0QUVZQ0tJQkdCMm9BR1QzMmxiWUF0cjRpajdPag0pAgFBVDEtQVdBQkgxTXhRMFpMUVZSUFFBWnFCZzRBRUFDQTF5VUFXYUloQXNwaHFqOEkwOGdCQWdCQ0FFQW5qY3lGRllZaUdUMzJsYllBdHI1SlRURXRTbWxFVUVKS1JHaDFRVVZCUVVGRlFVSjNRVUZCUVVsSFFsRkJSRUZCU1VGRFVVRkNRVTVCTlVGQlEzTkJRVUZCYld0elkyWlVUMEUzZUVvdE9WR1JucW5PckUtdzhDQWJNSFlFSWFDQ2pQckRVSU1tV1JzcHJ0eWNiZDJjblZtNHoxYUQ1Nm5YUFowbkdJTEhUX2ZuczhnUnl3WlEySkc4MndIbUstN2ItUjlObWcrD74W1mu1Tj9tdFNwhYpgwU222g';
+export const CANONICAL_SB1_SBND01_TOKEN = CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN;
+export const CANONICAL_SB1_SBND02_TOKEN = CANONICAL_SB1_GRAND_ARCHIVE_TOKEN;
+
+export const SB1_CHEST_THEMES = [
+  'Gilded Brass & Obsidian Vault',
+  'Kruzhok Sapphire Reliquary',
+  'Arden Emerald & Gold Coffret',
+  'Citadelle Alabaster Treasury',
+] as const;
+export type Sb1ChestThemeName = (typeof SB1_CHEST_THEMES)[number];
+
+export const SB1_ARCHIVE_TIERS = [
+  'Season Capsule',
+  'Grand Archive Chest',
+  'Chancellor Sovereign Vault',
+  'Five-Mile Centenary Ark',
+] as const;
+export type Sb1ArchiveTierName = (typeof SB1_ARCHIVE_TIERS)[number];
+
+export const SB1_PROTO_CODES = [
+  'IM1',
+  'IM2',
+  'WS1',
+  'VC1',
+  'WB1',
+  'SP1',
+  'MP1',
+  'DM1',
+  'PV1',
+  'PV2',
+  'TR1',
+  'RP1',
+  'CFS1',
+  'AT1',
+] as const;
+export type Sb1EntryProtocol = (typeof SB1_PROTO_CODES)[number];
+
 /** Canonical 9 `MP1` Peer Manuscript lab categories (`0..=8`). */
 export const MP1_CATEGORIES = [
   { id: 0, name: 'WetLab', hex: '#1FEBF9' },
@@ -976,6 +1018,124 @@ export interface DecodedAt1 {
 
 export type VoxelCampAt1Summary = DecodedAt1 & { token: string };
 
+export interface Sb1BundleEntry {
+  entryIdx: number;
+  protoCode: number;
+  protocol: Sb1EntryProtocol;
+  slotSquareRot: number;
+  sqIdx: number;
+  sq: string;
+  fileIdx: number;
+  rankIdx: number;
+  rotQuarter: 0 | 1 | 2 | 3;
+  rotationDeg: 0 | 90 | 180 | 270;
+  tokenLen: number;
+  entryToken: string;
+  accentHex: string;
+}
+
+export interface DecodedSb1 {
+  version: 1;
+  flags: number;
+  chestTheme: 0 | 1 | 2 | 3;
+  chestThemeName: Sb1ChestThemeName;
+  archiveTier: 0 | 1 | 2 | 3;
+  archiveTierName: Sb1ArchiveTierName;
+  entryCount: number;
+  primarySquareRot: number;
+  primarySqIdx: number;
+  primarySq: string;
+  primaryFileIdx: number;
+  primaryRankIdx: number;
+  primaryRotQuarter: 0 | 1 | 2 | 3;
+  primaryRotationDeg: 0 | 90 | 180 | 270;
+  milesMask: number;
+  milesCount: number;
+  bundleTag: string;
+  cleanBundleTag: string;
+  curatorCallsign: string;
+  cleanCallsign: string;
+  seasonSeed: number;
+  totalUj: number;
+  totalJoules: number;
+  stateFingerprint: string;
+  issuedEpochMin: number;
+  fountainBlockBytes: number;
+  kBlocks: number;
+  entries: Sb1BundleEntry[];
+  squaresLabel: string;
+  protocolsLabel: string;
+  bundleDigestHex: string;
+  crc32: number;
+  crc32Hex: string;
+  catalogId: string;
+  hasCuratorSeal: boolean;
+  curatorPubHex: string | null;
+  displayName?: string | null;
+}
+
+export type VoxelCampSb1Summary = DecodedSb1 & { token: string };
+
+export interface Sbf1ParsedDroplet {
+  valid: true;
+  envelope: 'SBF1';
+  protocol: 'SBF1';
+  version: 1;
+  rawFrameToken: string;
+  byteLength: number;
+  kBlocks: number;
+  seq: number;
+  isSystematic: boolean;
+  degree: number;
+  blockMask: number;
+  blockMaskHex: string;
+  blockIndices: readonly number[];
+  totalLen: number;
+  blockSize: number;
+  transferId: number;
+  transferIdHex: string;
+  xorChunk: Uint8Array;
+  crc32Hex: string;
+}
+
+export interface Sbf1EncodedFountainStream {
+  valid: true;
+  sb1Token: string;
+  bundleTag: string;
+  bundleDigestHex: string;
+  totalLen: number;
+  blockSize: number;
+  kBlocks: number;
+  repairFrames: number;
+  totalFrames: number;
+  transferId: number;
+  transferIdHex: string;
+  frames: readonly string[];
+  droplets: readonly Sbf1ParsedDroplet[];
+}
+
+export interface Sbf1FountainDecodeResult {
+  valid: boolean;
+  complete: boolean;
+  token: string;
+  sb1Token: string;
+  bundle: VoxelCampSb1Summary | null;
+  decodedSb1: VoxelCampSb1Summary | null;
+  kBlocks: number;
+  rank: number;
+  missingRank: number;
+  blockSize: number;
+  blockBytes: number;
+  totalLen: number;
+  transferId: number;
+  transferIdHex: string;
+  receivedFrames: number;
+  usedFrames: number;
+  redundantFrames: number;
+  solvedBlocks: number;
+  error: string | null;
+}
+
 /** Canonical `WB1` workbench element kinds (`1..=8`). */
 export const VOXELCAMP_WB1_ELEMENTS = [
   'Empty',
@@ -1089,7 +1249,8 @@ export interface SovereignCardSummary {
     | 'PV2'
     | 'TR1'
     | 'RP1'
-    | 'AT1';
+    | 'AT1'
+    | 'SB1';
   origin?: 'sonnetman' | 'chessfighter' | 'waysong' | 'voxelcamp';
   uid: string;
   elo: number;
@@ -1129,6 +1290,7 @@ export interface SovereignCardSummary {
   tr1Summary?: VoxelCampTr1Summary;
   rp1Summary?: VoxelCampRp1Summary;
   at1Summary?: VoxelCampAt1Summary;
+  sb1Summary?: VoxelCampSb1Summary;
   displayName?: string | null;
 }
 
@@ -1177,6 +1339,8 @@ const DIGICARD_STORAGE_KEYS = [
   'pv2-digicard',
   'tr1-digicard',
   'rp1-digicard',
+  'at1-digicard',
+  'sb1-digicard',
   'digicard',
   'inspired-mile-digicard',
   'sovereign-card',
@@ -1192,6 +1356,8 @@ const DIGICARD_STORAGE_KEYS = [
   'pv2_token',
   'tr1_token',
   'rp1_token',
+  'at1_token',
+  'sb1_token',
 ] as const;
 
 function decodeBase64UrlBytes(b64url: string): Uint8Array | null {
@@ -3115,6 +3281,255 @@ function decodeAt1Payload(token: string): DecodedAt1 | null {
   };
 }
 
+const SB1_MANIFEST_PREFIX = new TextEncoder().encode('IM-SB1-MANIFEST-v1|');
+export const SB1_BUNDLE_SEAL_PREFIX = new TextEncoder().encode('IM-SB1-BUNDLE-v1|');
+
+function encodeBase64UrlBytes(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function validateSb1EntryToken(
+  protoCode: number,
+  token: string,
+): { protocol: Sb1EntryProtocol; accentHex: string } | null {
+  if (protoCode < 0 || protoCode >= SB1_PROTO_CODES.length) return null;
+  const expectedProto = SB1_PROTO_CODES[protoCode];
+  if (!token.startsWith(`${expectedProto}-`)) return null;
+  switch (expectedProto) {
+    case 'IM1':
+      return DIGICARD_TOKEN_RE.test(token) ? { protocol: 'IM1', accentHex: '#E8B420' } : null;
+    case 'IM2':
+      return decodeDigiCardSummary(token) ? { protocol: 'IM2', accentHex: '#F59E0B' } : null;
+    case 'WS1':
+      return decodeWs1Payload(token) ? { protocol: 'WS1', accentHex: '#D9A441' } : null;
+    case 'VC1':
+      return decodeVc1Payload(token) ? { protocol: 'VC1', accentHex: '#0EA5E9' } : null;
+    case 'WB1':
+      return decodeWb1Payload(token) ? { protocol: 'WB1', accentHex: '#2EC7F5' } : null;
+    case 'SP1': {
+      const sp = decodeSp1Payload(token);
+      return sp
+        ? { protocol: 'SP1', accentHex: sp.mounted?.hex ?? sp.slots[0]?.hex ?? '#1FEBF9' }
+        : null;
+    }
+    case 'MP1': {
+      const mp = decodeMp1Payload(token);
+      return mp ? { protocol: 'MP1', accentHex: mp.categoryHex } : null;
+    }
+    case 'DM1':
+      return decodeDm1Payload(token) ? { protocol: 'DM1', accentHex: '#38BDF8' } : null;
+    case 'PV1':
+      return decodePv1Payload(token) ? { protocol: 'PV1', accentHex: '#38BDF8' } : null;
+    case 'PV2':
+      return decodePv2Payload(token) ? { protocol: 'PV2', accentHex: '#F59E0B' } : null;
+    case 'TR1':
+      return decodeTr1Payload(token) ? { protocol: 'TR1', accentHex: '#FBBF24' } : null;
+    case 'RP1':
+      return decodeRp1Payload(token) ? { protocol: 'RP1', accentHex: '#22D3EE' } : null;
+    case 'CFS1':
+      return decodeCfs1Payload(token) ? { protocol: 'CFS1', accentHex: '#34D399' } : null;
+    case 'AT1':
+      return decodeAt1Payload(token) ? { protocol: 'AT1', accentHex: '#FDE047' } : null;
+  }
+}
+
+function decodeSb1Payload(token: string): DecodedSb1 | null {
+  if (!token.startsWith('SB1-')) return null;
+  const rawRest = token.slice(4);
+  if (!rawRest) return null;
+
+  let bodyB64 = rawRest;
+  let sealB64: string | null = null;
+  const dotIdx = rawRest.indexOf('.');
+  if (dotIdx !== -1) {
+    if (dotIdx === 0 || rawRest.indexOf('.', dotIdx + 1) !== -1) return null;
+    bodyB64 = rawRest.slice(0, dotIdx);
+    sealB64 = rawRest.slice(dotIdx + 1);
+    if (!sealB64) return null;
+  }
+
+  let hasCuratorSeal = false;
+  let curatorPubHex: string | null = null;
+  if (sealB64 !== null) {
+    const sealBytes = decodeBase64UrlBytes(sealB64);
+    if (!sealBytes || sealBytes.length !== 96 || encodeBase64UrlBytes(sealBytes) !== sealB64) {
+      return null;
+    }
+    hasCuratorSeal = true;
+    curatorPubHex = bytesToUpperHex(sealBytes, 0, 32);
+  }
+
+  const buf = decodeBase64UrlBytes(bodyB64);
+  // Minimum valid SB1 body: 36B header + 12B (4B + 8B min entry) + 16B digest + 4B CRC-32 = 68B
+  if (!buf || buf.length < 68 || buf[0] !== 0x01 || encodeBase64UrlBytes(buf) !== bodyB64) {
+    return null;
+  }
+
+  const flags = buf[1];
+  if ((flags & 0x80) !== 0) return null;
+  const chestTheme = (flags & 0x03) as 0 | 1 | 2 | 3;
+  const archiveTier = ((flags >> 2) & 0x03) as 0 | 1 | 2 | 3;
+  const entryCount = ((flags >> 4) & 0x07) + 1;
+  if (entryCount < 1 || entryCount > 8) return null;
+
+  const primarySquareRot = buf[2];
+  if ((primarySquareRot & 0xc0) !== 0) return null;
+  const primaryRotQuarter = ((primarySquareRot >> 4) & 0x03) as 0 | 1 | 2 | 3;
+  const primarySqIdx = primarySquareRot & 0x0f;
+  const primaryFileIdx = primarySqIdx & 3;
+  const primaryRankIdx = (primarySqIdx >> 2) & 3;
+  const primarySq = `${String.fromCharCode(97 + primaryFileIdx)}${primaryRankIdx + 1}`;
+  const primaryRotationDeg = (primaryRotQuarter * 90) as 0 | 90 | 180 | 270;
+
+  const milesMask = buf[3];
+  if (milesMask < 0x01 || milesMask > 0x1f) return null;
+  if (buf[35] !== 0x00) return null;
+
+  let bundleTag = '';
+  for (let i = 4; i < 8; i++) {
+    if (!isAt1TagAsciiByte(buf[i])) return null;
+    bundleTag += String.fromCharCode(buf[i]);
+  }
+  let curatorCallsign = '';
+  for (let i = 8; i < 12; i++) {
+    if (!isAt1TagAsciiByte(buf[i])) return null;
+    curatorCallsign += String.fromCharCode(buf[i]);
+  }
+
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const crcOffset = buf.length - 4;
+  const digestOffset = buf.length - 20;
+  const expectedCrc32 = dv.getUint32(crcOffset, true) >>> 0;
+  if (computeIeeeCrc32(buf, crcOffset) !== expectedCrc32) return null;
+
+  const computedManifestSha = computeSha256Bytes(SB1_MANIFEST_PREFIX, buf.subarray(0, digestOffset));
+  if (!bytesEqual16(buf, digestOffset, computedManifestSha, 0)) return null;
+
+  const seasonSeed = dv.getUint32(12, true) >>> 0;
+  const totalUj = dv.getUint32(16, true) >>> 0;
+  const fpLo = dv.getUint32(20, true) >>> 0;
+  const fpHi = dv.getUint32(24, true) >>> 0;
+  const stateFingerprint = `0x${fpHi.toString(16).padStart(8, '0')}${fpLo.toString(16).padStart(8, '0')}`;
+  const issuedEpochMin = dv.getUint32(28, true) >>> 0;
+  const fountainBlockBytes = dv.getUint16(32, true);
+  const kBlocks = buf[34];
+  if (
+    fountainBlockBytes < 32 ||
+    fountainBlockBytes > 128 ||
+    kBlocks < 1 ||
+    kBlocks > 64 ||
+    Math.ceil(buf.length / fountainBlockBytes) !== kBlocks
+  ) {
+    return null;
+  }
+
+  const entries: Sb1BundleEntry[] = [];
+  let off = 36;
+
+  for (let idx = 0; idx < entryCount; idx++) {
+    if (off + 4 > digestOffset) return null;
+    const protoCode = buf[off];
+    const slotSquareRot = buf[off + 1];
+    if ((slotSquareRot & 0xc0) !== 0) return null;
+    const rotQuarter = ((slotSquareRot >> 4) & 0x03) as 0 | 1 | 2 | 3;
+    const sqIdx = slotSquareRot & 0x0f;
+
+    const tokenLen = dv.getUint16(off + 2, true);
+    if (tokenLen < 8 || tokenLen > 2048 || off + 4 + tokenLen > digestOffset) return null;
+
+    let entryToken = '';
+    for (let j = 0; j < tokenLen; j++) {
+      const ch = buf[off + 4 + j];
+      if (ch < 0x21 || ch > 0x7e) return null;
+      entryToken += String.fromCharCode(ch);
+    }
+
+    const validEntry = validateSb1EntryToken(protoCode, entryToken);
+    if (!validEntry) return null;
+
+    const fileIdx = sqIdx & 3;
+    const rankIdx = (sqIdx >> 2) & 3;
+    const sq = `${String.fromCharCode(97 + fileIdx)}${rankIdx + 1}`;
+    entries.push({
+      entryIdx: idx,
+      protoCode,
+      protocol: validEntry.protocol,
+      slotSquareRot,
+      sqIdx,
+      sq,
+      fileIdx,
+      rankIdx,
+      rotQuarter,
+      rotationDeg: (rotQuarter * 90) as 0 | 90 | 180 | 270,
+      tokenLen,
+      entryToken,
+      accentHex: validEntry.accentHex,
+    });
+    off += 4 + tokenLen;
+  }
+
+  if (off !== digestOffset) return null;
+
+  let milesCount = 0;
+  for (let m = 0; m < 5; m++) {
+    if ((milesMask & (1 << m)) !== 0) milesCount++;
+  }
+
+  const unsignedToken = `SB1-${bodyB64}`;
+  const cleanBundleTag = bundleTag.replace(/[_-]+$/, '') || bundleTag;
+  const cleanCallsign = curatorCallsign.replace(/[_-]+$/, '') || curatorCallsign;
+  const catalogId =
+    unsignedToken === CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN || cleanBundleTag === 'SB01'
+      ? 'SBND-01'
+      : unsignedToken === CANONICAL_SB1_GRAND_ARCHIVE_TOKEN || cleanBundleTag === 'SB02'
+        ? 'SBND-02'
+        : /^SB(\d{2})$/.test(cleanBundleTag)
+          ? `SBND-${cleanBundleTag.slice(2)}`
+          : `SB1-${bundleTag}`;
+  const bundleDigestHex = bytesToUpperHex(buf, digestOffset, 16);
+
+  return {
+    version: 1,
+    flags,
+    chestTheme,
+    chestThemeName: SB1_CHEST_THEMES[chestTheme],
+    archiveTier,
+    archiveTierName: SB1_ARCHIVE_TIERS[archiveTier],
+    entryCount,
+    primarySquareRot,
+    primarySqIdx,
+    primarySq,
+    primaryFileIdx,
+    primaryRankIdx,
+    primaryRotQuarter,
+    primaryRotationDeg,
+    milesMask,
+    milesCount,
+    bundleTag,
+    cleanBundleTag,
+    curatorCallsign,
+    cleanCallsign,
+    seasonSeed,
+    totalUj,
+    totalJoules: Math.round((totalUj / 1_000_000) * 100) / 100,
+    stateFingerprint,
+    issuedEpochMin,
+    fountainBlockBytes,
+    kBlocks,
+    entries,
+    squaresLabel: entries.map((e) => e.sq).join('·'),
+    protocolsLabel: entries.map((e) => e.protocol).join('+'),
+    bundleDigestHex,
+    crc32: expectedCrc32,
+    crc32Hex: expectedCrc32.toString(16).padStart(8, '0').toUpperCase(),
+    catalogId,
+    hasCuratorSeal,
+    curatorPubHex,
+  };
+}
+
 function isValidCardTokenCandidate(candidate: string): boolean {
   if (DIGICARD_TOKEN_RE.test(candidate)) return true;
   if (candidate.startsWith('WS1-')) return decodeWs1Payload(candidate) !== null;
@@ -3128,6 +3543,7 @@ function isValidCardTokenCandidate(candidate: string): boolean {
   if (candidate.startsWith('TR1-')) return decodeTr1Payload(candidate) !== null;
   if (candidate.startsWith('RP1-')) return decodeRp1Payload(candidate) !== null;
   if (candidate.startsWith('AT1-')) return decodeAt1Payload(candidate) !== null;
+  if (candidate.startsWith('SB1-')) return decodeSb1Payload(candidate) !== null;
   return false;
 }
 
@@ -3163,6 +3579,10 @@ export function extractDigiCardToken(raw: string | null | undefined): string | n
         'tr1_token',
         'rp1_token',
         'at1_token',
+        'sb1_token',
+        'sb1_code',
+        'sb1',
+        'sb',
         'at1_code',
         'at1',
         'at',
@@ -3212,6 +3632,44 @@ export function extractDigiCardToken(raw: string | null | undefined): string | n
 export function decodeDigiCardSummary(rawToken: string | null | undefined): SovereignCardSummary | null {
   const token = extractDigiCardToken(rawToken);
   if (!token) return null;
+
+  if (token.startsWith('SB1-')) {
+    const sb1 = decodeSb1Payload(token);
+    if (!sb1) return null;
+    const sb1Summary: VoxelCampSb1Summary = { token, ...sb1 };
+    const rank: VoxelCampSovereignRank =
+      sb1.milesCount >= 5 || sb1.archiveTier >= 1 || sb1.entryCount >= 5
+        ? 'Sovereign Architect'
+        : sb1.entryCount >= 3
+          ? 'Meister Polymath'
+          : 'Kruzhok Inventor';
+    return {
+      token,
+      format: 'SB1',
+      origin: 'voxelcamp',
+      uid: sb1.cleanCallsign,
+      elo: 1600 + sb1.entryCount * 20,
+      wins: sb1.entryCount,
+      losses: 0,
+      captures: 0,
+      promotions: 0,
+      verses: sb1.entryCount,
+      stage: Math.min(5, Math.max(1, sb1.milesCount)),
+      rarity: rank,
+      hasChessFeats: false,
+      hasVoxelCampFeats: true,
+      vcCatalogId: sb1.catalogId,
+      vcBiome: 'Polymath Citadel',
+      vcSovereignRank: rank,
+      vcMasteredCount: Math.min(12, sb1.entryCount + sb1.milesCount),
+      vcVivaPassed: true,
+      vcShadowboxPassed: sb1.entryCount >= 3,
+      vcJoulesUj: sb1.totalUj,
+      vcVoxelCount: sb1.entryCount,
+      vcDesignSeed: sb1.seasonSeed,
+      sb1Summary,
+    };
+  }
 
   if (token.startsWith('AT1-')) {
     const at1 = decodeAt1Payload(token);
@@ -3836,6 +4294,372 @@ export function decodeAt1AttestationToken(
 export const decodeAt1Token = decodeAt1AttestationToken;
 export const decodeVoxelCampAt1Token = decodeAt1AttestationToken;
 
+/** Decode a SHA-256-128 Manifest & IEEE-CRC-32-verified `SB1-...` Sovereign Season Bundle token completely offline in browser memory. */
+export function decodeSb1BundleToken(
+  rawToken: string | null | undefined,
+): VoxelCampSb1Summary | null {
+  const token = extractDigiCardToken(rawToken);
+  if (!token || !token.startsWith('SB1-')) return null;
+  const sb1 = decodeSb1Payload(token);
+  return sb1 ? { token, ...sb1 } : null;
+}
+
+export const decodeSb1Token = decodeSb1BundleToken;
+export const decodeVoxelCampSb1Token = decodeSb1BundleToken;
+export const verifySb1Token = decodeSb1BundleToken;
+
+function popcount32(x: number): number {
+  let v = x >>> 0;
+  v -= (v >>> 1) & 0x55555555;
+  v = (v & 0x33333333) + ((v >>> 2) & 0x33333333);
+  return (((v + (v >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
+}
+
+function nextLubyPrng(stateObj: { s: number }): number {
+  let z = (stateObj.s + 0x9e3779b9) >>> 0;
+  stateObj.s = z;
+  z = Math.imul(z ^ (z >>> 16), 0x85ebca6b) >>> 0;
+  z = Math.imul(z ^ (z >>> 13), 0xc2b2ae35) >>> 0;
+  return (z ^ (z >>> 16)) >>> 0;
+}
+
+function deriveLubyRepairMask(
+  transferId: number,
+  seq: number,
+  kBlocks: number,
+  usedMasks?: Set<number>,
+  colCounts?: number[],
+): number {
+  if (kBlocks <= 1) return 1;
+  const maxDegree = Math.min(5, kBlocks);
+  const state = {
+    s: ((transferId >>> 0) ^ Math.imul((seq + 1) >>> 0, 0x85ebca6b) ^ 0x53424631) >>> 0,
+  };
+
+  for (let attempt = 0; attempt < 32; attempt++) {
+    const r = nextLubyPrng(state) % 100;
+    let degree = 2;
+    if (maxDegree >= 3 && r >= 10) degree = 3;
+    if (maxDegree >= 4 && r >= 25) degree = 4;
+    if (maxDegree >= 5 && r >= 42) degree = 5;
+    degree = Math.min(maxDegree, Math.max(2, degree));
+
+    let mask = 0;
+    let chosen = 0;
+    if (Array.isArray(colCounts) && colCounts.length === kBlocks) {
+      const ranked = Array.from({ length: kBlocks }, (_, b) => b).sort((a, b) => {
+        if (colCounts[a] !== colCounts[b]) return colCounts[a] - colCounts[b];
+        return ((a + seq + (transferId & 0xff)) % kBlocks) - ((b + seq + (transferId & 0xff)) % kBlocks);
+      });
+      const seedCount = Math.min(degree >= 4 ? 2 : 1, kBlocks);
+      for (let s = 0; s < seedCount; s++) {
+        const bit = ranked[(s + attempt) % kBlocks];
+        const flag = (1 << bit) >>> 0;
+        if ((mask & flag) === 0) {
+          mask = (mask | flag) >>> 0;
+          chosen++;
+        }
+      }
+    }
+    let guard = 0;
+    while (chosen < degree && guard < 128) {
+      guard++;
+      const bit = nextLubyPrng(state) % kBlocks;
+      const bitFlag = (1 << bit) >>> 0;
+      if ((mask & bitFlag) === 0) {
+        mask = (mask | bitFlag) >>> 0;
+        chosen++;
+      }
+    }
+    if (popcount32(mask) >= 2 && (!usedMasks || !usedMasks.has(mask) || attempt >= 24)) {
+      if (usedMasks) usedMasks.add(mask);
+      if (Array.isArray(colCounts)) {
+        for (let b = 0; b < kBlocks; b++) {
+          if (((mask >>> b) & 1) !== 0) colCounts[b]++;
+        }
+      }
+      return mask >>> 0;
+    }
+  }
+  return 0x03 >>> 0;
+}
+
+/** Parse and IEEE-CRC-32-verify a single `SBF1-<base64url_nopad(frame_bytes)>` optical fountain droplet (`16B` LE header `<BBHHHII>` + `xorChunk` + `4B` CRC-32). */
+export function parseSbf1Frame(rawFrameToken: string | null | undefined): Sbf1ParsedDroplet | null {
+  if (!rawFrameToken) return null;
+  const clean = String(rawFrameToken).trim();
+  if (!clean.startsWith('SBF1-')) return null;
+  const b64 = clean.slice(5);
+  if (!b64) return null;
+  const buf = decodeBase64UrlBytes(b64);
+  if (!buf || buf.byteLength < 28 || encodeBase64UrlBytes(buf) !== b64) return null;
+
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const expectedCrc = computeIeeeCrc32(buf, buf.byteLength - 4);
+  const gotCrc = dv.getUint32(buf.byteLength - 4, true) >>> 0;
+  if (gotCrc !== expectedCrc) return null;
+
+  const version = buf[0];
+  if (version !== 1) return null;
+  const kBlocks = buf[1];
+  if (kBlocks < 1 || kBlocks > 32) return null;
+  const seq = dv.getUint16(2, true);
+  const totalLen = dv.getUint16(4, true);
+  const blockSize = dv.getUint16(6, true);
+  if (blockSize < 16 || blockSize > 512) return null;
+  if (buf.byteLength !== 16 + blockSize + 4) return null;
+  if (totalLen < 16 || totalLen > kBlocks * blockSize) return null;
+
+  const transferId = dv.getUint32(8, true) >>> 0;
+  const transferIdHex = `0x${transferId.toString(16).toUpperCase().padStart(8, '0')}`;
+  const blockMask = dv.getUint32(12, true) >>> 0;
+  const validMaskLimit = kBlocks === 32 ? 0xffffffff : (((1 << kBlocks) - 1) >>> 0);
+  if (blockMask === 0 || (blockMask & ~validMaskLimit) !== 0) return null;
+
+  const degree = popcount32(blockMask);
+  const xorChunk = new Uint8Array(buf.subarray(16, 16 + blockSize));
+  const indices: number[] = [];
+  for (let b = 0; b < kBlocks; b++) {
+    if (((blockMask >>> b) & 1) !== 0) indices.push(b);
+  }
+
+  return {
+    valid: true,
+    envelope: 'SBF1',
+    protocol: 'SBF1',
+    version: 1,
+    rawFrameToken: clean,
+    byteLength: buf.byteLength,
+    kBlocks,
+    seq,
+    isSystematic: seq < kBlocks && degree === 1,
+    degree,
+    blockMask,
+    blockMaskHex: `0x${blockMask.toString(16).toUpperCase().padStart(8, '0')}`,
+    blockIndices: Object.freeze(indices),
+    totalLen,
+    blockSize,
+    transferId,
+    transferIdHex,
+    xorChunk,
+    crc32Hex: gotCrc.toString(16).toUpperCase().padStart(8, '0'),
+  };
+}
+
+/**
+ * Slice any verified `SB1-...` token (including optional `.curator_sig`) into `K` (`1..32`) zero-padded
+ * source blocks plus `repairFrames` deterministic Luby/XOR GF(2) fountain droplets (`SBF1-<base64url>`),
+ * matching `@inspiredmile/sdk v2.8.0` bit-for-bit.
+ */
+export function encodeSbf1FountainFrames(
+  rawSb1Token: string | null | undefined,
+  options: { blockSize?: number; repairFrames?: number } = {},
+): Sbf1EncodedFountainStream | null {
+  const verified = decodeSb1BundleToken(rawSb1Token);
+  if (!verified) return null;
+  const utf8Bytes = new TextEncoder().encode(verified.token);
+  const totalLen = utf8Bytes.byteLength;
+  const blockSize = Math.min(256, Math.max(32, Math.trunc(options.blockSize ?? 96)));
+  const kBlocks = Math.ceil(totalLen / blockSize);
+  if (kBlocks < 1 || kBlocks > 32) return null;
+
+  const repairFrames = Math.min(128, Math.max(0, Math.trunc(options.repairFrames ?? 8)));
+  const hash32 = computeSha256Bytes(new Uint8Array(0), utf8Bytes);
+  const transferId = new DataView(hash32.buffer, hash32.byteOffset, 4).getUint32(0, true) >>> 0;
+  const transferIdHex = `0x${transferId.toString(16).toUpperCase().padStart(8, '0')}`;
+
+  const sourceBlocks: Uint8Array[] = [];
+  for (let b = 0; b < kBlocks; b++) {
+    const chunk = new Uint8Array(blockSize);
+    const start = b * blockSize;
+    const end = Math.min(totalLen, start + blockSize);
+    if (end > start) chunk.set(utf8Bytes.subarray(start, end), 0);
+    sourceBlocks.push(chunk);
+  }
+
+  const totalFrames = kBlocks + repairFrames;
+  const frames: string[] = [];
+  const droplets: Sbf1ParsedDroplet[] = [];
+  const usedMasks = new Set<number>();
+  const colCounts = new Array<number>(kBlocks).fill(0);
+
+  for (let seq = 0; seq < totalFrames; seq++) {
+    let blockMask: number;
+    const xorChunk = new Uint8Array(blockSize);
+    if (seq < kBlocks) {
+      blockMask = (1 << seq) >>> 0;
+      xorChunk.set(sourceBlocks[seq], 0);
+      usedMasks.add(blockMask);
+      colCounts[seq]++;
+    } else {
+      blockMask = deriveLubyRepairMask(transferId, seq, kBlocks, usedMasks, colCounts);
+      for (let b = 0; b < kBlocks; b++) {
+        if (((blockMask >>> b) & 1) !== 0) {
+          const src = sourceBlocks[b];
+          for (let j = 0; j < blockSize; j++) {
+            xorChunk[j] ^= src[j];
+          }
+        }
+      }
+    }
+
+    const frameBuf = new Uint8Array(16 + blockSize + 4);
+    const dv = new DataView(frameBuf.buffer);
+    frameBuf[0] = 1;
+    frameBuf[1] = kBlocks & 0xff;
+    dv.setUint16(2, seq & 0xffff, true);
+    dv.setUint16(4, totalLen & 0xffff, true);
+    dv.setUint16(6, blockSize & 0xffff, true);
+    dv.setUint32(8, transferId >>> 0, true);
+    dv.setUint32(12, blockMask >>> 0, true);
+    frameBuf.set(xorChunk, 16);
+    const crc = computeIeeeCrc32(frameBuf, 16 + blockSize);
+    dv.setUint32(16 + blockSize, crc >>> 0, true);
+
+    const frameToken = `SBF1-${encodeBase64UrlBytes(frameBuf)}`;
+    frames.push(frameToken);
+    const parsed = parseSbf1Frame(frameToken);
+    if (parsed) droplets.push(parsed);
+  }
+
+  return {
+    valid: true,
+    sb1Token: verified.token,
+    bundleTag: verified.bundleTag,
+    bundleDigestHex: verified.bundleDigestHex,
+    totalLen,
+    blockSize,
+    kBlocks,
+    repairFrames,
+    totalFrames,
+    transferId,
+    transferIdHex,
+    frames: Object.freeze(frames),
+    droplets: Object.freeze(droplets),
+  };
+}
+
+export const encodeSb1FountainFrames = encodeSbf1FountainFrames;
+
+/**
+ * Reconstruct an exact `SB1-...` token (including optional `.curator_sig`) from ANY `K` linearly
+ * independent `SBF1-...` droplets via GF(2) Gaussian elimination — surviving 35–40% frame erasure!
+ */
+export function decodeSbf1FountainFrames(
+  frameTokens: ReadonlyArray<string | Sbf1ParsedDroplet> | null | undefined,
+): Sbf1FountainDecodeResult | null {
+  if (!Array.isArray(frameTokens) || frameTokens.length === 0) return null;
+
+  const validDroplets: Sbf1ParsedDroplet[] = [];
+  for (let i = 0; i < frameTokens.length; i++) {
+    const item = frameTokens[i];
+    const parsed =
+      typeof item === 'string'
+        ? parseSbf1Frame(item)
+        : item && typeof item === 'object' && item.valid
+          ? item
+          : null;
+    if (parsed) validDroplets.push(parsed);
+  }
+  if (validDroplets.length === 0) return null;
+
+  const head = validDroplets[0];
+  const { kBlocks, totalLen, blockSize, transferId, transferIdHex } = head;
+  const matchingDroplets = validDroplets.filter(
+    (d) =>
+      d.transferId === transferId &&
+      d.kBlocks === kBlocks &&
+      d.totalLen === totalLen &&
+      d.blockSize === blockSize,
+  );
+
+  const pivots = new Array<{ mask: number; data: Uint8Array } | null>(kBlocks).fill(null);
+  let rank = 0;
+  let redundantFrames = 0;
+  let usedFrames = 0;
+
+  for (let i = 0; i < matchingDroplets.length; i++) {
+    const d = matchingDroplets[i];
+    let curMask = d.blockMask >>> 0;
+    const curData = new Uint8Array(d.xorChunk);
+    let inserted = false;
+
+    for (let bit = 0; bit < kBlocks; bit++) {
+      if (((curMask >>> bit) & 1) !== 0) {
+        const piv = pivots[bit];
+        if (piv) {
+          curMask = (curMask ^ piv.mask) >>> 0;
+          const pData = piv.data;
+          for (let j = 0; j < blockSize; j++) {
+            curData[j] ^= pData[j];
+          }
+        } else {
+          pivots[bit] = { mask: curMask >>> 0, data: curData };
+          rank++;
+          inserted = true;
+          break;
+        }
+      }
+    }
+    if (!inserted) redundantFrames++;
+    usedFrames++;
+    if (rank === kBlocks) break;
+  }
+
+  if (rank < kBlocks) return null;
+
+  // Back-substitute from highest block index down to 0
+  for (let bit = kBlocks - 1; bit >= 0; bit--) {
+    const row = pivots[bit];
+    if (!row) return null;
+    for (let higher = bit + 1; higher < kBlocks; higher++) {
+      const higherRow = pivots[higher];
+      if (higherRow && ((row.mask >>> higher) & 1) !== 0) {
+        const hData = higherRow.data;
+        for (let j = 0; j < blockSize; j++) {
+          row.data[j] ^= hData[j];
+        }
+        row.mask = (row.mask ^ higherRow.mask) >>> 0;
+      }
+    }
+  }
+
+  const fullBytes = new Uint8Array(kBlocks * blockSize);
+  for (let b = 0; b < kBlocks; b++) {
+    const row = pivots[b];
+    if (!row) return null;
+    fullBytes.set(row.data, b * blockSize);
+  }
+  const slicedBytes = fullBytes.subarray(0, totalLen);
+  const sb1Token = new TextDecoder('utf-8', { fatal: false }).decode(slicedBytes);
+  const bundle = decodeSb1BundleToken(sb1Token);
+  if (!bundle) return null;
+
+  return {
+    valid: true,
+    complete: true,
+    token: bundle.token,
+    sb1Token: bundle.token,
+    bundle,
+    decodedSb1: bundle,
+    kBlocks,
+    rank,
+    missingRank: 0,
+    blockSize,
+    blockBytes: blockSize,
+    totalLen,
+    transferId,
+    transferIdHex,
+    receivedFrames: matchingDroplets.length,
+    usedFrames,
+    redundantFrames,
+    solvedBlocks: rank,
+    error: null,
+  };
+}
+
+export const decodeSb1FountainFrames = decodeSbf1FountainFrames;
+
 function parseCardFromQueryFragment(fragment: string | null | undefined): SovereignCardSummary | null {
   if (!fragment) return null;
   const direct = decodeDigiCardSummary(fragment);
@@ -3846,6 +4670,9 @@ function parseCardFromQueryFragment(fragment: string | null | undefined): Sovere
     const params = new URLSearchParams(cleaned);
     for (const key of [
       'card',
+      'sb1',
+      'sb',
+      'bundle',
       'vc',
       'wb1',
       'sp',
@@ -4038,6 +4865,7 @@ export function parseStoryCardContext(
   return {
     ...parsed,
     displayName: alias,
+    ...(parsed.sb1Summary ? { sb1Summary: { ...parsed.sb1Summary, displayName: alias } } : {}),
     ...(parsed.at1Summary ? { at1Summary: { ...parsed.at1Summary, displayName: alias } } : {}),
     ...(parsed.tr1Summary ? { tr1Summary: { ...parsed.tr1Summary, displayName: alias } } : {}),
     ...(parsed.rp1Summary ? { rp1Summary: { ...parsed.rp1Summary, displayName: alias } } : {}),
@@ -4065,6 +4893,9 @@ export function getActiveDigiCardToken(
       const hashParams = new URLSearchParams((loc.hash ?? '').replace(/^#/, ''));
       const fromUrl =
         extractDigiCardToken(searchParams.get('card')) ??
+        extractDigiCardToken(searchParams.get('sb1')) ??
+        extractDigiCardToken(searchParams.get('sb')) ??
+        extractDigiCardToken(searchParams.get('bundle')) ??
         extractDigiCardToken(searchParams.get('vc')) ??
         extractDigiCardToken(searchParams.get('wb1')) ??
         extractDigiCardToken(searchParams.get('sp')) ??
@@ -4084,6 +4915,9 @@ export function getActiveDigiCardToken(
         extractDigiCardToken(searchParams.get('pv1')) ??
         extractDigiCardToken(searchParams.get('ws')) ??
         extractDigiCardToken(hashParams.get('card')) ??
+        extractDigiCardToken(hashParams.get('sb1')) ??
+        extractDigiCardToken(hashParams.get('sb')) ??
+        extractDigiCardToken(hashParams.get('bundle')) ??
         extractDigiCardToken(hashParams.get('vc')) ??
         extractDigiCardToken(hashParams.get('wb1')) ??
         extractDigiCardToken(hashParams.get('sp')) ??
@@ -4126,7 +4960,7 @@ export function getActiveDigiCardToken(
     }
     for (let i = 0; i < storage.length; i++) {
       const key = storage.key(i);
-      if (key && /digicard|sovereign|(?:im[12]|ws1?|vc1?|wb1?|sp1?|mp1?|dm1?|pv[12]?|tr1?|rp1?|at1?)[_-]?token/i.test(key)) {
+      if (key && /digicard|sovereign|(?:im[12]|ws1?|vc1?|wb1?|sp1?|mp1?|dm1?|pv[12]?|tr1?|rp1?|at1?|sb1?)[_-]?token/i.test(key)) {
         const token = extractDigiCardToken(storage.getItem(key));
         if (token) return token;
       }
@@ -4179,6 +5013,9 @@ export function getChessFighterMonumentUrl(
   langOverride?: string | null,
 ): string {
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
+  if (token && token.startsWith('SB1-')) {
+    return appendSisterMileLang(`https://chessfighter.inspiredmile.com/#sb1=${encodeURIComponent(token)}`, langOverride);
+  }
   if (token && token.startsWith('AT1-')) {
     return appendSisterMileLang(`https://chessfighter.inspiredmile.com/#at1=${encodeURIComponent(token)}`, langOverride);
   }
@@ -4214,8 +5051,9 @@ export function getChessFighterMonumentUrl(
 
 function resolve3dExportCollection(
   token: string | null,
-): 'blueprints' | 'dioramas' | 'passports' | 'convoys' | 'brackets' | 'replays' | 'attestations' | null {
+): 'blueprints' | 'dioramas' | 'passports' | 'convoys' | 'brackets' | 'replays' | 'attestations' | 'bundles' | null {
   if (!token) return null;
+  if (token.startsWith('SB1-')) return 'bundles';
   if (token.startsWith('AT1-')) return 'attestations';
   if (token.startsWith('RP1-')) return 'replays';
   if (token.startsWith('TR1-')) return 'brackets';
@@ -4336,7 +5174,24 @@ export function getAttestationDiplomaSvgUrl(
 export const getBlueprintDiplomaSvgUrl = getAttestationDiplomaSvgUrl;
 
 /**
- * Build the Fourth-Mile VoxelCamp Kruzhok URL, carrying `?wb1=<WB1>` for WB1 Workbenches,
+ * Build the Printable Sovereign Season Bundle Reliquary Folio `.SVG` keepsake endpoint URL
+ * (`/ws/bundles/folio.svg?token=<SB1>[&alias=<utf8Name>]`) when a verified `SB1-` token is active, or `null` otherwise.
+ */
+export function getBundleFolioSvgUrl(
+  tokenOverride?: string | null,
+  aliasOverride?: string | null,
+): string | null {
+  const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
+  if (!token || !token.startsWith('SB1-')) return null;
+  const alias = resolveActiveCrossMileAlias(aliasOverride);
+  const aliasPart = alias ? `&alias=${encodeURIComponent(alias)}` : '';
+  return `https://chessfighter.inspiredmile.com/ws/bundles/folio.svg?token=${encodeURIComponent(token)}${aliasPart}`;
+}
+
+export const getBlueprintFolioSvgUrl = getBundleFolioSvgUrl;
+
+/**
+ * Build the Fourth-Mile VoxelCamp Kruzhok URL, carrying `?sb1=<SB1>` for Season Bundles, `?wb1=<WB1>` for WB1 Workbenches,
  * `#vc=<VC1>` for VC1 Blueprints, `#ws=<WS1>` for WS1 Vinyl LPs, or `#card=<IM>` for DigiCards.
  */
 export function getVoxelCampUrl(
@@ -4346,7 +5201,8 @@ export function getVoxelCampUrl(
   const token = tokenOverride !== undefined ? extractDigiCardToken(tokenOverride) : getActiveDigiCardToken();
   let raw = 'https://voxelcamp.inspiredmile.com/';
   if (token) {
-    if (token.startsWith('AT1-')) raw = `https://voxelcamp.inspiredmile.com/?at1=${encodeURIComponent(token)}`;
+    if (token.startsWith('SB1-')) raw = `https://voxelcamp.inspiredmile.com/?sb1=${encodeURIComponent(token)}`;
+    else if (token.startsWith('AT1-')) raw = `https://voxelcamp.inspiredmile.com/?at1=${encodeURIComponent(token)}`;
     else if (token.startsWith('RP1-')) raw = `https://voxelcamp.inspiredmile.com/?rp1=${encodeURIComponent(token)}`;
     else if (token.startsWith('TR1-')) raw = `https://voxelcamp.inspiredmile.com/?tr1=${encodeURIComponent(token)}`;
     else if (token.startsWith('PV2-')) raw = `https://voxelcamp.inspiredmile.com/?pv2=${encodeURIComponent(token)}`;
@@ -4364,7 +5220,7 @@ export function getVoxelCampUrl(
 
 /**
  * Build the Waysong Ezo Road-Song URL, carrying `#ws=<WS1>` for WS1 Vinyl LPs,
- * `#vc=<VC1>`, `#wb1=<WB1>`, `#sp=<SP1>`, `#mp=<MP1>`, `#dm=<DM1>`, `#pv=<PV1>`, `#pv2=<PV2>`, `#tr1=<TR1>`, `#rp1=<RP1>`, or `#card=<IM>`.
+ * `#vc=<VC1>`, `#wb1=<WB1>`, `#sp=<SP1>`, `#mp=<MP1>`, `#dm=<DM1>`, `#pv=<PV1>`, `#pv2=<PV2>`, `#tr1=<TR1>`, `#rp1=<RP1>`, `#at1=<AT1>`, `#sb1=<SB1>`, or `#card=<IM>`.
  */
 export function getWaysongUrl(
   tokenOverride?: string | null,
@@ -4374,6 +5230,7 @@ export function getWaysongUrl(
   let raw = 'https://waysong.inspiredmile.com/';
   if (token) {
     if (token.startsWith('WS1-')) raw = `https://waysong.inspiredmile.com/#ws=${encodeURIComponent(token)}`;
+    else if (token.startsWith('SB1-')) raw = `https://waysong.inspiredmile.com/#sb1=${encodeURIComponent(token)}`;
     else if (token.startsWith('AT1-')) raw = `https://waysong.inspiredmile.com/#at1=${encodeURIComponent(token)}`;
     else if (token.startsWith('RP1-')) raw = `https://waysong.inspiredmile.com/#rp1=${encodeURIComponent(token)}`;
     else if (token.startsWith('TR1-')) raw = `https://waysong.inspiredmile.com/#tr1=${encodeURIComponent(token)}`;
@@ -4391,7 +5248,7 @@ export function getWaysongUrl(
 
 /**
  * Build the Inspired Mile Card Ledger URL, carrying `#ws=<WS1>` for WS1 Vinyl LPs,
- * `#vc=<VC1>`, `#wb1=<WB1>`, `#sp=<SP1>`, `#mp=<MP1>`, `#dm=<DM1>`, `#pv=<PV1>`, `#pv2=<PV2>`, `#tr1=<TR1>`, `#rp1=<RP1>`, or `#card=<IM>`.
+ * `#vc=<VC1>`, `#wb1=<WB1>`, `#sp=<SP1>`, `#mp=<MP1>`, `#dm=<DM1>`, `#pv=<PV1>`, `#pv2=<PV2>`, `#tr1=<TR1>`, `#rp1=<RP1>`, `#at1=<AT1>`, `#sb1=<SB1>`, or `#card=<IM>`.
  */
 export function getInspiredMileCardLedgerUrl(
   tokenOverride?: string | null,
@@ -4401,6 +5258,7 @@ export function getInspiredMileCardLedgerUrl(
   let raw = 'https://inspiredmile.com/card';
   if (token) {
     if (token.startsWith('WS1-')) raw = `https://inspiredmile.com/card#ws=${encodeURIComponent(token)}`;
+    else if (token.startsWith('SB1-')) raw = `https://inspiredmile.com/card#sb1=${encodeURIComponent(token)}`;
     else if (token.startsWith('AT1-')) raw = `https://inspiredmile.com/card#at1=${encodeURIComponent(token)}`;
     else if (token.startsWith('RP1-')) raw = `https://inspiredmile.com/card#rp1=${encodeURIComponent(token)}`;
     else if (token.startsWith('TR1-')) raw = `https://inspiredmile.com/card#tr1=${encodeURIComponent(token)}`;

@@ -13,6 +13,8 @@ import {
   CANONICAL_PV2_GUILD_CHARTER_TOKEN,
   CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN,
   CANONICAL_RP1_PENTATHLON_REEL_TOKEN,
+  CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN,
+  CANONICAL_SB1_GRAND_ARCHIVE_TOKEN,
   CANONICAL_SP1_CRYO_TOKEN,
   CANONICAL_TR1_FINAL_FOUR_TOKEN,
   CANONICAL_TR1_GRAND_REGATTA_TOKEN,
@@ -672,5 +674,26 @@ describe('vr-crossmile stage motif mapping & offline deep-link parser', () => {
     expect(rpCtx?.displayName).toBe('김서연');
     expect(rpCtx?.rp1Summary?.displayName).toBe('김서연');
     expect(rpCtx?.chipText).toBe('RP1 · RP1-CF44 · 720f@120Hz · KATO (김서연) vs SORA · #193DF695');
+
+    const encSb1 = encodeURIComponent(CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN);
+    const sbCtx = parseVrCrossMileContext({
+      search: `?sb1=${CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN}&alias=%E8%91%B5&lang=ja`,
+      hash: '',
+    });
+    expect(sbCtx?.kind).toBe('vc1');
+    expect(sbCtx?.stageMotif).toBe('vc1');
+    expect(sbCtx?.sb1Summary?.catalogId).toBe('SBND-01');
+    expect(sbCtx?.sb1Summary?.displayName).toBe('葵');
+    expect(sbCtx?.chipText).toBe('SB1 · SBND-01 · 3-relic · ★ KATO (葵) · #E9526618');
+    expect(sbCtx?.usdzHref).toBe(`https://chessfighter.inspiredmile.com/ws/bundles/usdz?token=${encSb1}`);
+    expect(sbCtx?.threeMfHref).toBe(`https://chessfighter.inspiredmile.com/ws/bundles/3mf?token=${encSb1}`);
+    expect(sbCtx?.folioSvgHref).toBe(
+      `https://chessfighter.inspiredmile.com/ws/bundles/folio.svg?token=${encSb1}&alias=%E8%91%B5`,
+    );
+    expect(sbCtx?.diplomaSvgHref).toBeNull();
+    expect(
+      parseVrCrossMileContext({ search: `#sb1=${CANONICAL_SB1_GRAND_ARCHIVE_TOKEN}`, hash: `#sb1=${CANONICAL_SB1_GRAND_ARCHIVE_TOKEN}` })
+        ?.chipText,
+    ).toBe('SB1 · SBND-02 · 6-relic · ★ MIRA · #2B0FBE16');
   });
 });

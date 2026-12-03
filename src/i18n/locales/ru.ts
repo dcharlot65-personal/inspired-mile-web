@@ -489,6 +489,8 @@ const ru: Record<string, string> = {
   'phygital.cap.ready': 'Доступно в этом браузере',
   'phygital.cap.blocked': 'Ограничения браузера',
   'phygital.cap.lite': 'Лёгкий 3D-режим активен',
+  'phygital.hallDial': 'Магнитный диск Холла 0,1°',
+  'phygital.folioSvg': 'Фолио ларца SVG',
 };
 
 export default ru;

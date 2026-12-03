@@ -489,6 +489,8 @@ const ar: Record<string, string> = {
   'phygital.cap.ready': 'جاهز في هذا المتصفح',
   'phygital.cap.blocked': 'قيود المتصفح',
   'phygital.cap.lite': 'الوضع الخفيف 3D نشط',
+  'phygital.hallDial': 'قرص هول المغناطيسي 0.1°',
+  'phygital.folioSvg': 'ملف الحزمة SVG',
 };
 
 export default ar;

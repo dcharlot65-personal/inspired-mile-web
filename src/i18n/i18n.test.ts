@@ -154,7 +154,9 @@ describe('16-locale 1:1 literal & runtime key parity + Cross-Mile ?lang= continu
 
     const enLiteralKeys = extractLiteralKeys('en');
     const enRuntimeKeys = Object.keys(en).sort();
-    expect(enLiteralKeys.length).toBeGreaterThanOrEqual(452);
+    expect(enLiteralKeys.length).toBeGreaterThanOrEqual(454);
+    expect(enLiteralKeys).toContain('phygital.hallDial');
+    expect(enLiteralKeys).toContain('phygital.folioSvg');
 
     for (const l of LOCALES) {
       const lit = extractLiteralKeys(l);

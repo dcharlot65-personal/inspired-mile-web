@@ -489,6 +489,8 @@ const id: Record<string, string> = {
   'phygital.cap.ready': 'Siap di peramban ini',
   'phygital.cap.blocked': 'Batas peramban',
   'phygital.cap.lite': 'Mode 3D hemat aktif',
+  'phygital.hallDial': 'Dial Magnetik Hall 0,1°',
+  'phygital.folioSvg': 'Folio Bundel SVG',
 };
 
 export default id;

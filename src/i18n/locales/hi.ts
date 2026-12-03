@@ -489,6 +489,8 @@ const hi: Record<string, string> = {
   'phygital.cap.ready': 'इस ब्राउज़र में उपलब्ध',
   'phygital.cap.blocked': 'ब्राउज़र सीमाएँ',
   'phygital.cap.lite': 'हल्का 3D मोड सक्रिय',
+  'phygital.hallDial': '0.1° हॉल चुंबकीय डायल',
+  'phygital.folioSvg': 'बंडल फ़ोलियो SVG',
 };
 
 export default hi;

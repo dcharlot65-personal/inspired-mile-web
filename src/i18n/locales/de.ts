@@ -489,6 +489,8 @@ const de: Record<string, string> = {
   'phygital.cap.ready': 'In diesem Browser bereit',
   'phygital.cap.blocked': 'Browsergrenzen',
   'phygital.cap.lite': 'Leichtes 3D aktiv',
+  'phygital.hallDial': '0,1°-Hall-Drehrad',
+  'phygital.folioSvg': 'Schatztruhen-Folio SVG',
 };
 
 export default de;

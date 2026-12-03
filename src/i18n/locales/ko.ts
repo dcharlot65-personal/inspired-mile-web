@@ -489,6 +489,8 @@ const ko: Record<string, string> = {
   'phygital.cap.ready': '지원 연결',
   'phygital.cap.blocked': '브라우저 제한',
   'phygital.cap.lite': '경량 3D 활성',
+  'phygital.hallDial': '0.1° 홀 자기 다이얼',
+  'phygital.folioSvg': '번들 폴리오 SVG',
 };
 
 export default ko;

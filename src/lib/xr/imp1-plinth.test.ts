@@ -8,6 +8,7 @@ import {
   CANONICAL_PV1_PASSPORT_TOKEN,
   CANONICAL_PV2_CONVOY_COMPACT_TOKEN,
   CANONICAL_RP1_DUEL_CARTRIDGE_TOKEN,
+  CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN,
   CANONICAL_TR1_FINAL_FOUR_TOKEN,
   decodeWaysongLpToken,
   parseStoryCardContext,
@@ -25,9 +26,11 @@ import {
   Imp1PlinthController,
   SK6812_COLORS,
   chunkUtf8Line,
+  computeImp1HallDial,
   detectLite3dTier,
   detectPhygitalCapabilities,
   parseImp1Event,
+  synthesizeHallAdcPair,
 } from './imp1-plinth';
 
 const SAMPLE_WS1 = 'WS1-ARkgAGQNXAAwDCooHk5BOmQ4KEE';
@@ -473,7 +476,7 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
     dmPlinth.setUrlCrossMileToken(CANONICAL_DM1_SHOWCASE_TOKEN);
     dmPlinth.activateVirtualSync();
     const dmSnap = dmPlinth.snapshot();
-    expect(dmSnap.firmware).toBe('0.7.5-virtual');
+    expect(dmSnap.firmware).toBe('0.7.6-virtual');
     expect(dmSnap.resonance.kind).toBe('vc1');
     expect(dmSnap.resonance.dm1?.catalogId).toBe('DM-5MIL');
     expect(dmSnap.squares.c3.led).toEqual({ sq: 'c3', rgb: SK6812_COLORS.meijiBrass, mode: 'breathe' });
@@ -593,7 +596,7 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
       imp: 1,
       ev: 'chirp_ack',
       ok: true,
-      fw: '0.7.5',
+      fw: '0.7.6',
       profile: 'audible-harp',
       token: CANONICAL_TR1_FINAL_FOUR_TOKEN,
       frames: Math.ceil(CANONICAL_TR1_FINAL_FOUR_TOKEN.length / 16),
@@ -658,7 +661,7 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
       imp: 1,
       ev: 'p2p_ack',
       ok: true,
-      fw: '0.7.5',
+      fw: '0.7.6',
       peer: 'KATO',
       frame: 720,
       rttUs: 420,
@@ -716,7 +719,7 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
       jog: 90,
       rot: 90,
       tick_hz: 120,
-      fw: '0.7.5-virtual',
+      fw: '0.7.6-virtual',
       err: undefined,
     });
     expect(dmPlinth.snapshot().hidPad).toEqual({
@@ -754,7 +757,7 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
       jog: 270,
       rot: 270,
       tick_hz: 120,
-      fw: '0.7.5-virtual',
+      fw: '0.7.6-virtual',
     });
 
     const midiAck = await dmPlinth.ingestMidiCue([0x90, 61, 100]);
@@ -766,9 +769,93 @@ describe('IMP1 Duel Controller: square mapping, Hall stances, SK6812 LEDs & writ
       jog: 90,
       rot: 90,
       tick_hz: 120,
-      fw: '0.7.5-virtual',
+      fw: '0.7.6-virtual',
     });
     expect(await dmPlinth.ingestMidiCue([0x80, 61, 0])).toBeNull();
+
+    // Seat SB1 Season Bundle (SBND-01: IM1@b1, WS1@c2, MP1@d4) -> lights all bundled relic bays, stamps SB1 NDEF, and runs IMP1 v0.7.6 0.1° Dual-Hall hall_dial -> dial_ack
+    await dmPlinth.liftSquare('d4');
+    await dmPlinth.injectLine(
+      JSON.stringify({ imp: 1, ev: 'place', sq: 'c4', sb1: CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN, rot: 0 }),
+    );
+    const sb1Snap = dmPlinth.snapshot();
+    expect(sb1Snap.resonance.kind).toBe('vc1');
+    expect(sb1Snap.resonance.sb1?.catalogId).toBe('SBND-01');
+    expect(sb1Snap.squares.c4.led).toEqual({
+      sq: 'c4',
+      rgb: SK6812_COLORS.gold,
+      mode: 'pulse',
+    });
+    expect(sb1Snap.squares.c2.led).toEqual({
+      sq: 'c2',
+      rgb: SK6812_COLORS.meijiBrass,
+      mode: 'breathe',
+    });
+    expect(sb1Snap.squares.d4.led).toEqual({
+      sq: 'd4',
+      rgb: SK6812_COLORS.kruzhokCyan,
+      mode: 'breathe',
+    });
+
+    const sb1NdefAck = await dmPlinth.stampSeatedCard('c4', CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN);
+    expect(sb1NdefAck).toEqual({ imp: 1, ev: 'ack', cmd: 'write_ndef', sq: 'c4', ok: true, err: undefined });
+    expect(dmPlinth.snapshot().squares.c4.im).toBe(CANONICAL_SB1_CAPSULE_BUNDLE_TOKEN);
+
+    expect(synthesizeHallAdcPair(137.5, 1130)).toEqual({
+      targetDeg: 137.5,
+      radius: 1130,
+      sinAdc: 2812,
+      cosAdc: 1215,
+    });
+    expect(computeImp1HallDial(2812, 1215)).toMatchObject({
+      sinAdc: 2812,
+      cosAdc: 1215,
+      mag: 1130,
+      magnetPresent: true,
+      deciDeg: 1375,
+      deg: 137.5,
+      rot: 180,
+    });
+
+    const dialAck = await dmPlinth.dialHallAngle(1375, 'b1', 48);
+    expect(dialAck).toEqual({
+      imp: 1,
+      ev: 'dial_ack',
+      ok: true,
+      sq: 'b1',
+      deci_deg: 1375,
+      deg: 137.5,
+      rot: 180,
+      mag: 1130,
+      vel_dps: 48,
+      fw: '0.7.6-virtual',
+      err: undefined,
+    });
+    expect(dmPlinth.snapshot().hallDial).toEqual({
+      dialed: true,
+      sq: 'b1',
+      deciDeg: 1375,
+      deg: 137.5,
+      rot: 180,
+      sinAdc: 2812,
+      cosAdc: 1215,
+      mag: 1130,
+      velDps: 48,
+      acked: true,
+    });
+    const dialTx = dmPlinth
+      .snapshot()
+      .telemetry.find((t) => t.dir === 'tx' && t.line.includes('"cmd":"hall_dial"'));
+    expect(dialTx).toBeDefined();
+    expect(JSON.parse(dialTx!.line)).toEqual({
+      imp: 1,
+      cmd: 'hall_dial',
+      sq: 'b1',
+      deci_deg: 1375,
+      sin_adc: 2812,
+      cos_adc: 1215,
+      vel_dps: 48,
+    });
   });
 
   it('detects iOS/iPadOS/visionOS WebKit & Firefox peripheral restrictions vs Android/Desktop Chromium and clamps Save-Data / <=4GB Lite 3D tier', () => {

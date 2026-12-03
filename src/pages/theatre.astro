@@ -244,6 +244,13 @@ await loadArea('about');
                 >
                   <span data-i18n="phygital.hidSync">120Hz HID Sync</span>
                 </button>
+                <button
+                  id="cftag-hall-dial"
+                  type="button"
+                  class="min-h-[44px] min-w-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-emerald-400/55 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25 transition-colors"
+                >
+                  <span data-i18n="phygital.hallDial">0.1° Hall Dial</span>
+                </button>
               </div>
 
               <div id="cftag-synth-rot" class="flex flex-wrap items-center gap-2" role="group" aria-label="CF-TAG rotation">
@@ -450,14 +457,20 @@ await loadArea('about');
       (window as any).__theatreTr1Prop = propInfo.protocol === 'TR1' ? propInfo : null;
       (window as any).__theatreRp1Prop = propInfo.protocol === 'RP1' ? propInfo : null;
       (window as any).__theatreAt1Prop = propInfo.protocol === 'AT1' ? propInfo : null;
+      (window as any).__theatreSb1Prop = propInfo.protocol === 'SB1' ? propInfo : null;
       (window as any).__theatrePlinthPose = theatre.getPlinthPoseInfo();
+      (window as any).__theatreHallDial = theatre.getHallDialStageInfo();
       syncPlinthDrawerVisibility();
 
       const modeTag = snap.transport === 'disconnected' ? 'OFFLINE' : snap.transport.toUpperCase();
       plinthConnBadge.textContent = snap.firmware ? `IMP1 · ${modeTag} · ${snap.firmware}` : `IMP1 · ${modeTag}`;
       plinthConnDot.className = `w-2 h-2 rounded-full ${snap.active ? 'bg-emerald-400 animate-pulse' : 'bg-obsidian-500'}`;
 
-      if (snap.resonance.kind === 'vc1' && snap.resonance.at1) {
+      if (snap.resonance.kind === 'vc1' && snap.resonance.sb1) {
+        plinthResonancePill.classList.remove('hidden');
+        plinthResonancePill.classList.add('inline-flex');
+        plinthResonanceCode.textContent = `SB1 · ${snap.resonance.sb1.catalogId} · ${snap.resonance.sb1.entryCount}-relic · ★ ${formatCallsignWithAlias(snap.resonance.sb1.cleanCallsign, snap.resonance.displayName)} · #${snap.resonance.sb1.bundleDigestHex.slice(0, 8)}`;
+      } else if (snap.resonance.kind === 'vc1' && snap.resonance.at1) {
         plinthResonancePill.classList.remove('hidden');
         plinthResonancePill.classList.add('inline-flex');
         plinthResonanceCode.textContent = `AT1 · ${snap.resonance.at1.catalogId} · ${snap.resonance.at1.cleanSeason} · ★ ${formatCallsignWithAlias(snap.resonance.at1.cleanCallsign, snap.resonance.displayName)} · ELO ${snap.resonance.at1.eloAfter} (${snap.resonance.at1.eloDeltaLabel}) · #${snap.resonance.at1.merkleRootHex.slice(0, 8)}`;
@@ -465,7 +478,7 @@ await loadArea('about');
         plinthResonancePill.classList.remove('hidden');
         plinthResonancePill.classList.add('inline-flex');
         plinthResonanceCode.textContent = `RP1 · ${snap.resonance.rp1.catalogId} · ${snap.resonance.rp1.totalFrames}f@${snap.resonance.rp1.tickRateHz}Hz · ${formatRp1CallsignsWithAlias(snap.resonance.rp1, snap.resonance.displayName)} · #${snap.resonance.rp1.replayHash.slice(0, 8)}`;
-      } else if (snap.resonance.kind === 'vc1' && snap.resonance.cfs1 && !snap.resonance.at1 && !snap.resonance.rp1 && !snap.resonance.tr1 && !snap.resonance.pv2 && !snap.resonance.pv1 && !snap.resonance.dm1 && !snap.resonance.mp1 && !snap.resonance.sp1 && !snap.resonance.wb1 && !snap.resonance.vc1) {
+      } else if (snap.resonance.kind === 'vc1' && snap.resonance.cfs1 && !snap.resonance.sb1 && !snap.resonance.at1 && !snap.resonance.rp1 && !snap.resonance.tr1 && !snap.resonance.pv2 && !snap.resonance.pv1 && !snap.resonance.dm1 && !snap.resonance.mp1 && !snap.resonance.sp1 && !snap.resonance.wb1 && !snap.resonance.vc1) {
         plinthResonancePill.classList.remove('hidden');
         plinthResonancePill.classList.add('inline-flex');
         plinthResonanceCode.textContent = `CFS1 · ${snap.resonance.cfs1.callsign} · ${snap.resonance.cfs1.isAnswer ? 'ANSWER' : 'OFFER'} · ${snap.resonance.cfs1.dtlsSetup} · ${snap.resonance.cfs1.candCount} cand`;
@@ -512,6 +525,8 @@ await loadArea('about');
 
       plinthSelectedLabel.textContent = selectedPlinthSq;
 
+      const sb1Active = snap.resonance.sb1 ?? null;
+      const sb1BySq = sb1Active ? new Map(sb1Active.entries.map((e) => [e.sq, e])) : null;
       const at1Active = snap.resonance.at1 ?? null;
       const rp1BySq = snap.resonance.rp1
         ? new Map(snap.resonance.rp1.actors.map((a) => [a.sq, a]))
@@ -532,6 +547,9 @@ await loadArea('about');
         if (!btn || !sqState) continue;
         const [r, g, b] = sqState.led.rgb;
         const isSel = sq === selectedPlinthSq;
+        const dialHere = snap.hallDial.dialed && snap.hallDial.sq === sq ? snap.hallDial : null;
+        const sb1Entry = sb1BySq?.get(sq);
+        const sb1Primary = sb1Active?.primarySq === sq ? sb1Active : null;
         const at1Here = at1Active?.sq === sq ? at1Active : null;
         const rp1Actor = rp1BySq?.get(sq);
         const tr1Entrant = tr1BySq?.get(sq);
@@ -542,23 +560,29 @@ await loadArea('about');
         btn.style.boxShadow =
           sqState.led.mode === 'off' ? 'none' : `inset 0 0 12px rgba(${r}, ${g}, ${b}, 0.25)`;
         if (meta) {
-          meta.textContent = sqState.occupied
-            ? `${sqState.rot}°`
-            : at1Here
-              ? `★${at1Here.cleanCallsign}·${at1Here.rotationDeg}°`
-              : rp1Actor
-                ? `${rp1Actor.isWinner ? '★' : ''}${rp1Actor.cleanCallsign}·${rp1Actor.rotationDeg}°`
-                : tr1Entrant
-                  ? `${tr1Entrant.isChampion ? '★' : ''}${tr1Entrant.cleanCallsign}·${tr1Entrant.rotationDeg}°`
-                  : pv2Member
-                    ? `${pv2Member.cleanCallsign}·${pv2Member.rotationDeg}°`
-                    : dmEntry
-                      ? `${dmEntry.childProtocol}·${dmEntry.rotationDeg}°`
-                      : sqState.led.mode === 'off'
-                        ? '—'
-                        : '·';
+          meta.textContent = dialHere
+            ? `${dialHere.deg.toFixed(1)}°`
+            : sqState.occupied
+              ? `${sqState.rot}°`
+              : sb1Entry
+                ? `${sb1Entry.protocol}·${sb1Entry.rotationDeg}°`
+                : sb1Primary
+                  ? `★${sb1Primary.cleanCallsign}·${sb1Primary.primaryRotationDeg}°`
+                  : at1Here
+                    ? `★${at1Here.cleanCallsign}·${at1Here.rotationDeg}°`
+                    : rp1Actor
+                      ? `${rp1Actor.isWinner ? '★' : ''}${rp1Actor.cleanCallsign}·${rp1Actor.rotationDeg}°`
+                      : tr1Entrant
+                        ? `${tr1Entrant.isChampion ? '★' : ''}${tr1Entrant.cleanCallsign}·${tr1Entrant.rotationDeg}°`
+                        : pv2Member
+                          ? `${pv2Member.cleanCallsign}·${pv2Member.rotationDeg}°`
+                          : dmEntry
+                            ? `${dmEntry.childProtocol}·${dmEntry.rotationDeg}°`
+                            : sqState.led.mode === 'off'
+                              ? '—'
+                              : '·';
           meta.style.color =
-            sqState.occupied || at1Here || rp1Actor || tr1Entrant || pv2Member || dmEntry
+            dialHere || sqState.occupied || sb1Entry || sb1Primary || at1Here || rp1Actor || tr1Entrant || pv2Member || dmEntry
               ? `rgb(${r}, ${g}, ${b})`
               : '';
         }
@@ -726,10 +750,15 @@ await loadArea('about');
         plinth.syncPeerPlinth(peer, frame, rttUs),
       syncHidTurntablePad: (p1?: number, p2?: number, jog?: number, bpm?: number) =>
         plinth.syncHidTurntablePad(p1, p2, jog, bpm),
+      dialHallAngle: (deciDeg?: number, sq?: Imp1Square, velDps?: number) =>
+        plinth.dialHallAngle(deciDeg, sq, velDps),
       ingestGamepadCue: (pad: any) => plinth.ingestGamepadCue(pad),
       ingestMidiCue: (data: ArrayLike<number>) => plinth.ingestMidiCue(data),
       get plinthPose() {
         return theatre.getPlinthPoseInfo();
+      },
+      get hallDialStage() {
+        return theatre.getHallDialStageInfo();
       },
       get vc1Prop() {
         return theatre.getVc1StagePropInfo();
@@ -748,7 +777,9 @@ await loadArea('about');
     (window as any).__theatreTr1Prop = initialPropInfo.protocol === 'TR1' ? initialPropInfo : null;
     (window as any).__theatreRp1Prop = initialPropInfo.protocol === 'RP1' ? initialPropInfo : null;
     (window as any).__theatreAt1Prop = initialPropInfo.protocol === 'AT1' ? initialPropInfo : null;
+    (window as any).__theatreSb1Prop = initialPropInfo.protocol === 'SB1' ? initialPropInfo : null;
     (window as any).__theatrePlinthPose = theatre.getPlinthPoseInfo();
+    (window as any).__theatreHallDial = theatre.getHallDialStageInfo();
 
     async function renderPreviewSyntheticCard(commitToPlinth: boolean) {
       const sq = mapCfTagToImp1Square(synthCardState.cardSlot, synthCardState.pieceKind);
@@ -764,6 +795,9 @@ await loadArea('about');
 
     const initialCrossMileToken =
       params.get('card') ??
+      params.get('sb1') ??
+      params.get('sb') ??
+      params.get('bundle') ??
       params.get('at1') ??
       params.get('at') ??
       params.get('vc') ??
@@ -784,6 +818,9 @@ await loadArea('about');
       params.get('pv1') ??
       params.get('ws') ??
       hashParams.get('card') ??
+      hashParams.get('sb1') ??
+      hashParams.get('sb') ??
+      hashParams.get('bundle') ??
       hashParams.get('at1') ??
       hashParams.get('at') ??
       hashParams.get('vc') ??
@@ -816,6 +853,9 @@ await loadArea('about');
       plinth.setUrlDisplayName(resolveActiveCrossMileAlias(undefined, window.location));
       plinth.setUrlCrossMileToken(
         sp.get('card') ??
+          sp.get('sb1') ??
+          sp.get('sb') ??
+          sp.get('bundle') ??
           sp.get('at1') ??
           sp.get('at') ??
           sp.get('vc') ??
@@ -836,6 +876,9 @@ await loadArea('about');
           sp.get('pv1') ??
           sp.get('ws') ??
           hp.get('card') ??
+          hp.get('sb1') ??
+          hp.get('sb') ??
+          hp.get('bundle') ??
           hp.get('at1') ??
           hp.get('at') ??
           hp.get('vc') ??
@@ -907,10 +950,15 @@ await loadArea('about');
         plinth.syncPeerPlinth(peer, frame, rttUs),
       syncHidTurntablePad: (p1?: number, p2?: number, jog?: number, bpm?: number) =>
         plinth.syncHidTurntablePad(p1, p2, jog, bpm),
+      dialHallAngle: (deciDeg?: number, sq?: Imp1Square, velDps?: number) =>
+        plinth.dialHallAngle(deciDeg, sq, velDps),
       ingestGamepadCue: (pad: any) => plinth.ingestGamepadCue(pad),
       ingestMidiCue: (data: ArrayLike<number>) => plinth.ingestMidiCue(data),
       get plinthPose() {
         return theatre.getPlinthPoseInfo();
+      },
+      get hallDialStage() {
+        return theatre.getHallDialStageInfo();
       },
       get vc1Prop() {
         return theatre.getVc1StagePropInfo();
@@ -929,7 +977,9 @@ await loadArea('about');
     (window as any).__theatreTr1Prop = initialPropInfo.protocol === 'TR1' ? initialPropInfo : null;
     (window as any).__theatreRp1Prop = initialPropInfo.protocol === 'RP1' ? initialPropInfo : null;
     (window as any).__theatreAt1Prop = initialPropInfo.protocol === 'AT1' ? initialPropInfo : null;
+    (window as any).__theatreSb1Prop = initialPropInfo.protocol === 'SB1' ? initialPropInfo : null;
     (window as any).__theatrePlinthPose = theatre.getPlinthPoseInfo();
+    (window as any).__theatreHallDial = theatre.getHallDialStageInfo();
     (window as any).__theatreMp1Prop = initialPropInfo.protocol === 'MP1' ? initialPropInfo : null;
     (window as any).__theatreDm1Prop = initialPropInfo.protocol === 'DM1' ? initialPropInfo : null;
     (window as any).__theatrePv1Prop = initialPropInfo.protocol === 'PV1' ? initialPropInfo : null;
@@ -954,7 +1004,7 @@ await loadArea('about');
       try {
         const ok = await plinth.connectBle();
         if (ok) {
-          setPlinthStatus('about.plinth.statusBle', { fw: plinth.snapshot().firmware ?? '0.7.5' }, true);
+          setPlinthStatus('about.plinth.statusBle', { fw: plinth.snapshot().firmware ?? '0.7.6' }, true);
         }
       } catch (err) {
         console.error('[theatre ble]', err);
@@ -965,7 +1015,7 @@ await loadArea('about');
       try {
         const ok = await plinth.connectUsb();
         if (ok) {
-          setPlinthStatus('about.plinth.statusUsb', { fw: plinth.snapshot().firmware ?? '0.7.5' }, true);
+          setPlinthStatus('about.plinth.statusUsb', { fw: plinth.snapshot().firmware ?? '0.7.6' }, true);
         }
       } catch (err) {
         console.error('[theatre usb]', err);
@@ -1144,6 +1194,14 @@ await loadArea('about');
       void attachPermittedWebMidiListener();
       const ack = await plinth.syncHidTurntablePad();
       updateHidReadout(ack);
+    });
+
+    document.getElementById('cftag-hall-dial')!.addEventListener('click', async () => {
+      if (!plinth.active) plinth.activateVirtualSync();
+      const ack = await plinth.dialHallAngle(1375, 'b1', 48);
+      if (ack.ok) {
+        cftagReadout.textContent = `DIAL · ${ack.sq} · ${ack.deg.toFixed(1)}° · ${ack.rot}° · mag=${ack.mag} · ${ack.fw}`;
+      }
     });
 
     document.querySelectorAll<HTMLButtonElement>('[data-cftag-synth-rot]').forEach((btn) => {

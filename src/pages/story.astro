@@ -366,6 +366,18 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
             <span aria-hidden="true">&#x2197;</span>
           </a>
           <a
+            id="vc-link-folio-svg"
+            data-story-folio-svg-link
+            href="https://chessfighter.inspiredmile.com/ws/bundles/folio.svg"
+            target="_blank"
+            rel="noopener"
+            class="hidden btn-secondary min-h-[44px] min-w-[44px] text-xs px-3.5 py-2 gap-1.5 border-amber-400/60 text-amber-200 hover:bg-amber-500/15"
+          >
+            <span aria-hidden="true">&#x1F9F0;</span>
+            <span data-i18n="phygital.folioSvg">Bundle Folio SVG</span>
+            <span aria-hidden="true">&#x2197;</span>
+          </a>
+          <a
             id="vc-waysong-link"
             href="https://waysong.inspiredmile.com/"
             target="_blank"
@@ -551,6 +563,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
       getBlueprintStlUrl,
       getBlueprintUsdzUrl,
       getBracketWallchartSvgUrl,
+      getBundleFolioSvgUrl,
       getChessFighterMonumentUrl,
       getChessFighterStoryUrl,
       getChessFighterWorldTourUrl,
@@ -614,6 +627,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
     const vcWallchartSvgLink = document.getElementById('vc-link-wallchart-svg') as HTMLAnchorElement | null;
     const vcStoryboardSvgLink = document.getElementById('vc-link-storyboard-svg') as HTMLAnchorElement | null;
     const vcDiplomaSvgLink = document.getElementById('vc-link-diploma-svg') as HTMLAnchorElement | null;
+    const vcFolioSvgLink = document.getElementById('vc-link-folio-svg') as HTMLAnchorElement | null;
     const vcWaysongLink = document.getElementById('vc-waysong-link') as HTMLAnchorElement | null;
     const vcLedgerLink = document.getElementById('vc-ledger-link') as HTMLAnchorElement | null;
     const sceneIronStanza = document.getElementById('scene-iron-stanza');
@@ -645,6 +659,7 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
       const wallchartSvgHref = getBracketWallchartSvgUrl(activeToken);
       const storyboardSvgHref = getReplayStoryboardSvgUrl(activeToken);
       const diplomaSvgHref = getAttestationDiplomaSvgUrl(activeToken, activeAlias);
+      const folioSvgHref = getBundleFolioSvgUrl(activeToken, activeAlias);
       const waysongHref = getWaysongUrl(activeToken, activeLang);
       const ledgerHref = getInspiredMileCardLedgerUrl(activeToken, activeLang);
 
@@ -697,6 +712,11 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
           diplomaSvgHref ?? 'https://chessfighter.inspiredmile.com/ws/attestations/diploma.svg';
         vcDiplomaSvgLink.classList.toggle('hidden', !diplomaSvgHref);
       }
+      if (vcFolioSvgLink) {
+        vcFolioSvgLink.href =
+          folioSvgHref ?? 'https://chessfighter.inspiredmile.com/ws/bundles/folio.svg';
+        vcFolioSvgLink.classList.toggle('hidden', !folioSvgHref);
+      }
       for (const a of [crossmileWaysongLink, ironWaysongLink, roadWaysongLink, vcWaysongLink]) {
         if (a) a.href = waysongHref;
       }
@@ -741,106 +761,9 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
         if (summary.vcVivaPassed) vivaBadges.push('✓ Viva');
         if (summary.vcShadowboxPassed) vivaBadges.push('✓ Shadowbox');
         const proto =
-          summary.format === 'AT1'
-            ? 'AT1'
-            : summary.format === 'RP1'
-              ? 'RP1'
-              : summary.format === 'TR1'
-                ? 'TR1'
-                : summary.format === 'PV2'
-                  ? 'PV2'
-                  : summary.format === 'PV1'
-                    ? 'PV1'
-                    : summary.format === 'DM1'
-                      ? 'DM1'
-                      : summary.format === 'MP1'
-                        ? 'MP1'
-                        : summary.format === 'SP1'
-                          ? 'SP1'
-                          : summary.format === 'WB1'
-                            ? 'WB1'
-                            : 'VC1';
-        if (vcUid) vcUid.textContent = `${proto} · ${catalogId} · #${summary.uid}`;
-        if (vcStatRank) vcStatRank.textContent = rank;
-        if (vcStatExpedition) {
-          vcStatExpedition.textContent =
-            summary.format === 'AT1' && summary.at1Summary
-              ? `${summary.at1Summary.catalogId} · ${summary.at1Summary.cleanSeason} (★ ${formatCallsignWithAlias(summary.at1Summary.cleanCallsign, activeAlias)})`
-              : summary.format === 'RP1' && summary.rp1Summary
-                ? `${summary.rp1Summary.catalogId} · ${summary.rp1Summary.mileDomainName} (${formatRp1CallsignsWithAlias(summary.rp1Summary, activeAlias)})`
-                : summary.format === 'TR1' && summary.tr1Summary
-                  ? `${summary.tr1Summary.catalogId} · ${summary.tr1Summary.formatName} (★ ${formatCallsignWithAlias(summary.tr1Summary.championCallsign, activeAlias)})`
-                  : summary.format === 'PV2' && summary.pv2Summary
-                    ? `${summary.pv2Summary.catalogId} · ${summary.pv2Summary.formationName} (${summary.pv2Summary.callsignsLabel})`
-                    : summary.format === 'PV1' && summary.pv1Summary
-                      ? `${summary.pv1Summary.catalogId} · ${summary.pv1Summary.passportThemeName} (${summary.pv1Summary.slotsLabel})`
-                      : summary.format === 'DM1' && summary.dm1Summary
-                        ? `${summary.dm1Summary.catalogId} · ${summary.dm1Summary.boardThemeName} (${summary.dm1Summary.squaresLabel})`
-                        : summary.format === 'MP1' && summary.mp1Summary
-                          ? `${summary.mp1Summary.categoryName} · ${summary.mp1Summary.authorTag} (${summary.mp1Summary.seasonName})`
-                          : summary.format === 'SP1' && summary.sp1MountedLabel
-                            ? `${catalogId} · ${summary.sp1MountedLabel}`
-                            : summary.vcBiome
-                              ? `${catalogId} · ${summary.vcBiome}`
-                              : catalogId;
-        }
-        if (vcStatMastery) {
-          vcStatMastery.textContent =
-            summary.format === 'AT1' && summary.at1Summary
-              ? `ELO ${summary.at1Summary.eloAfter} (${summary.at1Summary.eloDeltaLabel}) · ${summary.at1Summary.matchesWon}/${summary.at1Summary.matchesPlayed}`
-              : summary.format === 'RP1' && summary.rp1Summary
-                ? `${summary.rp1Summary.totalFrames}f @ ${summary.rp1Summary.tickRateHz}Hz · ${summary.rp1Summary.squaresLabel}`
-                : summary.format === 'TR1' && summary.tr1Summary
-                  ? `${summary.tr1Summary.entrantCount} seeds · ${summary.tr1Summary.squaresLabel}`
-                  : summary.format === 'PV2' && summary.pv2Summary
-                    ? `${summary.pv2Summary.memberCount} members · ${summary.pv2Summary.squaresLabel}`
-                    : summary.format === 'PV1' && summary.pv1Summary
-                      ? `${summary.pv1Summary.slotCount}/7 slots · ${summary.pv1Summary.milesCount}/5 miles`
-                      : summary.format === 'DM1' && summary.dm1Summary
-                        ? `${summary.dm1Summary.occupiedCount}/16 bays`
-                        : summary.format === 'MP1' && summary.mp1Summary
-                          ? `R² ${(summary.mp1Summary.rSquaredBp / 10000).toFixed(4)} · N=${summary.mp1Summary.nTrials}`
-                          : summary.format === 'SP1' && summary.sp1Summary
-                            ? `${summary.sp1Summary.slotCount}/6 slots`
-                            : summary.format === 'WB1'
-                              ? `${summary.vcVoxelCount ?? 0} cells`
-                              : `${mastered}/12`;
-        }
-        if (vcStatViva) {
-          vcStatViva.textContent =
-            summary.format === 'AT1' && summary.at1Summary
-              ? `Merkle #${summary.at1Summary.merkleRootHex.slice(0, 8)} · ${(summary.at1Summary.totalUj / 1_000_000).toFixed(2)} J`
-              : summary.format === 'RP1' && summary.rp1Summary
-                ? `Replay #${summary.rp1Summary.replayHash.slice(0, 8)} · ${(summary.rp1Summary.totalUj / 1_000_000).toFixed(2)} J`
-                : summary.format === 'TR1' && summary.tr1Summary
-                  ? `Bracket #${summary.tr1Summary.bracketHash.slice(0, 8)} · ${(summary.tr1Summary.totalBoutUj / 1_000_000).toFixed(2)} J`
-                  : summary.format === 'PV2' && summary.pv2Summary
-                    ? `Charter #${summary.pv2Summary.charterHash.slice(0, 8)} · ${(summary.pv2Summary.totalConvoyUj / 1_000_000).toFixed(2)} J`
-                    : summary.format === 'PV1' && summary.pv1Summary
-                      ? `Stage ${summary.pv1Summary.journeyStage} · ${(summary.pv1Summary.totalUj / 1_000_000).toFixed(2)} J`
-                      : summary.format === 'DM1' && summary.dm1Summary
-                        ? `${summary.dm1Summary.lightingModeName} · 4×4`
-                        : summary.format === 'MP1' && summary.mp1Summary
-                          ? ([
-                              summary.mp1Summary.peerReproduced ? '✓ Peer' : null,
-                              summary.mp1Summary.vivaVerified ? '✓ Viva' : null,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ') || 'Manuscript')
-                          : summary.format === 'SP1' && summary.sp1Summary
-                            ? `SYN ${summary.sp1Summary.synthesizedCount}/4`
-                            : summary.format === 'WB1'
-                              ? `${summary.wb1BondCount ?? 0} bonds`
-                              : (vivaBadges.length > 0 ? vivaBadges.join(' · ') : 'Kruzhok');
-        }
-      } else {
-        vcCardBanner?.classList.add('hidden');
-      }
-
-      if (cardDot && cardStatusLabel && cardChip) {
-        if (summary && hasVoxelCamp) {
-          const proto =
-            summary.format === 'AT1'
+          summary.format === 'SB1'
+            ? 'SB1'
+            : summary.format === 'AT1'
               ? 'AT1'
               : summary.format === 'RP1'
                 ? 'RP1'
@@ -859,12 +782,121 @@ const DIFFICULTY = { easy: 'text-emerald-400', medium: 'text-amber-400', hard: '
                             : summary.format === 'WB1'
                               ? 'WB1'
                               : 'VC1';
+        if (vcUid) vcUid.textContent = `${proto} · ${catalogId} · #${summary.uid}`;
+        if (vcStatRank) vcStatRank.textContent = rank;
+        if (vcStatExpedition) {
+          vcStatExpedition.textContent =
+            summary.format === 'SB1' && summary.sb1Summary
+              ? `${summary.sb1Summary.catalogId} · ${summary.sb1Summary.chestThemeName} (★ ${formatCallsignWithAlias(summary.sb1Summary.cleanCallsign, activeAlias)})`
+              : summary.format === 'AT1' && summary.at1Summary
+                ? `${summary.at1Summary.catalogId} · ${summary.at1Summary.cleanSeason} (★ ${formatCallsignWithAlias(summary.at1Summary.cleanCallsign, activeAlias)})`
+                : summary.format === 'RP1' && summary.rp1Summary
+                  ? `${summary.rp1Summary.catalogId} · ${summary.rp1Summary.mileDomainName} (${formatRp1CallsignsWithAlias(summary.rp1Summary, activeAlias)})`
+                  : summary.format === 'TR1' && summary.tr1Summary
+                    ? `${summary.tr1Summary.catalogId} · ${summary.tr1Summary.formatName} (★ ${formatCallsignWithAlias(summary.tr1Summary.championCallsign, activeAlias)})`
+                    : summary.format === 'PV2' && summary.pv2Summary
+                      ? `${summary.pv2Summary.catalogId} · ${summary.pv2Summary.formationName} (${summary.pv2Summary.callsignsLabel})`
+                      : summary.format === 'PV1' && summary.pv1Summary
+                        ? `${summary.pv1Summary.catalogId} · ${summary.pv1Summary.passportThemeName} (${summary.pv1Summary.slotsLabel})`
+                        : summary.format === 'DM1' && summary.dm1Summary
+                          ? `${summary.dm1Summary.catalogId} · ${summary.dm1Summary.boardThemeName} (${summary.dm1Summary.squaresLabel})`
+                          : summary.format === 'MP1' && summary.mp1Summary
+                            ? `${summary.mp1Summary.categoryName} · ${summary.mp1Summary.authorTag} (${summary.mp1Summary.seasonName})`
+                            : summary.format === 'SP1' && summary.sp1MountedLabel
+                              ? `${catalogId} · ${summary.sp1MountedLabel}`
+                              : summary.vcBiome
+                                ? `${catalogId} · ${summary.vcBiome}`
+                                : catalogId;
+        }
+        if (vcStatMastery) {
+          vcStatMastery.textContent =
+            summary.format === 'SB1' && summary.sb1Summary
+              ? `${summary.sb1Summary.entryCount} relics · ${summary.sb1Summary.squaresLabel}`
+              : summary.format === 'AT1' && summary.at1Summary
+                ? `ELO ${summary.at1Summary.eloAfter} (${summary.at1Summary.eloDeltaLabel}) · ${summary.at1Summary.matchesWon}/${summary.at1Summary.matchesPlayed}`
+                : summary.format === 'RP1' && summary.rp1Summary
+                  ? `${summary.rp1Summary.totalFrames}f @ ${summary.rp1Summary.tickRateHz}Hz · ${summary.rp1Summary.squaresLabel}`
+                  : summary.format === 'TR1' && summary.tr1Summary
+                    ? `${summary.tr1Summary.entrantCount} seeds · ${summary.tr1Summary.squaresLabel}`
+                    : summary.format === 'PV2' && summary.pv2Summary
+                      ? `${summary.pv2Summary.memberCount} members · ${summary.pv2Summary.squaresLabel}`
+                      : summary.format === 'PV1' && summary.pv1Summary
+                        ? `${summary.pv1Summary.slotCount}/7 slots · ${summary.pv1Summary.milesCount}/5 miles`
+                        : summary.format === 'DM1' && summary.dm1Summary
+                          ? `${summary.dm1Summary.occupiedCount}/16 bays`
+                          : summary.format === 'MP1' && summary.mp1Summary
+                            ? `R² ${(summary.mp1Summary.rSquaredBp / 10000).toFixed(4)} · N=${summary.mp1Summary.nTrials}`
+                            : summary.format === 'SP1' && summary.sp1Summary
+                              ? `${summary.sp1Summary.slotCount}/6 slots`
+                              : summary.format === 'WB1'
+                                ? `${summary.vcVoxelCount ?? 0} cells`
+                                : `${mastered}/12`;
+        }
+        if (vcStatViva) {
+          vcStatViva.textContent =
+            summary.format === 'SB1' && summary.sb1Summary
+              ? `Manifest #${summary.sb1Summary.bundleDigestHex.slice(0, 8)} · ${(summary.sb1Summary.totalUj / 1_000_000).toFixed(2)} J`
+              : summary.format === 'AT1' && summary.at1Summary
+                ? `Merkle #${summary.at1Summary.merkleRootHex.slice(0, 8)} · ${(summary.at1Summary.totalUj / 1_000_000).toFixed(2)} J`
+                : summary.format === 'RP1' && summary.rp1Summary
+                  ? `Replay #${summary.rp1Summary.replayHash.slice(0, 8)} · ${(summary.rp1Summary.totalUj / 1_000_000).toFixed(2)} J`
+                  : summary.format === 'TR1' && summary.tr1Summary
+                    ? `Bracket #${summary.tr1Summary.bracketHash.slice(0, 8)} · ${(summary.tr1Summary.totalBoutUj / 1_000_000).toFixed(2)} J`
+                    : summary.format === 'PV2' && summary.pv2Summary
+                      ? `Charter #${summary.pv2Summary.charterHash.slice(0, 8)} · ${(summary.pv2Summary.totalConvoyUj / 1_000_000).toFixed(2)} J`
+                      : summary.format === 'PV1' && summary.pv1Summary
+                        ? `Stage ${summary.pv1Summary.journeyStage} · ${(summary.pv1Summary.totalUj / 1_000_000).toFixed(2)} J`
+                        : summary.format === 'DM1' && summary.dm1Summary
+                          ? `${summary.dm1Summary.lightingModeName} · 4×4`
+                          : summary.format === 'MP1' && summary.mp1Summary
+                            ? ([
+                                summary.mp1Summary.peerReproduced ? '✓ Peer' : null,
+                                summary.mp1Summary.vivaVerified ? '✓ Viva' : null,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ') || 'Manuscript')
+                            : summary.format === 'SP1' && summary.sp1Summary
+                              ? `SYN ${summary.sp1Summary.synthesizedCount}/4`
+                              : summary.format === 'WB1'
+                                ? `${summary.wb1BondCount ?? 0} bonds`
+                                : (vivaBadges.length > 0 ? vivaBadges.join(' · ') : 'Kruzhok');
+        }
+      } else {
+        vcCardBanner?.classList.add('hidden');
+      }
+
+      if (cardDot && cardStatusLabel && cardChip) {
+        if (summary && hasVoxelCamp) {
+          const proto =
+            summary.format === 'SB1'
+              ? 'SB1'
+              : summary.format === 'AT1'
+                ? 'AT1'
+                : summary.format === 'RP1'
+                  ? 'RP1'
+                  : summary.format === 'TR1'
+                    ? 'TR1'
+                    : summary.format === 'PV2'
+                      ? 'PV2'
+                      : summary.format === 'PV1'
+                        ? 'PV1'
+                        : summary.format === 'DM1'
+                          ? 'DM1'
+                          : summary.format === 'MP1'
+                            ? 'MP1'
+                            : summary.format === 'SP1'
+                              ? 'SP1'
+                              : summary.format === 'WB1'
+                                ? 'WB1'
+                                : 'VC1';
           cardDot.className = 'w-2 h-2 rounded-full bg-cyan-400 animate-pulse shrink-0';
           cardStatusLabel.setAttribute('data-i18n', 'story.crossmile.cardVoxelCamp');
           cardStatusLabel.textContent = t('story.crossmile.cardVoxelCamp');
           cardChip.textContent =
-            proto === 'AT1' && summary.at1Summary
-              ? `AT1 · ${summary.at1Summary.catalogId} · ${summary.at1Summary.cleanSeason} · ★ ${formatCallsignWithAlias(summary.at1Summary.cleanCallsign, activeAlias)} · ELO ${summary.at1Summary.eloAfter} (${summary.at1Summary.eloDeltaLabel}) · #${summary.at1Summary.merkleRootHex.slice(0, 8)}`
+            proto === 'SB1' && summary.sb1Summary
+              ? `SB1 · ${summary.sb1Summary.catalogId} · ${summary.sb1Summary.entryCount}-relic · ★ ${formatCallsignWithAlias(summary.sb1Summary.cleanCallsign, activeAlias)} · #${summary.sb1Summary.bundleDigestHex.slice(0, 8)}`
+              : proto === 'AT1' && summary.at1Summary
+                ? `AT1 · ${summary.at1Summary.catalogId} · ${summary.at1Summary.cleanSeason} · ★ ${formatCallsignWithAlias(summary.at1Summary.cleanCallsign, activeAlias)} · ELO ${summary.at1Summary.eloAfter} (${summary.at1Summary.eloDeltaLabel}) · #${summary.at1Summary.merkleRootHex.slice(0, 8)}`
               : proto === 'RP1' && summary.rp1Summary
                 ? `RP1 · ${summary.rp1Summary.catalogId} · ${summary.rp1Summary.totalFrames}f@${summary.rp1Summary.tickRateHz}Hz · ${formatRp1CallsignsWithAlias(summary.rp1Summary, activeAlias)} · #${summary.rp1Summary.replayHash.slice(0, 8)}`
                 : proto === 'TR1' && summary.tr1Summary

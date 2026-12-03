@@ -489,6 +489,8 @@ const zh: Record<string, string> = {
   'phygital.cap.ready': '当前浏览器可用',
   'phygital.cap.blocked': '浏览器限制',
   'phygital.cap.lite': '轻量3D已启用',
+  'phygital.hallDial': '0.1° 霍尔磁旋钮',
+  'phygital.folioSvg': '典藏合集册 SVG',
 };
 
 export default zh;

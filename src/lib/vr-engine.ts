@@ -18,6 +18,7 @@ import {
   type VoxelCampPv1Summary,
   type VoxelCampPv2Summary,
   type VoxelCampRp1Summary,
+  type VoxelCampSb1Summary,
   type VoxelCampSp1Summary,
   type VoxelCampTr1Summary,
   type VoxelCampVc1Summary,
@@ -40,7 +41,19 @@ import { detectLite3dTier, type Lite3dTierStatus } from './xr/imp1-plinth';
 
 export interface Vc1StagePropState {
   active: boolean;
-  protocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | 'PV2' | 'TR1' | 'RP1' | 'AT1' | null;
+  protocol:
+    | 'VC1'
+    | 'WB1'
+    | 'SP1'
+    | 'MP1'
+    | 'DM1'
+    | 'PV1'
+    | 'PV2'
+    | 'TR1'
+    | 'RP1'
+    | 'AT1'
+    | 'SB1'
+    | null;
   catalogId: string | null;
   renderedBlocks: number;
   bondCount: number;
@@ -59,7 +72,7 @@ export interface VREngineOptions {
   canvas: HTMLCanvasElement;
   /** Optional Cross-Mile stage motif ('lantern', 'crown', 'rose', 'dagger', 'tempest', 'lute', 'mask', 'banner', 'ws1', 'vc1', or keyword). */
   initialMotif?: string | null;
-  /** Optional decoded VC1, WB1, SP1, MP1, DM1, PV1, PV2, TR1, RP1, or AT1 token materialized as a 3D Kruzhok/Sovereign stage prop. */
+  /** Optional decoded VC1, WB1, SP1, MP1, DM1, PV1, PV2, TR1, RP1, AT1, or SB1 token materialized as a 3D Kruzhok/Sovereign stage prop. */
   initialVc1?:
     | VoxelCampVc1Summary
     | VoxelCampWb1Summary
@@ -71,6 +84,7 @@ export interface VREngineOptions {
     | VoxelCampTr1Summary
     | VoxelCampRp1Summary
     | VoxelCampAt1Summary
+    | VoxelCampSb1Summary
     | null;
   /** Optional Save-Data / low-RAM 3D Lite tier override (auto-detected from ?lite=1, saveData, or deviceMemory <= 4). */
   liteMode?: boolean;
@@ -108,7 +122,19 @@ export class VRCardEngine {
   private vc1PropMaterials: StandardMaterial[] = [];
   private vc1PropTextures: DynamicTexture[] = [];
   private vc1PropTokenKey = '';
-  private vc1PropProtocol: 'VC1' | 'WB1' | 'SP1' | 'MP1' | 'DM1' | 'PV1' | 'PV2' | 'TR1' | 'RP1' | 'AT1' | null = null;
+  private vc1PropProtocol:
+    | 'VC1'
+    | 'WB1'
+    | 'SP1'
+    | 'MP1'
+    | 'DM1'
+    | 'PV1'
+    | 'PV2'
+    | 'TR1'
+    | 'RP1'
+    | 'AT1'
+    | 'SB1'
+    | null = null;
   private vc1PropCatalogId: string | null = null;
   private vc1PropRenderedBlocks = 0;
   private vc1PropBondCount = 0;
@@ -500,6 +526,7 @@ export class VRCardEngine {
       | VoxelCampTr1Summary
       | VoxelCampRp1Summary
       | VoxelCampAt1Summary
+      | VoxelCampSb1Summary
       | null
       | undefined,
   ): Vc1StagePropState {
@@ -575,11 +602,201 @@ export class VRCardEngine {
     halo.material = haloMat;
     this.vc1PropMeshes.push(halo);
 
-    // Rotating turntable for the unpacked VC1 / WB1 / SP1 / MP1 / DM1 / PV1 / PV2 / TR1 / RP1 / AT1 sculpture
+    // Rotating turntable for the unpacked VC1 / WB1 / SP1 / MP1 / DM1 / PV1 / PV2 / TR1 / RP1 / AT1 / SB1 sculpture
     const turntable = new TransformNode('vc1-prop-turntable', this.scene);
     turntable.parent = root;
     turntable.position = new Vector3(0, 0.31, 0);
     this.vc1PropTurntable = turntable;
+
+    if ('bundleDigestHex' in summary) {
+      // 3D SB1 Gilded Stage Reliquary Vault Chest:
+      // treasury dais + gilded vault chest coffer (`sb1-vault-chest`) + arched open hinged lid (`sb1-vault-lid`) + SHA-256-128 manifest hasp seal (`sb1-manifest-seal`) + 4×4 plinth bay pads lighting all bundled relic squares + rising relic pedestals & energy conduits
+      const chestMat = new StandardMaterial('sb1-vr-chest-mat', this.scene);
+      if (summary.chestTheme === 1) {
+        chestMat.diffuseColor = new Color3(0.08, 0.24, 0.48);
+        chestMat.emissiveColor = new Color3(0.035, 0.12, 0.26);
+      } else if (summary.chestTheme === 2) {
+        chestMat.diffuseColor = new Color3(0.08, 0.32, 0.2);
+        chestMat.emissiveColor = new Color3(0.03, 0.15, 0.09);
+      } else if (summary.chestTheme === 3) {
+        chestMat.diffuseColor = new Color3(0.84, 0.8, 0.72);
+        chestMat.emissiveColor = new Color3(0.16, 0.15, 0.12);
+      } else {
+        chestMat.diffuseColor = new Color3(0.24, 0.16, 0.06);
+        chestMat.emissiveColor = new Color3(0.1, 0.065, 0.02);
+      }
+      chestMat.specularColor = new Color3(0.62, 0.58, 0.44);
+      this.vc1PropMaterials.push(chestMat);
+
+      const gildMat = new StandardMaterial('sb1-vr-gild-mat', this.scene);
+      gildMat.diffuseColor = new Color3(1.0, 0.86, 0.3);
+      gildMat.emissiveColor = new Color3(0.78, 0.62, 0.15);
+      gildMat.specularColor = new Color3(0.96, 0.9, 0.56);
+      this.vc1PropMaterials.push(gildMat);
+
+      const cyanSealMat = new StandardMaterial('sb1-vr-cyan-seal', this.scene);
+      cyanSealMat.diffuseColor = new Color3(0.18, 0.9, 1.0);
+      cyanSealMat.emissiveColor = new Color3(0.14, 0.78, 0.98);
+      cyanSealMat.specularColor = new Color3(0.5, 0.95, 1.0);
+      this.vc1PropMaterials.push(cyanSealMat);
+
+      const vaultDais = MeshBuilder.CreateCylinder(
+        'sb1-vault-dais',
+        { height: 0.056, diameter: 0.74, tessellation: 24 },
+        this.scene,
+      );
+      vaultDais.parent = turntable;
+      vaultDais.position = new Vector3(0, 0.028, 0);
+      vaultDais.isPickable = false;
+      vaultDais.material = chestMat;
+      this.vc1PropMeshes.push(vaultDais);
+
+      const chestY = 0.145;
+      const vaultChest = MeshBuilder.CreateBox(
+        'sb1-vault-chest',
+        { width: 0.3, height: 0.15, depth: 0.2 },
+        this.scene,
+      );
+      vaultChest.parent = turntable;
+      vaultChest.position = new Vector3(0, chestY, 0);
+      vaultChest.isPickable = false;
+      vaultChest.material = chestMat;
+      this.vc1PropMeshes.push(vaultChest);
+
+      const chestRim = MeshBuilder.CreateBox(
+        'sb1-chest-gilded-rim',
+        { width: 0.316, height: 0.026, depth: 0.216 },
+        this.scene,
+      );
+      chestRim.parent = turntable;
+      chestRim.position = new Vector3(0, chestY + 0.068, 0);
+      chestRim.isPickable = false;
+      chestRim.material = gildMat;
+      this.vc1PropMeshes.push(chestRim);
+
+      const vaultLid = MeshBuilder.CreateCylinder(
+        'sb1-vault-lid',
+        { height: 0.304, diameter: 0.196, tessellation: 20 },
+        this.scene,
+      );
+      vaultLid.parent = turntable;
+      vaultLid.position = new Vector3(0, chestY + 0.118, 0.048);
+      vaultLid.rotation.z = Math.PI / 2;
+      vaultLid.rotation.x = -0.52;
+      vaultLid.isPickable = false;
+      vaultLid.material = gildMat;
+      this.vc1PropMeshes.push(vaultLid);
+
+      const manifestSeal = MeshBuilder.CreateTorus(
+        'sb1-manifest-seal',
+        { diameter: 0.092, thickness: 0.014, tessellation: 28 },
+        this.scene,
+      );
+      manifestSeal.parent = turntable;
+      manifestSeal.position = new Vector3(0, chestY + 0.02, -0.108);
+      manifestSeal.rotation.x = Math.PI / 2;
+      manifestSeal.isPickable = false;
+      manifestSeal.material = summary.chestTheme === 1 ? gildMat : cyanSealMat;
+      this.vc1PropMeshes.push(manifestSeal);
+
+      const parseHex01 = (hex: string): [number, number, number] => {
+        const clean = hex.replace(/^#/, '');
+        return [
+          Number.parseInt(clean.slice(0, 2), 16) / 255,
+          Number.parseInt(clean.slice(2, 4), 16) / 255,
+          Number.parseInt(clean.slice(4, 6), 16) / 255,
+        ];
+      };
+
+      const dimBayMat = new StandardMaterial('sb1-vr-bay-dim', this.scene);
+      dimBayMat.diffuseColor = new Color3(0.14, 0.17, 0.22);
+      dimBayMat.emissiveColor = new Color3(0.02, 0.03, 0.045);
+      this.vc1PropMaterials.push(dimBayMat);
+
+      const entryBySq = new Map(summary.entries.map((e) => [e.sqIdx, e]));
+      const step = 0.128;
+      for (let sqIdx = 0; sqIdx < 16; sqIdx++) {
+        const col = sqIdx & 3;
+        const row = (sqIdx >> 2) & 3;
+        const sq = `${String.fromCharCode(97 + col)}${row + 1}`;
+        const bx = (col - 1.5) * step;
+        const bz = (1.5 - row) * step;
+        const ent = entryBySq.get(sqIdx);
+        const pad = MeshBuilder.CreateBox(
+          `sb1-relic-sq-${sq}`,
+          { width: 0.09, height: 0.011, depth: 0.09 },
+          this.scene,
+        );
+        pad.parent = turntable;
+        pad.position = new Vector3(bx, 0.058, bz);
+        pad.isPickable = false;
+        if (sqIdx === summary.primarySqIdx) {
+          pad.material = gildMat;
+        } else if (ent) {
+          const [r, g, b] = parseHex01(ent.accentHex);
+          const litMat = new StandardMaterial(`sb1-vr-sq-mat-${sq}`, this.scene);
+          litMat.diffuseColor = new Color3(r, g, b);
+          litMat.emissiveColor = new Color3(r * 0.64, g * 0.64, b * 0.64);
+          this.vc1PropMaterials.push(litMat);
+          pad.material = litMat;
+        } else {
+          pad.material = dimBayMat;
+        }
+        this.vc1PropMeshes.push(pad);
+      }
+
+      const chestCorePos = new Vector3(0, chestY + 0.085, 0);
+      summary.entries.forEach((ent, idx) => {
+        const rx = (ent.fileIdx - 1.5) * step;
+        const rz = (1.5 - ent.rankIdx) * step;
+        const relicY = 0.245 + (idx % 3) * 0.032;
+        const [r, g, b] = parseHex01(ent.accentHex);
+        const relicMat = new StandardMaterial(`sb1-vr-relic-${idx}`, this.scene);
+        relicMat.diffuseColor = new Color3(r, g, b);
+        relicMat.emissiveColor = new Color3(r * 0.62, g * 0.62, b * 0.62);
+        this.vc1PropMaterials.push(relicMat);
+
+        const relicGem = MeshBuilder.CreateCylinder(
+          `vc1-voxel-${idx}`,
+          { height: 0.068, diameterTop: 0.032, diameterBottom: 0.048, tessellation: 6 },
+          this.scene,
+        );
+        relicGem.parent = turntable;
+        relicGem.position = new Vector3(rx, relicY, rz);
+        relicGem.rotation.y = (ent.rotQuarter * Math.PI) / 2;
+        relicGem.isPickable = false;
+        relicGem.material = ent.sqIdx === summary.primarySqIdx ? gildMat : relicMat;
+        this.vc1PropMeshes.push(relicGem);
+
+        const pRelic = new Vector3(rx, relicY - 0.02, rz);
+        const delta = pRelic.subtract(chestCorePos);
+        const len = delta.length();
+        if (len > 1e-4) {
+          const conduit = MeshBuilder.CreateCylinder(
+            `vc1-bond-${idx}`,
+            { height: len, diameter: 0.012, tessellation: 8 },
+            this.scene,
+          );
+          conduit.parent = turntable;
+          conduit.position = chestCorePos.add(pRelic).scale(0.5);
+          conduit.rotationQuaternion = orientYAxisToDir(delta.scale(1 / len));
+          conduit.isPickable = false;
+          conduit.material = ent.sqIdx === summary.primarySqIdx ? gildMat : cyanSealMat;
+          this.vc1PropMeshes.push(conduit);
+        }
+      });
+
+      if (cleanAlias) {
+        this.attachAliasNameplate(root, `★ ${summary.cleanCallsign} · ${cleanAlias}`, 0.92);
+      }
+      this.vc1PropTokenKey = cacheKey;
+      this.vc1PropProtocol = 'SB1';
+      this.vc1PropCatalogId = summary.catalogId;
+      this.vc1PropRenderedBlocks = summary.entryCount;
+      this.vc1PropBondCount = summary.entryCount;
+      this.vc1PropDisplayName = cleanAlias;
+      return this.getVc1PropState();
+    }
 
     if ('merkleRootHex' in summary) {
       // 3D AT1 Sovereign Merkle Astrolabe & Armillary Sphere:

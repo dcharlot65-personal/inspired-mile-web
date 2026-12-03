@@ -489,6 +489,8 @@ const th: Record<string, string> = {
   'phygital.cap.ready': 'พร้อมในเบราว์เซอร์นี้',
   'phygital.cap.blocked': 'ข้อจำกัดเบราว์เซอร์',
   'phygital.cap.lite': 'โหมด 3D ประหยัดทำงาน',
+  'phygital.hallDial': 'แป้นหมุนแม่เหล็กฮอลล์ 0.1°',
+  'phygital.folioSvg': 'สมุดชุดสะสม SVG',
 };
 
 export default th;

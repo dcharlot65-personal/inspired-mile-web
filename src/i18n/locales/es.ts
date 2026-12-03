@@ -489,6 +489,8 @@ const es: Record<string, string> = {
   'phygital.cap.ready': 'Listo en este navegador',
   'phygital.cap.blocked': 'Límites del navegador',
   'phygital.cap.lite': 'Modo 3D ligero activo',
+  'phygital.hallDial': 'Dial magnético Hall de 0,1°',
+  'phygital.folioSvg': 'Folio de lote SVG',
 };
 
 export default es;
